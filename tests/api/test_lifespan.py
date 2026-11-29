@@ -20,6 +20,7 @@ from app.domain.advisor.entities import Persona
 from app.domain.advisor.runs import AdviceRun, RunStatus, run_params
 from app.domain.organizations.entities import Organization
 from app.domain.sync.source import SourceTeam
+from app.domain.teams.entities import TrackerSource
 from app.infrastructure.database.base import Base
 from app.infrastructure.database.lease import DatabaseInUseError
 from app.infrastructure.repositories.advice_runs import SqlAlchemyAdviceRunRepository
@@ -133,7 +134,7 @@ async def test_lifespan_cancels_a_running_sync_job(
             jobs = app.state.sync_job_runner
             assert isinstance(jobs, SyncJobRunner)
             job = jobs.start(
-                SyncJobRequest(org.id, "organization", "manual"),
+                SyncJobRequest(org.id, "organization", "manual", source=TrackerSource.LINEAR),
                 BlockingSource(),
             )
             task = jobs._task

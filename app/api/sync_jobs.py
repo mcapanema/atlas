@@ -1,4 +1,4 @@
-"""Linear, code-host and Datadog syncs as in-process background jobs, one at a time.
+"""Tracker (Linear, Jira), code-host and Datadog syncs as in-process background jobs, one at a time.
 
 One asyncio task (ADR-0002: no queue) runs the job. A request while a job
 runs gets that job back when it covers the request (`covers`), or
@@ -44,6 +44,7 @@ from app.application.metric_rules.service import ScopeRef
 from app.application.sync.service import SyncPhase, SyncSummary
 from app.domain._time import utcnow
 from app.domain.sync.port import CodeHostSource, DatadogSource, DataSourceError, DeliveryDataSource
+from app.domain.teams.entities import TrackerSource
 
 logger = logging.getLogger(__name__)
 
@@ -61,8 +62,14 @@ class SyncJobRequest:
     trigger: SyncTrigger
     team_id: UUID | None = None
     rebuild: bool = False
+    # The tracker an organization or team sync pulls from; none for code and Datadog.
+    source: TrackerSource | None = None
 
     def __post_init__(self) -> None:
+        if (self.source is None) != (self.kind in ("code", "datadog")):
+            raise ValueError(
+                "an organization or team sync names its tracker; a code or Datadog sync takes none"
+            )
         if (self.kind == "team") != (self.team_id is not None):
             raise ValueError("a team sync needs a team_id; an organization sync takes none")
         if self.kind in ("code", "datadog") and self.rebuild:
@@ -98,12 +105,14 @@ JobBody = Callable[
 def covers(running: SyncJobRequest, wanted: SyncJobRequest) -> bool:
     """Whether `running` already does everything `wanted` asks for.
 
-    Same organization, and: a code sync covers only a code sync, and only a
+    Same organization and tracker, and: a code sync covers only a code sync, and only a
     code sync covers one (likewise a Datadog sync); an organization sync covers a plain organization
     sync and any of its team syncs; a rebuild only by a rebuild; a team sync
     covers only the same team.
     """
     if running.organization_id != wanted.organization_id:
+        return False
+    if running.source != wanted.source:
         return False
     if {"code", "datadog"} & {running.kind, wanted.kind}:
         return running.kind == wanted.kind
@@ -114,9 +123,11 @@ def covers(running: SyncJobRequest, wanted: SyncJobRequest) -> bool:
     return wanted.kind == "team" and wanted.team_id == running.team_id
 
 
-def kind_label(kind: SyncKind) -> str:
-    """How user-facing text names a job's kind: a code job is the GitHub sync."""
-    return {"code": "GitHub", "datadog": "Datadog"}.get(kind, kind)
+def kind_label(request: SyncJobRequest) -> str:
+    """How user-facing text names a job: its tracker, or GitHub for a code job."""
+    if request.source is not None:
+        return request.source.label
+    return {"code": "GitHub", "datadog": "Datadog"}[request.kind]
 
 
 class SyncBusyError(Exception):
@@ -124,14 +135,14 @@ class SyncBusyError(Exception):
 
     def __init__(self, job: SyncJob) -> None:
         super().__init__(
-            f"Another {kind_label(job.request.kind)} sync is already running (job {job.id}); "
+            f"Another {kind_label(job.request)} sync is already running (job {job.id}); "
             "try again when it ends"
         )
         self.job = job
 
 
 class SyncJobRunner:
-    """Runs Linear and code-host syncs one background job at a time."""
+    """Runs tracker and code-host syncs one background job at a time."""
 
     def __init__(
         self, sessionmaker: async_sessionmaker[AsyncSession], *, recompute: RecomputeRunner
@@ -153,8 +164,8 @@ class SyncJobRunner:
         return self._jobs.get(job_id)
 
     def start(self, request: SyncJobRequest, source: DeliveryDataSource) -> SyncJob:
-        """Start a Linear job and return it at once; or the running job, if it covers `request`."""
-        return self._start(request, self._linear_body(source))
+        """Start a tracker job and return it at once; or the running job, if it covers `request`."""
+        return self._start(request, self._tracker_body(source))
 
     def start_code(self, request: SyncJobRequest, source: CodeHostSource) -> SyncJob:
         """`start` for a code sync (`request.kind == "code"`)."""
@@ -165,8 +176,8 @@ class SyncJobRunner:
         return self._start(request, self._datadog_body(source))
 
     async def run(self, request: SyncJobRequest, source: DeliveryDataSource) -> SyncJob:
-        """Wait for any running job, then run a Linear one to the end (a failure is its state)."""
-        return await self._run(request, self._linear_body(source))
+        """Wait for any running job, then run a tracker one to the end (a failure is its state)."""
+        return await self._run(request, self._tracker_body(source))
 
     async def run_code(self, request: SyncJobRequest, source: CodeHostSource) -> SyncJob:
         """`run` for a code sync (`request.kind == "code"`)."""
@@ -176,7 +187,7 @@ class SyncJobRunner:
         """`run` for a Datadog sync (`request.kind == "datadog"`)."""
         return await self._run(request, self._datadog_body(source))
 
-    def _linear_body(self, source: DeliveryDataSource) -> JobBody:
+    def _tracker_body(self, source: DeliveryDataSource) -> JobBody:
         return lambda session, job: self._sync(session, job, source)
 
     @staticmethod

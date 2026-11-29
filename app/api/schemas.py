@@ -188,20 +188,22 @@ class DatadogSyncSummaryRead(BaseModel):
 
 
 class SyncJobRead(BaseModel):
-    """A background sync, Linear, code or Datadog: running, or one of the last finished ones."""
+    """A background sync, tracker, code or Datadog: running, or one of the last finished ones."""
 
     id: UUID
     organization_id: UUID
     kind: SyncKind
     team_id: UUID | None
     rebuild: bool
+    # The tracker of an organization or team job; None for code and Datadog.
+    source: TrackerSource | None
     trigger: SyncTrigger
     state: SyncState
     phase: str | None
     started_at: datetime
     finished_at: datetime | None
     error: str | None
-    # The Linear counts (an organization or team job).
+    # The tracker counts (an organization or team job).
     summary: SyncSummaryRead | None
     # The code-host counts (a code job).
     code_summary: CodeSyncSummaryRead | None
@@ -217,6 +219,7 @@ class SyncJobRead(BaseModel):
             kind=request.kind,
             team_id=request.team_id,
             rebuild=request.rebuild,
+            source=request.source,
             trigger=request.trigger,
             state=job.state,
             phase=job.phase,

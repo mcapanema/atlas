@@ -28,7 +28,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api import mcp_server
-from app.api.deps import get_delivery_data_source
+from app.api.deps import get_linear_source
 from app.api.mcp_client import call_api
 from app.api.mcp_server import _aging_from_json, _dora_from_json
 from app.api.schemas import AgingItemRead, AgingWipRead, DoraMetricsRead
@@ -425,7 +425,7 @@ class _FailingSource(FakeDataSource):
 
 
 async def _run_sync(app: FastAPI, source: FakeDataSource) -> CallToolResult:
-    app.dependency_overrides[get_delivery_data_source] = lambda: source
+    app.dependency_overrides[get_linear_source] = lambda: source
     async with seed_client(app) as client:
         org_id = (await client.post("/api/organizations", json={"name": "Acme"})).json()["id"]
     token = await create_mcp_token(app.state.sessionmaker)

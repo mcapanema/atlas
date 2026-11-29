@@ -22,7 +22,7 @@ entry point `app/cli.py` is the only other one).
   adapters). See the `ponytail:` comment on `get_session` for the
   deliberate transaction-scope boundary — read it before "fixing" it.
 - **409-until-configured**: a dependency backed by an external integration
-  (`get_delivery_data_source`, `get_code_host_source`, `get_advisor_port`)
+  (`get_linear_source`, `get_code_host_source`, `get_advisor_port`)
   raises `409 Conflict` with a human-readable detail while its stored credential is missing
   (ADR-0005, ADR-0027). A new integration follows the same pattern — never a 500,
   never a silent fallback.

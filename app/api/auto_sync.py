@@ -125,7 +125,9 @@ class AutoSyncRunner:
         if source is None:
             logger.warning("Auto sync skipped for %s: %s", organization_id, LINEAR_NOT_CONFIGURED)
             return LINEAR_NOT_CONFIGURED
-        job = await self._jobs.run(SyncJobRequest(organization_id, "organization", "auto"), source)
+        job = await self._jobs.run(
+            SyncJobRequest(organization_id, "organization", "auto", source=source.source), source
+        )
         if job.error is None:
             await self._sync_code(organization_id)
             await self._sync_datadog(organization_id)

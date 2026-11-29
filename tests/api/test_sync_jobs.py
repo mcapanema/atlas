@@ -22,7 +22,7 @@ from app.domain.organizations.entities import Organization
 from app.domain.sync.port import DataSourceError
 from app.domain.sync.source import SourceCodebase, SourceEvent, SourceTeam, SourceWorkItem
 from app.domain.sync_schedules.entities import SyncSchedule
-from app.domain.teams.entities import Team
+from app.domain.teams.entities import Team, TrackerSource
 from app.domain.work_items.entities import WorkItemType
 from app.infrastructure.repositories.organizations import SqlAlchemyOrganizationRepository
 from app.infrastructure.repositories.sync_schedules import SqlAlchemySyncScheduleRepository
@@ -122,23 +122,42 @@ def _runner(
 def test_covers_matrix() -> None:
     org = uuid4()
     team = uuid4()
-    plain = SyncJobRequest(org, "organization", "auto")
-    assert covers(plain, SyncJobRequest(org, "organization", "manual"))
-    assert covers(plain, SyncJobRequest(org, "team", "manual", team_id=team))
-    assert not covers(plain, SyncJobRequest(org, "organization", "manual", rebuild=True))
-    assert covers(SyncJobRequest(org, "organization", "manual", rebuild=True), plain)
-    assert not covers(SyncJobRequest(org, "team", "manual", team_id=team), plain)
-    assert not covers(plain, SyncJobRequest(uuid4(), "organization", "manual"))
-    same_team = SyncJobRequest(org, "team", "manual", team_id=team)
-    assert covers(same_team, SyncJobRequest(org, "team", "auto", team_id=team))
-    assert not covers(same_team, SyncJobRequest(org, "team", "manual", team_id=uuid4()))
+    plain = SyncJobRequest(org, "organization", "auto", source=TrackerSource.LINEAR)
+    assert covers(plain, SyncJobRequest(org, "organization", "manual", source=TrackerSource.LINEAR))
+    assert covers(
+        plain, SyncJobRequest(org, "team", "manual", team_id=team, source=TrackerSource.LINEAR)
+    )
+    assert not covers(
+        plain,
+        SyncJobRequest(org, "organization", "manual", rebuild=True, source=TrackerSource.LINEAR),
+    )
+    assert covers(
+        SyncJobRequest(org, "organization", "manual", rebuild=True, source=TrackerSource.LINEAR),
+        plain,
+    )
+    assert not covers(
+        SyncJobRequest(org, "team", "manual", team_id=team, source=TrackerSource.LINEAR), plain
+    )
+    assert not covers(
+        plain, SyncJobRequest(uuid4(), "organization", "manual", source=TrackerSource.LINEAR)
+    )
+    same_team = SyncJobRequest(org, "team", "manual", team_id=team, source=TrackerSource.LINEAR)
+    assert covers(
+        same_team, SyncJobRequest(org, "team", "auto", team_id=team, source=TrackerSource.LINEAR)
+    )
+    assert not covers(
+        same_team,
+        SyncJobRequest(org, "team", "manual", team_id=uuid4(), source=TrackerSource.LINEAR),
+    )
 
 
 def test_a_team_request_names_its_team_and_only_a_team_request_does() -> None:
     with pytest.raises(ValueError, match="team_id"):
-        SyncJobRequest(uuid4(), "team", "manual")
+        SyncJobRequest(uuid4(), "team", "manual", source=TrackerSource.LINEAR)
     with pytest.raises(ValueError, match="team_id"):
-        SyncJobRequest(uuid4(), "organization", "manual", team_id=uuid4())
+        SyncJobRequest(
+            uuid4(), "organization", "manual", team_id=uuid4(), source=TrackerSource.LINEAR
+        )
 
 
 async def test_start_returns_at_once_and_the_job_succeeds_with_a_summary(
@@ -147,7 +166,9 @@ async def test_start_returns_at_once_and_the_job_succeeds_with_a_summary(
     org_id = await _seed_org(sessionmaker)
     runner = _runner(sessionmaker)
 
-    job = runner.start(SyncJobRequest(org_id, "organization", "manual"), _source())
+    job = runner.start(
+        SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR), _source()
+    )
 
     started_state = job.state
     assert started_state == "running"
@@ -168,11 +189,16 @@ async def test_team_job_runs_the_team_sync(
 ) -> None:
     org_id = await _seed_org(sessionmaker)
     runner = _runner(sessionmaker)
-    runner.start(SyncJobRequest(org_id, "organization", "manual"), _source())
+    runner.start(
+        SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR), _source()
+    )
     await runner.wait_idle()
     (team,) = await _teams(sessionmaker)
 
-    job = runner.start(SyncJobRequest(org_id, "team", "manual", team_id=team.id), _source())
+    job = runner.start(
+        SyncJobRequest(org_id, "team", "manual", team_id=team.id, source=TrackerSource.LINEAR),
+        _source(),
+    )
     await runner.wait_idle()
 
     assert job.state == "succeeded"
@@ -189,8 +215,13 @@ async def test_start_returns_the_running_job_when_it_covers_the_request(
     runner = _runner(sessionmaker)
     source = _BlockingSource()
 
-    first = runner.start(SyncJobRequest(org_id, "organization", "auto"), source)
-    again = runner.start(SyncJobRequest(org_id, "team", "manual", team_id=uuid4()), source)
+    first = runner.start(
+        SyncJobRequest(org_id, "organization", "auto", source=TrackerSource.LINEAR), source
+    )
+    again = runner.start(
+        SyncJobRequest(org_id, "team", "manual", team_id=uuid4(), source=TrackerSource.LINEAR),
+        source,
+    )
 
     assert again is first
     source.release.set()
@@ -205,9 +236,16 @@ async def test_start_raises_busy_for_a_request_the_running_job_does_not_cover(
     runner = _runner(sessionmaker)
     source = _BlockingSource()
 
-    first = runner.start(SyncJobRequest(org_id, "organization", "auto"), source)
+    first = runner.start(
+        SyncJobRequest(org_id, "organization", "auto", source=TrackerSource.LINEAR), source
+    )
     with pytest.raises(SyncBusyError) as busy:
-        runner.start(SyncJobRequest(org_id, "organization", "manual", rebuild=True), source)
+        runner.start(
+            SyncJobRequest(
+                org_id, "organization", "manual", rebuild=True, source=TrackerSource.LINEAR
+            ),
+            source,
+        )
 
     assert busy.value.job is first
     source.release.set()
@@ -220,7 +258,10 @@ async def test_a_failed_job_rolls_back_and_releases_the_lock(
     org_id = await _seed_org(sessionmaker)
     runner = _runner(sessionmaker)
 
-    job = runner.start(SyncJobRequest(org_id, "organization", "manual"), _FailingSource())
+    job = runner.start(
+        SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR),
+        _FailingSource(),
+    )
     await runner.wait_idle()
 
     assert job.state == "failed"
@@ -241,7 +282,9 @@ async def test_an_unexpected_error_fails_the_job_with_its_type_name(
             raise RuntimeError
 
     runner = _runner(sessionmaker)
-    job = runner.start(SyncJobRequest(org_id, "organization", "manual"), Buggy())
+    job = runner.start(
+        SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR), Buggy()
+    )
     await runner.wait_idle()
 
     assert job.state == "failed"
@@ -254,20 +297,30 @@ async def test_manual_org_job_records_the_manual_sync_only_on_success(
     org_id = await _seed_org(sessionmaker, schedule=True)
     runner = _runner(sessionmaker)
 
-    runner.start(SyncJobRequest(org_id, "organization", "manual"), _FailingSource())
+    runner.start(
+        SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR),
+        _FailingSource(),
+    )
     await runner.wait_idle()
     assert await _last_manual_sync_at(sessionmaker, org_id) is None
 
-    runner.start(SyncJobRequest(org_id, "organization", "auto"), _source())
+    runner.start(
+        SyncJobRequest(org_id, "organization", "auto", source=TrackerSource.LINEAR), _source()
+    )
     await runner.wait_idle()
     assert await _last_manual_sync_at(sessionmaker, org_id) is None
 
     (team,) = await _teams(sessionmaker)
-    runner.start(SyncJobRequest(org_id, "team", "manual", team_id=team.id), _source())
+    runner.start(
+        SyncJobRequest(org_id, "team", "manual", team_id=team.id, source=TrackerSource.LINEAR),
+        _source(),
+    )
     await runner.wait_idle()
     assert await _last_manual_sync_at(sessionmaker, org_id) is None
 
-    runner.start(SyncJobRequest(org_id, "organization", "manual"), _source())
+    runner.start(
+        SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR), _source()
+    )
     await runner.wait_idle()
     assert await _last_manual_sync_at(sessionmaker, org_id) is not None
 
@@ -279,7 +332,10 @@ async def test_rebuild_job_queues_history_recompute(
     recompute = RecomputeRunner(sessionmaker)
     runner = _runner(sessionmaker, recompute)
 
-    job = runner.start(SyncJobRequest(org_id, "organization", "manual", rebuild=True), _source())
+    job = runner.start(
+        SyncJobRequest(org_id, "organization", "manual", rebuild=True, source=TrackerSource.LINEAR),
+        _source(),
+    )
     await runner.wait_idle()
     await recompute.wait_idle()
 
@@ -298,7 +354,9 @@ async def test_a_plain_job_does_not_recompute_history(
     recompute = RecomputeRunner(sessionmaker)
     runner = _runner(sessionmaker, recompute)
 
-    runner.start(SyncJobRequest(org_id, "organization", "manual"), _source())
+    runner.start(
+        SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR), _source()
+    )
     await runner.wait_idle()
     await recompute.wait_idle()
 
@@ -322,7 +380,9 @@ async def test_job_runs_with_the_recompute_runner_paused(
             return await super().fetch_teams()
 
     runner = _runner(sessionmaker, recompute)
-    runner.start(SyncJobRequest(org_id, "organization", "manual"), Probe())
+    runner.start(
+        SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR), Probe()
+    )
     await runner.wait_idle()
 
     assert paused == [True]
@@ -335,10 +395,14 @@ async def test_run_waits_for_the_running_job_then_runs_to_completion(
     org_id = await _seed_org(sessionmaker)
     runner = _runner(sessionmaker)
     source = _BlockingSource()
-    first = runner.start(SyncJobRequest(org_id, "organization", "manual"), source)
+    first = runner.start(
+        SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR), source
+    )
 
     waiting = asyncio.create_task(
-        runner.run(SyncJobRequest(org_id, "organization", "auto"), _source())
+        runner.run(
+            SyncJobRequest(org_id, "organization", "auto", source=TrackerSource.LINEAR), _source()
+        )
     )
     await asyncio.sleep(0)
     assert runner.running is first
@@ -359,10 +423,14 @@ async def test_cancelling_a_waiting_run_leaves_the_running_job_alone(
     org_id = await _seed_org(sessionmaker)
     runner = _runner(sessionmaker)
     source = _BlockingSource()
-    first = runner.start(SyncJobRequest(org_id, "organization", "manual"), source)
+    first = runner.start(
+        SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR), source
+    )
 
     waiter = asyncio.create_task(
-        runner.run(SyncJobRequest(org_id, "organization", "auto"), _source())
+        runner.run(
+            SyncJobRequest(org_id, "organization", "auto", source=TrackerSource.LINEAR), _source()
+        )
     )
     await asyncio.sleep(0)
     waiter.cancel()
@@ -380,7 +448,10 @@ async def test_run_returns_a_failed_job_without_raising(
     org_id = await _seed_org(sessionmaker)
     runner = _runner(sessionmaker)
 
-    job = await runner.run(SyncJobRequest(org_id, "organization", "auto"), _FailingSource())
+    job = await runner.run(
+        SyncJobRequest(org_id, "organization", "auto", source=TrackerSource.LINEAR),
+        _FailingSource(),
+    )
 
     assert job.state == "failed"
     assert job.error == "Linear is down"
@@ -392,7 +463,9 @@ async def test_close_cancels_the_running_job_and_rolls_it_back(
     org_id = await _seed_org(sessionmaker)
     runner = _runner(sessionmaker)
     source = _BlockingSource()
-    job = runner.start(SyncJobRequest(org_id, "organization", "manual"), source)
+    job = runner.start(
+        SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR), source
+    )
     # Cancel only once the job waits on the source: a cancel mid-query would break
     # the fixture's single StaticPool connection and drop the in-memory schema.
     await source.entered.wait()
@@ -411,7 +484,7 @@ async def test_close_before_the_job_starts_frees_the_runner(
 ) -> None:
     org_id = await _seed_org(sessionmaker)
     runner = _runner(sessionmaker)
-    request = SyncJobRequest(org_id, "organization", "manual")
+    request = SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR)
     cancelled = runner.start(request, _source())
 
     await runner.close()  # the task never ran a step
@@ -427,7 +500,7 @@ async def test_history_keeps_the_last_twenty_jobs(
 ) -> None:
     org_id = await _seed_org(sessionmaker)
     runner = _runner(sessionmaker)
-    request = SyncJobRequest(org_id, "organization", "auto")
+    request = SyncJobRequest(org_id, "organization", "auto", source=TrackerSource.LINEAR)
 
     jobs = []
     for _ in range(HISTORY_SIZE + 1):
@@ -445,10 +518,18 @@ def test_code_job_covers_only_code_requests_of_its_organization() -> None:
     code = SyncJobRequest(org, "code", "manual")
     assert covers(code, SyncJobRequest(org, "code", "auto"))
     assert not covers(code, SyncJobRequest(uuid4(), "code", "manual"))
-    assert not covers(code, SyncJobRequest(org, "organization", "manual"))
-    assert not covers(code, SyncJobRequest(org, "team", "manual", team_id=uuid4()))
-    assert not covers(SyncJobRequest(org, "organization", "manual"), code)
-    assert not covers(SyncJobRequest(org, "team", "manual", team_id=uuid4()), code)
+    assert not covers(
+        code, SyncJobRequest(org, "organization", "manual", source=TrackerSource.LINEAR)
+    )
+    assert not covers(
+        code, SyncJobRequest(org, "team", "manual", team_id=uuid4(), source=TrackerSource.LINEAR)
+    )
+    assert not covers(
+        SyncJobRequest(org, "organization", "manual", source=TrackerSource.LINEAR), code
+    )
+    assert not covers(
+        SyncJobRequest(org, "team", "manual", team_id=uuid4(), source=TrackerSource.LINEAR), code
+    )
 
 
 def test_datadog_job_covers_only_a_datadog_job() -> None:
@@ -457,8 +538,12 @@ def test_datadog_job_covers_only_a_datadog_job() -> None:
     assert covers(datadog, SyncJobRequest(org, "datadog", "auto"))
     assert not covers(datadog, SyncJobRequest(org, "code", "manual"))
     assert not covers(SyncJobRequest(org, "code", "manual"), datadog)
-    assert not covers(SyncJobRequest(org, "organization", "manual"), datadog)
-    assert not covers(datadog, SyncJobRequest(org, "organization", "manual"))
+    assert not covers(
+        SyncJobRequest(org, "organization", "manual", source=TrackerSource.LINEAR), datadog
+    )
+    assert not covers(
+        datadog, SyncJobRequest(org, "organization", "manual", source=TrackerSource.LINEAR)
+    )
     assert not covers(datadog, SyncJobRequest(uuid4(), "datadog", "manual"))
 
 
@@ -490,7 +575,26 @@ async def test_run_code_runs_a_code_job_to_completion(
 
 def test_busy_error_names_a_code_job_a_github_sync() -> None:
     code = SyncJob(SyncJobRequest(uuid4(), "code", "manual"))
-    linear = SyncJob(SyncJobRequest(uuid4(), "organization", "manual"))
+    linear = SyncJob(SyncJobRequest(uuid4(), "organization", "manual", source=TrackerSource.LINEAR))
 
     assert str(SyncBusyError(code)).startswith("Another GitHub sync is already running")
-    assert str(SyncBusyError(linear)).startswith("Another organization sync is already running")
+    assert str(SyncBusyError(linear)).startswith("Another Linear sync is already running")
+
+
+def test_a_code_request_with_a_source_is_invalid() -> None:
+    with pytest.raises(ValueError, match="tracker"):
+        SyncJobRequest(uuid4(), "code", "manual", source=TrackerSource.JIRA)
+    with pytest.raises(ValueError, match="tracker"):
+        SyncJobRequest(uuid4(), "datadog", "manual", source=TrackerSource.LINEAR)
+    with pytest.raises(ValueError, match="tracker"):
+        SyncJobRequest(uuid4(), "organization", "manual")
+
+
+def test_a_job_covers_only_its_own_tracker() -> None:
+    org = uuid4()
+    linear = SyncJobRequest(org, "organization", "auto", source=TrackerSource.LINEAR)
+    jira = SyncJobRequest(org, "organization", "manual", source=TrackerSource.JIRA)
+
+    assert not covers(linear, jira)
+    assert not covers(jira, linear)
+    assert covers(jira, SyncJobRequest(org, "organization", "auto", source=TrackerSource.JIRA))

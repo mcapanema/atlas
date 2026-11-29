@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.deps import get_delivery_data_source
+from app.api.deps import get_jira_source, get_linear_source
 from app.api.recompute import RecomputeRunner
 from app.api.sync_jobs import SyncJobRunner
 from app.domain.credentials.entities import Credential, Integration
@@ -22,6 +22,7 @@ from app.domain.sync.source import (
     SourceTeam,
     SourceWorkItem,
 )
+from app.domain.teams.entities import TrackerSource
 from app.domain.work_items.entities import WorkItemType
 from tests.api.helpers import create_org_and_team, settle, store_credential, stored_status
 from tests.fakes import FakeDataSource
@@ -120,7 +121,7 @@ async def test_sync_returns_409_when_unconfigured(client: AsyncClient) -> None:
 async def test_sync_pulls_source_into_domain_and_is_idempotent(
     test_app: FastAPI, client: AsyncClient, linear_configured: None
 ) -> None:
-    test_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    test_app.dependency_overrides[get_linear_source] = _fake_source
     org = (await client.post("/api/organizations", json={"name": "Acme"})).json()
 
     first = await _outcome(
@@ -171,7 +172,7 @@ async def test_resync_with_an_assignee_writes_nothing(
         ]
         return fake
 
-    test_app.dependency_overrides[get_delivery_data_source] = source
+    test_app.dependency_overrides[get_linear_source] = source
     org = (await client.post("/api/organizations", json={"name": "Acme"})).json()
 
     url = "/api/connectors/linear/sync"
@@ -186,7 +187,7 @@ async def test_resync_with_an_assignee_writes_nothing(
 async def test_sync_unknown_organization_is_404(
     test_app: FastAPI, client: AsyncClient, linear_configured: None
 ) -> None:
-    test_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    test_app.dependency_overrides[get_linear_source] = _fake_source
 
     response = await client.post(
         "/api/connectors/linear/sync", json={"organization_id": str(uuid4())}
@@ -196,6 +197,8 @@ async def test_sync_unknown_organization_is_404(
 
 
 class FailingDataSource:
+    source = TrackerSource.LINEAR
+
     async def fetch_teams(self) -> list[SourceTeam]:
         raise DataSourceError("Linear API returned HTTP 500")
 
@@ -209,7 +212,7 @@ class FailingDataSource:
 async def test_a_failing_source_ends_the_job_failed_with_its_error(
     test_app: FastAPI, client: AsyncClient, linear_configured: None
 ) -> None:
-    test_app.dependency_overrides[get_delivery_data_source] = FailingDataSource
+    test_app.dependency_overrides[get_linear_source] = FailingDataSource
     org = (await client.post("/api/organizations", json={"name": "Acme"})).json()
 
     job = await _outcome(
@@ -229,7 +232,7 @@ async def test_bootstrap_sync_job_sees_the_new_organization(
 ) -> None:
     # The request creates the organization and commits it before the job,
     # in its own session, syncs into it.
-    test_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    test_app.dependency_overrides[get_linear_source] = _fake_source
 
     job = await _outcome(
         test_app, client, await client.post("/api/connectors/linear/sync", json={})
@@ -246,7 +249,7 @@ async def test_bootstrap_sync_job_sees_the_new_organization(
 async def test_sync_without_organization_is_422_when_ambiguous(
     test_app: FastAPI, client: AsyncClient, linear_configured: None
 ) -> None:
-    test_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    test_app.dependency_overrides[get_linear_source] = _fake_source
     await client.post("/api/organizations", json={"name": "A"})
     await client.post("/api/organizations", json={"name": "B"})
 
@@ -258,7 +261,7 @@ async def test_sync_without_organization_is_422_when_ambiguous(
 async def test_rebuild_resyncs_events_and_recomputes_history(
     rules_app: FastAPI, rules_client: AsyncClient, linear_configured_rules: None
 ) -> None:
-    rules_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    rules_app.dependency_overrides[get_linear_source] = _fake_source
     org = (await rules_client.post("/api/organizations", json={"name": "Acme"})).json()
     url = "/api/connectors/linear/sync"
     await _outcome(
@@ -281,7 +284,7 @@ async def test_rebuild_resyncs_events_and_recomputes_history(
 async def test_a_plain_sync_does_not_recompute_history(
     rules_app: FastAPI, rules_client: AsyncClient, linear_configured_rules: None
 ) -> None:
-    rules_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    rules_app.dependency_overrides[get_linear_source] = _fake_source
     org = (await rules_client.post("/api/organizations", json={"name": "Acme"})).json()
 
     await _outcome(
@@ -297,7 +300,7 @@ async def test_a_plain_sync_does_not_recompute_history(
 async def test_rebuild_for_an_unknown_organization_is_404_and_leaves_the_runner_usable(
     rules_app: FastAPI, rules_client: AsyncClient, linear_configured_rules: None
 ) -> None:
-    rules_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    rules_app.dependency_overrides[get_linear_source] = _fake_source
 
     response = await rules_client.post(
         "/api/connectors/linear/sync", json={"organization_id": str(uuid4()), "rebuild": True}
@@ -329,7 +332,7 @@ async def test_manual_sync_job_holds_the_sync_job_lock(
 
     # A lambda, not the class: FastAPI would read FakeDataSource.__init__'s
     # parameters as request parameters.
-    test_app.dependency_overrides[get_delivery_data_source] = lambda: LockProbe(
+    test_app.dependency_overrides[get_linear_source] = lambda: LockProbe(
         teams=[SourceTeam(external_id="lt1", name="Platform")]
     )
 
@@ -345,7 +348,7 @@ async def test_manual_sync_job_holds_the_sync_job_lock(
 async def test_manual_sync_is_recorded_on_the_schedule(
     test_app: FastAPI, client: AsyncClient, linear_configured: None
 ) -> None:
-    test_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    test_app.dependency_overrides[get_linear_source] = _fake_source
     org_id = (await client.post("/api/organizations", json={"name": "Acme"})).json()["id"]
     schedule_url = f"/api/organizations/{org_id}/sync-schedule"
     await client.put(
@@ -383,7 +386,7 @@ def _two_team_source() -> FakeDataSource:
 async def test_team_sync_pulls_only_that_teams_items(
     test_app: FastAPI, client: AsyncClient, linear_configured: None
 ) -> None:
-    test_app.dependency_overrides[get_delivery_data_source] = _two_team_source
+    test_app.dependency_overrides[get_linear_source] = _two_team_source
     _, team_id = await create_org_and_team(client, external_id="lt1")
 
     job = await _outcome(
@@ -399,7 +402,7 @@ async def test_team_sync_pulls_only_that_teams_items(
 async def test_team_sync_captures_the_teams_snapshot(
     test_app: FastAPI, client: AsyncClient, linear_configured: None
 ) -> None:
-    test_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    test_app.dependency_overrides[get_linear_source] = _fake_source
     _, team_id = await create_org_and_team(client, external_id="lt1")
 
     await _outcome(
@@ -415,7 +418,7 @@ async def test_team_sync_leaves_other_teams_snapshots_to_their_own_sync(
 ) -> None:
     # lt2 is stale after lt1's sync; a snapshot now would freeze today's
     # point from stale data, and the org sync later today would skip it.
-    test_app.dependency_overrides[get_delivery_data_source] = _two_team_source
+    test_app.dependency_overrides[get_linear_source] = _two_team_source
     _, team_id = await create_org_and_team(client, external_id="lt1")
 
     await _outcome(
@@ -430,7 +433,7 @@ async def test_team_sync_leaves_other_teams_snapshots_to_their_own_sync(
 async def test_team_sync_unknown_team_is_404(
     test_app: FastAPI, client: AsyncClient, linear_configured: None
 ) -> None:
-    test_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    test_app.dependency_overrides[get_linear_source] = _fake_source
 
     response = await client.post(f"/api/connectors/linear/teams/{uuid4()}/sync")
 
@@ -440,7 +443,7 @@ async def test_team_sync_unknown_team_is_404(
 async def test_team_sync_of_a_hand_made_team_is_422(
     test_app: FastAPI, client: AsyncClient, linear_configured: None
 ) -> None:
-    test_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    test_app.dependency_overrides[get_linear_source] = _fake_source
     _, team_id = await create_org_and_team(client)
 
     response = await client.post(f"/api/connectors/linear/teams/{team_id}/sync")
@@ -469,7 +472,7 @@ async def test_team_sync_job_holds_the_sync_job_lock(
             seen.append(runner.lock.locked())
             return await super().fetch_teams()
 
-    test_app.dependency_overrides[get_delivery_data_source] = lambda: LockProbe(
+    test_app.dependency_overrides[get_linear_source] = lambda: LockProbe(
         teams=[SourceTeam(external_id="lt1", name="Platform")]
     )
     _, team_id = await create_org_and_team(client, external_id="lt1")
@@ -487,7 +490,7 @@ async def test_team_sync_is_not_recorded_on_the_schedule(
     test_app: FastAPI, client: AsyncClient, linear_configured: None
 ) -> None:
     # One team's sync leaves the others stale: a due slot must still run.
-    test_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    test_app.dependency_overrides[get_linear_source] = _fake_source
     org_id, team_id = await create_org_and_team(client, external_id="lt1")
     schedule_url = f"/api/organizations/{org_id}/sync-schedule"
     await client.put(
@@ -512,7 +515,7 @@ async def test_team_sync_is_not_recorded_on_the_schedule(
 async def test_sync_answers_202_with_a_running_job(
     test_app: FastAPI, client: AsyncClient, linear_configured: None
 ) -> None:
-    test_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    test_app.dependency_overrides[get_linear_source] = _fake_source
 
     response = await client.post("/api/connectors/linear/sync", json={})
     await settle(test_app)
@@ -529,7 +532,7 @@ async def test_sync_while_a_covering_job_runs_returns_that_job(
     # "Sync now" clicked while a sync of the same organization runs: the
     # user sees that sync's result, not an error and not a second sync.
     source = _BlockingSource()
-    rules_app.dependency_overrides[get_delivery_data_source] = lambda: source
+    rules_app.dependency_overrides[get_linear_source] = lambda: source
     _, team_id = await create_org_and_team(rules_client, external_id="lt1")
 
     first = await rules_client.post("/api/connectors/linear/sync", json={})
@@ -546,7 +549,7 @@ async def test_rebuild_while_a_plain_sync_runs_is_409(
     rules_app: FastAPI, rules_client: AsyncClient, linear_configured_rules: None
 ) -> None:
     source = _BlockingSource()
-    rules_app.dependency_overrides[get_delivery_data_source] = lambda: source
+    rules_app.dependency_overrides[get_linear_source] = lambda: source
     await rules_client.post("/api/organizations", json={"name": "Acme"})
 
     plain = await rules_client.post("/api/connectors/linear/sync", json={})
@@ -557,9 +560,27 @@ async def test_rebuild_while_a_plain_sync_runs_is_409(
     started = datetime.fromisoformat(plain.json()["started_at"])
     assert rebuild.status_code == 409
     assert rebuild.json()["detail"] == (
-        f"Another organization sync is running (started {started:%H:%M} UTC); "
-        "try again when it finishes"
+        f"Another Linear sync is running (started {started:%H:%M} UTC); try again when it finishes"
     )
+
+
+async def test_linear_job_does_not_cover_a_jira_request(
+    rules_app: FastAPI, rules_client: AsyncClient, linear_configured_rules: None
+) -> None:
+    source = _BlockingSource()
+    rules_app.dependency_overrides[get_linear_source] = lambda: source
+    rules_app.dependency_overrides[get_jira_source] = lambda: FakeDataSource(
+        source=TrackerSource.JIRA
+    )
+    await rules_client.post("/api/organizations", json={"name": "Acme"})
+
+    await rules_client.post("/api/connectors/linear/sync", json={})
+    jira = await rules_client.post("/api/connectors/jira/sync", json={})
+    source.release.set()
+    await settle(rules_app)
+
+    assert jira.status_code == 409
+    assert "Linear" in jira.json()["detail"]
 
 
 async def test_unknown_job_is_404(client: AsyncClient) -> None:
@@ -575,7 +596,7 @@ async def test_status_reports_the_running_job(
     rules_app: FastAPI, rules_client: AsyncClient, linear_configured_rules: None
 ) -> None:
     source = _BlockingSource()
-    rules_app.dependency_overrides[get_delivery_data_source] = lambda: source
+    rules_app.dependency_overrides[get_linear_source] = lambda: source
     await rules_client.post("/api/organizations", json={"name": "Acme"})
 
     job_id = (await rules_client.post("/api/connectors/linear/sync", json={})).json()["id"]

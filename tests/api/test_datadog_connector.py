@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import FastAPI
 from httpx import AsyncClient
 
-from app.api.deps import DATADOG_NOT_CONFIGURED, get_datadog_source, get_delivery_data_source
+from app.api.deps import DATADOG_NOT_CONFIGURED, get_datadog_source, get_linear_source
 from app.domain.sync.source import SourceCodebase, SourceIncident, SourceTeam
 from tests.api.helpers import settle
 from tests.fakes import FakeDataSource, InMemoryDatadogSource
@@ -74,7 +74,7 @@ async def test_datadog_sync_while_a_linear_job_runs_is_409(
             await release.wait()
             return []
 
-    rules_app.dependency_overrides[get_delivery_data_source] = Blocking
+    rules_app.dependency_overrides[get_linear_source] = Blocking
     rules_app.dependency_overrides[get_datadog_source] = _source
     org_id = await _org(rules_client)
     await rules_client.post("/api/connectors/linear/sync", json={"organization_id": org_id})
@@ -86,7 +86,7 @@ async def test_datadog_sync_while_a_linear_job_runs_is_409(
     release.set()
     await settle(rules_app)
     assert response.status_code == 409
-    assert "organization sync is running" in response.json()["detail"]
+    assert "Linear sync is running" in response.json()["detail"]
 
 
 class _BlockingSource(InMemoryDatadogSource):
@@ -103,7 +103,7 @@ async def test_linear_sync_while_a_datadog_job_runs_names_it_a_datadog_sync(
     rules_app: FastAPI, rules_client: AsyncClient
 ) -> None:
     blocking = _BlockingSource()
-    rules_app.dependency_overrides[get_delivery_data_source] = FakeDataSource
+    rules_app.dependency_overrides[get_linear_source] = FakeDataSource
     rules_app.dependency_overrides[get_datadog_source] = lambda: blocking
     org_id = await _org(rules_client)
     started = await rules_client.post(
