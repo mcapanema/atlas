@@ -4,6 +4,7 @@ import logging
 from typing import Any
 
 from app.domain.sync.source import SourceProject, SourceTeam, SourceWorkItem
+from app.domain.teams.entities import TrackerSource
 from app.infrastructure.connectors.graphql import map_tolerantly
 from app.infrastructure.connectors.linear.client import LinearAPIError, LinearGraphQLClient
 from app.infrastructure.connectors.linear.mapping import (
@@ -122,6 +123,10 @@ query IssueHistory($id: String!, $after: String) {{
 class LinearDataSource:
     def __init__(self, client: LinearGraphQLClient) -> None:
         self._client = client
+
+    @property
+    def source(self) -> TrackerSource:
+        return TrackerSource.LINEAR
 
     async def fetch_organization_name(self) -> str:
         data = await self._client.execute(_ORGANIZATION_QUERY)

@@ -25,6 +25,7 @@ from app.domain.events.entities import EventType
 from app.domain.metric_rules.entities import DEFAULT_RULES
 from app.domain.metrics.bugs import BugMetrics, BugState, FixStats
 from app.domain.metrics.dora import DoraBand, DoraMetrics
+from app.domain.teams.entities import TrackerSource
 from app.domain.work_items.entities import DEFAULT_STATE, StateType, WorkItemPriority, WorkItemType
 
 _ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -59,6 +60,7 @@ class TeamRead(BaseModel):
     organization_id: UUID
     name: str
     external_id: str | None
+    source: TrackerSource | None = None
     created_at: datetime
     has_custom_rules: bool = False
     # The team's effective rule; both team routes fill it in from the rules.

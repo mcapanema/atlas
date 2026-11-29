@@ -11,6 +11,7 @@ from app.domain.sync.source import (
     SourceTeam,
     SourceWorkItem,
 )
+from app.domain.teams.entities import TrackerSource
 
 
 class DataSourceError(Exception):
@@ -29,6 +30,11 @@ class DataSourceError(Exception):
 
 class DeliveryDataSource(Protocol):
     """Port for an external delivery system. Implemented by connectors in Infrastructure."""
+
+    @property
+    def source(self) -> TrackerSource:
+        """The tracker stamped on the teams this port returns."""
+        ...
 
     async def fetch_teams(self) -> list[SourceTeam]: ...
 

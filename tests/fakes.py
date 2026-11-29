@@ -40,7 +40,7 @@ from app.domain.sync.source import (
     SourceWorkItem,
 )
 from app.domain.sync_schedules.entities import SyncRun, SyncSchedule
-from app.domain.teams.entities import Team
+from app.domain.teams.entities import Team, TrackerSource
 from app.domain.work_items.entities import Iteration, StateType, WorkItem
 
 # The default rules measuring on all seven days: for tests that assert
@@ -470,7 +470,9 @@ class FakeDataSource:
         projects: list[SourceProject] | None = None,
         work_items: list[SourceWorkItem] | None = None,
         organization_name: str = "Acme Workspace",
+        source: TrackerSource = TrackerSource.LINEAR,
     ) -> None:
+        self.source = source
         self.teams = teams or []
         self.projects = projects or []
         self.work_items = work_items or []
