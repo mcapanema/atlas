@@ -29,7 +29,6 @@ CTX = JiraContext(
     sprint_field="customfield_10020",
     flagged_field="customfield_10021",
     epic_of={"10001": "10900"},
-    resolved_at={},
 )
 CREATED = "2026-11-02T10:15:30.123+0000"
 CREATED_AT = datetime(2026, 11, 2, 10, 15, 30, 123000, tzinfo=UTC)

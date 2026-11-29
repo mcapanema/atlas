@@ -34,7 +34,6 @@ class JiraContext:
     sprint_field: str | None  # e.g. "customfield_10020"
     flagged_field: str | None  # e.g. "customfield_10021"
     epic_of: Mapping[str, str]  # issue id -> its epic's issue id
-    resolved_at: Mapping[str, datetime]  # issue KEY -> resolutiondate (blockers)
 
 
 # ponytail: a built-in list, so a team's custom cancel resolution reads as
