@@ -1,6 +1,6 @@
 """Shared rules: the metric-rule layers as one install hands them to another (ADR-0019).
 
-A team travels by its source identity (`external_id`, the Linear team id)
+A team travels by its source identity (`external_id`, the tracker's team id)
 and its name, never by Atlas's own UUID, which differs per install.
 """
 

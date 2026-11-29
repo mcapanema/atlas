@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import (
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     StringConstraints,
@@ -930,7 +931,7 @@ class MetricRulesRead(BaseModel):
     blocked_state_names: list[str]
     wait_state_names: list[str]
     incident_label_names: list[str]
-    incident_source: Literal["auto", "linear", "datadog"]
+    incident_source: Literal["auto", "tracker", "datadog"]
     remaining_state_types: list[OpenStateType]
     remaining_iterations: Literal["any", "current"]
     type_labels: list[TypeLabelRead]
@@ -943,6 +944,11 @@ class MetricRulesRead(BaseModel):
         if isinstance(value, tuple):
             return [{"label": label, "type": work_type} for label, work_type in value]
         return value
+
+
+def _legacy_incident_source(value: object) -> object:
+    """Old shared rule files and clients say "linear"; the rule is tracker-neutral now."""
+    return "tracker" if value == "linear" else value
 
 
 class MetricRulesOverridesWrite(BaseModel):
@@ -990,7 +996,9 @@ class MetricRulesOverridesWrite(BaseModel):
     blocked_state_names: list[str] | None = None
     wait_state_names: list[str] | None = None
     incident_label_names: list[str] | None = None
-    incident_source: Literal["auto", "linear", "datadog"] | None = None
+    incident_source: Annotated[
+        Literal["auto", "tracker", "datadog"] | None, BeforeValidator(_legacy_incident_source)
+    ] = None
     remaining_state_types: list[OpenStateType] | None = None
     remaining_iterations: Literal["any", "current"] | None = None
     type_labels: list[TypeLabelRead] | None = None

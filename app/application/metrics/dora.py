@@ -72,11 +72,11 @@ class DoraService:
     ) -> list[Incident]:
         """The team's incidents from the one source its rules choose."""
         source = scope.rules.incident_source
-        if source != "linear":
+        if source != "tracker":
             datadog = await self._datadog_incidents(organization_id, mapped)
             if datadog or source == "datadog":
                 return datadog
-        return _linear_incidents(scope)
+        return _tracker_incidents(scope)
 
     async def _datadog_incidents(
         self, organization_id: UUID, mapped: list[Codebase]
@@ -95,7 +95,7 @@ class DoraService:
         ]
 
 
-def _linear_incidents(scope: ScopeSamples) -> list[Incident]:
+def _tracker_incidents(scope: ScopeSamples) -> list[Incident]:
     rules = scope.rules
     return [
         Incident(sample.created_at, sample.completed_at)

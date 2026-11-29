@@ -165,6 +165,17 @@ def test_type_of_takes_the_first_mapped_label_else_the_stored_type() -> None:
 
 def test_a_team_override_of_the_incident_source_resolves() -> None:
     assert (
-        resolve_rules({"incident_source": "linear"}, {"incident_source": "datadog"}).incident_source
+        resolve_rules(
+            {"incident_source": "tracker"}, {"incident_source": "datadog"}
+        ).incident_source
         == "datadog"
     )
+
+
+def test_incident_source_tracker_is_valid() -> None:
+    assert resolve_rules({"incident_source": "tracker"}).incident_source == "tracker"
+
+
+def test_incident_source_linear_is_rejected_in_domain() -> None:
+    with pytest.raises(ValueError, match="incident_source"):
+        resolve_rules({"incident_source": "linear"})
