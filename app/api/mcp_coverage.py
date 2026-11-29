@@ -13,7 +13,8 @@ _ADVISOR = (
     "and reads `recommendations/context` (meeting_brief)."
 )
 _SYNC = (
-    "run_sync covers the organization; auto sync chains code and Datadog after Linear (ADR-0014)."
+    "run_sync covers the organization; auto sync chains code and Datadog after each tracker "
+    "(ADR-0014)."
 )
 
 NOT_FOR_MCP: Final[Mapping[tuple[str, str], str]] = {

@@ -53,7 +53,7 @@ Prerequisite: Docker with Compose.
 2. Start Atlas with `make docker-up`.
 3. Open http://localhost:8000. On first start, Atlas asks you to create the
    first (administrator) account.
-4. Go to **Connectors**, add your Linear API key, then click **Sync now**.
+4. Go to **Connectors**, add your Linear API key or your Jira site, email and API token, then click **Sync now**.
 
 The [user guide](docs/GUIDE.md) tells how to run Atlas without Docker,
 connect GitHub or Datadog, turn on the AI, schedule syncs, and connect a chat client.

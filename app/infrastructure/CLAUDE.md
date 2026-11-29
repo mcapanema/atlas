@@ -42,7 +42,7 @@ connector SDKs. It never imports `app.application` or `app.api`
   list grows with the dataset goes through it; exemplar:
   `repositories/events.py`.
 - `connectors/<vendor>/` — one package per external system (e.g.
-  `linear/`), containing the vendor API client, pure payload→`Source*`
+  `linear/`, `jira/`), containing the vendor API client, pure payload→`Source*`
   mapping functions, and the `DeliveryDataSource` adapter. Vendor payloads
   and SDK types must never leave this package. `linear/` and `github/` speak
   GraphQL (shared helpers in `graphql.py`); `datadog/` and `jira/` speak REST.
