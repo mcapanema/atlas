@@ -279,6 +279,9 @@ def _events(
 _BORN_IN = {
     StateType.STARTED: ("started", EventType.STARTED),
     StateType.COMPLETED: ("created-done", EventType.COMPLETED),
+    # Linear stamps canceledAt; Jira has nothing like it, so an issue closed
+    # undelivered at creation needs its CANCELED here.
+    StateType.CANCELED: ("created-canceled", EventType.CANCELED),
 }
 
 

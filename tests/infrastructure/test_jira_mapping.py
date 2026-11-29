@@ -345,6 +345,14 @@ def test_born_done_is_created_done() -> None:
     assert events["10001:created-done"].occurred_at == CREATED_AT
 
 
+def test_born_canceled_is_canceled_at_creation() -> None:
+    events = _by_id(map_issue(_issue(status="4", resolution={"name": "Won't Do"}), [], CTX).events)
+
+    assert events["10001:created-canceled"].type is EventType.CANCELED
+    assert events["10001:created-canceled"].occurred_at == CREATED_AT
+    assert "10001:created-done" not in events
+
+
 def _labels(frm: str, to: str) -> dict[str, Any]:
     return {"field": "labels", "fieldId": "labels", "fromString": frm, "toString": to}
 
