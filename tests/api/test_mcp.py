@@ -18,7 +18,7 @@ import httpx
 import httpx2
 import pytest
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
@@ -495,6 +495,28 @@ async def test_run_sync_without_tracker_errors(
 
     assert result.is_error
     assert tool_text(result).endswith(NO_TRACKER)
+
+
+async def test_run_sync_continues_when_one_tracker_start_fails(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(mcp_server, "RUN_SYNC_POLL_SECONDS", 0.01)
+
+    def refused() -> FakeDataSource:
+        raise HTTPException(status_code=409, detail="Jira is not ready")
+
+    async with running_app(sessionmaker) as app:
+        linear = FakeDataSource(teams=[SourceTeam(external_id="lt1", name="Platform")])
+        await store_credential(sessionmaker, _JIRA)
+        app.dependency_overrides[get_jira_source] = refused
+
+        result = await _run_sync(app, linear)
+
+    assert result.is_error
+    text = tool_text(result)
+    assert "Linear: sync complete: 1 teams" in text
+    assert text.endswith("Jira: sync failed: Atlas API 409: Jira is not ready")
 
 
 async def test_run_sync_reports_jira_failing_and_still_syncs_linear(

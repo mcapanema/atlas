@@ -249,6 +249,29 @@ async def test_auto_sync_runs_linear_when_jira_fails(
     assert "code" in _job_kinds(runner)
 
 
+async def test_auto_sync_runs_linear_when_jira_source_raises(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    org_id = await _seed(sessionmaker)
+
+    def broken() -> DeliveryDataSource:
+        raise ValueError("bad site")
+
+    runner = _auto(
+        sessionmaker,
+        _source,
+        jira_source_factory=broken,
+        code_source_factory=InMemoryCodeHostSource,
+    )
+
+    assert await runner.tick() == 1
+
+    run = await _last_run(sessionmaker, org_id)
+    assert run is not None
+    assert run.error == "Jira: bad site"
+    assert _job_kinds(runner) == ["organization", "code"]
+
+
 async def test_auto_sync_without_trackers_records_no_tracker(
     sessionmaker: async_sessionmaker[AsyncSession],
 ) -> None:

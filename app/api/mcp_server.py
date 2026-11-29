@@ -161,7 +161,10 @@ async def _sync_tracker(
     app: FastAPI, tracker: TrackerSource, organization_id: str
 ) -> tuple[str, bool]:
     """One tracker's sync, waited on: its paragraph and whether it failed."""
-    job = await _wait_for_job(app, tracker, await _start_sync(app, tracker, organization_id))
+    try:
+        job = await _wait_for_job(app, tracker, await _start_sync(app, tracker, organization_id))
+    except ToolError as exc:  # the start or a poll was refused (409, 502, ...)
+        return f"{tracker.label}: sync failed: {exc}", True
     return f"{tracker.label}: {_render_sync_job(job)}", job["state"] == "failed"
 
 

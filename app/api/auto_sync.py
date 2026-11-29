@@ -130,8 +130,13 @@ class AutoSyncRunner:
         errors: list[str] = []
         synced = False
         for tracker in TrackerSource:
-            async with self._sessionmaker() as session:
-                source = await self._source_factory(session, tracker)
+            try:
+                async with self._sessionmaker() as session:
+                    source = await self._source_factory(session, tracker)
+            except Exception as exc:
+                logger.exception("Auto sync of %s: %s source failed", organization_id, tracker)
+                errors.append(f"{tracker.label}: {exc}")
+                continue
             if source is None:
                 continue
             job = await self._jobs.run(
