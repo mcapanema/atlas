@@ -181,7 +181,7 @@ async def sync_linear_team(
     jobs: SyncJobRunnerDep,
 ) -> SyncJobRead:
     try:
-        organization_id = await service.resolve_team(team_id)
+        organization_id = (await service.syncable_team(team_id)).organization_id
     except UnknownTeamError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     # Ends the request's read transaction before the job writes.
