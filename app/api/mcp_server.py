@@ -22,6 +22,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
+from app.api.deps import NO_TRACKER
 from app.api.mcp_analytics_tools import add_analytics_tools
 from app.api.mcp_client import call_api, drop_none
 from app.api.mcp_config_tools import add_config_read_tools, add_config_write_tools
@@ -31,6 +32,7 @@ from app.domain.auth.entities import McpAccess
 from app.domain.metrics.aging import AgingItem, AgingWip
 from app.domain.metrics.dora import DoraMetrics
 from app.domain.metrics.windows import STATS_WINDOW_DAYS
+from app.domain.teams.entities import TrackerSource
 
 _READ_ONLY = ToolAnnotations(read_only_hint=True)
 # run_sync writes synced data, not settings: it is on both servers (ADR-0032).
@@ -103,15 +105,37 @@ def _aging_from_json(data: dict[str, Any]) -> AgingWip:
     )
 
 
-async def _wait_for_job(app: FastAPI, job: dict[str, Any]) -> dict[str, Any]:
-    """Poll a sync job until it finishes or RUN_SYNC_WAIT_SECONDS pass; its last read."""
+async def _poll_job(app: FastAPI, tracker: TrackerSource, job_id: str) -> dict[str, Any]:
+    # call_api needs literal route templates, so one call per tracker.
+    if tracker is TrackerSource.LINEAR:
+        job = await call_api(
+            app, "GET", "/api/connectors/linear/jobs/{job_id}", path={"job_id": job_id}
+        )
+    else:
+        job = await call_api(
+            app, "GET", "/api/connectors/jira/jobs/{job_id}", path={"job_id": job_id}
+        )
+    return dict(job)
+
+
+async def _start_sync(app: FastAPI, tracker: TrackerSource, organization_id: str) -> dict[str, Any]:
+    body = {"organization_id": organization_id}
+    if tracker is TrackerSource.LINEAR:
+        job = await call_api(app, "POST", "/api/connectors/linear/sync", json=body)
+    else:
+        job = await call_api(app, "POST", "/api/connectors/jira/sync", json=body)
+    return dict(job)
+
+
+async def _wait_for_job(
+    app: FastAPI, tracker: TrackerSource, job: dict[str, Any]
+) -> dict[str, Any]:
+    """Poll a tracker's sync job until it finishes or RUN_SYNC_WAIT_SECONDS pass; its last read."""
     loop = asyncio.get_running_loop()
     deadline = loop.time() + RUN_SYNC_WAIT_SECONDS
     while job["state"] == "running" and loop.time() < deadline:
         await asyncio.sleep(RUN_SYNC_POLL_SECONDS)
-        job = await call_api(
-            app, "GET", "/api/connectors/linear/jobs/{job_id}", path={"job_id": job["id"]}
-        )
+        job = await _poll_job(app, tracker, job["id"])
     return job
 
 
@@ -120,17 +144,43 @@ def _render_sync_job(job: dict[str, Any]) -> str:
         # Phase is unset only before the job's first step.
         phase = job["phase"] or "starting"
         return (
-            f"Sync still running (phase: {phase}). Call run_sync again in a minute for its outcome."
+            f"sync still running (phase: {phase}). Call run_sync again in a minute for its outcome."
         )
     if job["state"] == "failed":
-        raise ToolError(f"Sync failed: {job['error']}")
+        return f"sync failed: {job['error']}"
     summary = job["summary"]
     return (
-        f"Sync complete: {summary['teams']} teams, {summary['projects']} projects, "
+        f"sync complete: {summary['teams']} teams, {summary['projects']} projects, "
         f"{summary['work_items']} work items, {summary['events']} events, "
         f"{summary['divergences']} divergences, {summary['deleted']} deleted. "
         "Snapshots captured."
     )
+
+
+async def _sync_tracker(
+    app: FastAPI, tracker: TrackerSource, organization_id: str
+) -> tuple[str, bool]:
+    """One tracker's sync, waited on: its paragraph and whether it failed."""
+    job = await _wait_for_job(app, tracker, await _start_sync(app, tracker, organization_id))
+    return f"{tracker.label}: {_render_sync_job(job)}", job["state"] == "failed"
+
+
+async def _sync_trackers(app: FastAPI, organization_id: str) -> str:
+    """Sync every configured tracker in turn, one paragraph each; a failure raises after all ran."""
+    linear = await call_api(app, "GET", "/api/connectors/linear")
+    jira = await call_api(app, "GET", "/api/connectors/jira")
+    trackers = [
+        tracker
+        for tracker, status in ((TrackerSource.LINEAR, linear), (TrackerSource.JIRA, jira))
+        if status["configured"]
+    ]
+    if not trackers:
+        raise ToolError(NO_TRACKER)
+    results = [await _sync_tracker(app, tracker, organization_id) for tracker in trackers]
+    text = "\n\n".join(paragraph for paragraph, _ in results)
+    if any(failed for _, failed in results):
+        raise ToolError(text)
+    return text
 
 
 def _register_prompts(mcp: MCPServer) -> None:
@@ -364,20 +414,16 @@ def build_mcp_server(app: FastAPI, access: McpAccess) -> MCPServer:
 
     @mcp.tool(annotations=_SYNC)
     async def run_sync(organization_id: str) -> str:
-        """Pull fresh data from the connected issue tracker (Linear) for an
-        organization (id from list_scopes), then capture analytics
-        snapshots. Run before a standup if the data may be stale. The sync
-        runs in the background; this waits up to 45 s for its outcome. If
-        it is still running then, call run_sync again later: the second
-        call attaches to the running sync instead of starting another.
+        """Pull fresh data from the connected issue trackers (Linear, Jira)
+        for an organization (id from list_scopes), then capture analytics
+        snapshots. Run before a standup if the data may be stale. Each
+        tracker syncs in the background, one after the other; this waits up
+        to 45 s per tracker for its outcome. If one is still running then,
+        call run_sync again later: the second call attaches to the running
+        sync instead of starting another. A failing tracker does not stop
+        the other; the result reports each.
         """
-        job = await call_api(
-            app,
-            "POST",
-            "/api/connectors/linear/sync",
-            json={"organization_id": organization_id},
-        )
-        return _render_sync_job(await _wait_for_job(app, job))
+        return await _sync_trackers(app, organization_id)
 
     _register_prompts(mcp)
     return mcp

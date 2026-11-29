@@ -15,7 +15,6 @@ _ADVISOR = (
 _SYNC = (
     "run_sync covers the organization; auto sync chains code and Datadog after Linear (ADR-0014)."
 )
-_JIRA_SYNC = "run_sync syncs Linear only until it loops over trackers (Task 8 removes this entry)."
 
 NOT_FOR_MCP: Final[Mapping[tuple[str, str], str]] = {
     # auth
@@ -106,9 +105,7 @@ NOT_FOR_MCP: Final[Mapping[tuple[str, str], str]] = {
     ("GET", "/api/work-items/labels"): ("Filter lists for the UI."),
     # sync
     ("POST", "/api/connectors/linear/teams/{team_id}/sync"): (_SYNC),
-    ("POST", "/api/connectors/jira/sync"): (_JIRA_SYNC),
     ("POST", "/api/connectors/jira/teams/{team_id}/sync"): (_SYNC),
-    ("GET", "/api/connectors/jira/jobs/{job_id}"): (_SYNC),
     ("POST", "/api/connectors/github/sync"): (_SYNC),
     ("POST", "/api/connectors/datadog/sync"): (_SYNC),
     ("GET", "/api/connectors/github/jobs/{job_id}"): (_SYNC),

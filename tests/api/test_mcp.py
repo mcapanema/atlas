@@ -28,15 +28,17 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api import mcp_server
-from app.api.deps import get_linear_source
+from app.api.deps import NO_TRACKER, get_jira_source, get_linear_source
 from app.api.mcp_client import call_api
 from app.api.mcp_server import _aging_from_json, _dora_from_json
 from app.api.schemas import AgingItemRead, AgingWipRead, DoraMetricsRead
 from app.domain.auth.tokens import hash_token
+from app.domain.credentials.entities import Credential, Integration
 from app.domain.metrics.aging import AgingItem, AgingWip
 from app.domain.metrics.dora import DoraMetrics
 from app.domain.sync.port import DataSourceError
 from app.domain.sync.source import SourceTeam
+from app.domain.teams.entities import TrackerSource
 from app.domain.work_items.entities import WorkItemType
 from app.infrastructure.repositories.auth import SqlAlchemyMcpTokenRepository
 from app.main import _RedactSecret, create_app
@@ -47,6 +49,7 @@ from tests.api.helpers import (
     days_ago,
     settle,
     sign_in,
+    store_credential,
     use_calendar_days,
 )
 from tests.fakes import FakeDataSource
@@ -405,6 +408,7 @@ async def test_run_sync_surfaces_unconfigured_connector(
             assert result.is_error
             # The 409-until-configured detail must reach the model verbatim.
             assert "Connectors page" in tool_text(result)
+            assert NO_TRACKER in tool_text(result)
 
 
 class _BlockingSource(FakeDataSource):
@@ -424,8 +428,18 @@ class _FailingSource(FakeDataSource):
         raise DataSourceError("Linear API returned HTTP 500")
 
 
-async def _run_sync(app: FastAPI, source: FakeDataSource) -> CallToolResult:
+_JIRA = Credential(Integration.JIRA, "tok", owner="a@acme.com", site="acme.atlassian.net")
+
+
+async def _run_sync(
+    app: FastAPI, source: FakeDataSource, jira: FakeDataSource | None = None
+) -> CallToolResult:
+    sessionmaker = app.state.sessionmaker
+    await store_credential(sessionmaker, Credential(Integration.LINEAR, "lin"))
     app.dependency_overrides[get_linear_source] = lambda: source
+    if jira is not None:
+        await store_credential(sessionmaker, _JIRA)
+        app.dependency_overrides[get_jira_source] = lambda: jira
     async with seed_client(app) as client:
         org_id = (await client.post("/api/organizations", json={"name": "Acme"})).json()["id"]
     token = await create_mcp_token(app.state.sessionmaker)
@@ -445,9 +459,58 @@ async def test_run_sync_waits_for_the_job_and_reports_counts(
 
     assert not result.is_error
     assert tool_text(result) == (
-        "Sync complete: 1 teams, 0 projects, 0 work items, 0 events, "
+        "Linear: sync complete: 1 teams, 0 projects, 0 work items, 0 events, "
         "0 divergences, 0 deleted. Snapshots captured."
     )
+
+
+async def test_run_sync_syncs_linear_and_jira(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(mcp_server, "RUN_SYNC_POLL_SECONDS", 0.01)
+    async with running_app(sessionmaker) as app:
+        linear = FakeDataSource(teams=[SourceTeam(external_id="lt1", name="Platform")])
+        jira = FakeDataSource(
+            teams=[SourceTeam(external_id="jt1", name="Mobile")], source=TrackerSource.JIRA
+        )
+
+        result = await _run_sync(app, linear, jira)
+
+    assert not result.is_error
+    done = (
+        "1 teams, 0 projects, 0 work items, 0 events, 0 divergences, 0 deleted. Snapshots captured."
+    )
+    assert tool_text(result) == f"Linear: sync complete: {done}\n\nJira: sync complete: {done}"
+
+
+async def test_run_sync_without_tracker_errors(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    async with running_app(sessionmaker) as app:
+        async with seed_client(app) as client:
+            org_id = (await client.post("/api/organizations", json={"name": "Acme"})).json()["id"]
+        async with mcp_session(app, await create_mcp_token(sessionmaker)) as session:
+            result = await session.call_tool("run_sync", {"organization_id": org_id})
+
+    assert result.is_error
+    assert tool_text(result).endswith(NO_TRACKER)
+
+
+async def test_run_sync_reports_jira_failing_and_still_syncs_linear(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(mcp_server, "RUN_SYNC_POLL_SECONDS", 0.01)
+    async with running_app(sessionmaker) as app:
+        linear = FakeDataSource(teams=[SourceTeam(external_id="lt1", name="Platform")])
+
+        result = await _run_sync(app, linear, _FailingSource(source=TrackerSource.JIRA))
+
+    assert result.is_error
+    text = tool_text(result)
+    assert "Linear: sync complete: 1 teams" in text
+    assert text.endswith("Jira: sync failed: Linear API returned HTTP 500")
 
 
 async def test_run_sync_reports_a_failed_job_as_a_tool_error(
@@ -460,7 +523,7 @@ async def test_run_sync_reports_a_failed_job_as_a_tool_error(
 
     assert result.is_error
     # The SDK prefixes "Error executing tool run_sync: ".
-    assert tool_text(result).endswith("Sync failed: Linear API returned HTTP 500")
+    assert tool_text(result).endswith("Linear: sync failed: Linear API returned HTTP 500")
 
 
 async def test_run_sync_returns_still_running_after_the_wait(
@@ -478,7 +541,8 @@ async def test_run_sync_returns_still_running_after_the_wait(
 
     assert not result.is_error
     assert tool_text(result) == (
-        "Sync still running (phase: teams). Call run_sync again in a minute for its outcome."
+        "Linear: sync still running (phase: teams). "
+        "Call run_sync again in a minute for its outcome."
     )
 
 

@@ -6,7 +6,6 @@ from app.api.deps import (
     get_advisor_port,
     get_linear_source,
     github_code_source,
-    linear_data_source,
     tracker_data_source,
 )
 from app.domain.credentials.entities import Credential, Integration
@@ -35,12 +34,14 @@ async def test_sources_follow_the_stored_credentials(
     sessionmaker: async_sessionmaker[AsyncSession],
 ) -> None:
     async with sessionmaker() as session:
-        assert await linear_data_source(session) is None
+        assert await tracker_data_source(session, TrackerSource.LINEAR) is None
         assert await github_code_source(session) is None
     await store_credential(sessionmaker, Credential(Integration.LINEAR, "lin"))
     await store_credential(sessionmaker, Credential(Integration.GITHUB, "ghp", owner="acme"))
     async with sessionmaker() as session:
-        assert isinstance(await linear_data_source(session), LinearDataSource)
+        assert isinstance(
+            await tracker_data_source(session, TrackerSource.LINEAR), LinearDataSource
+        )
         assert isinstance(await github_code_source(session), GitHubDataSource)
 
 

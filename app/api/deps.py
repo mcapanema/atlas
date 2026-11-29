@@ -285,6 +285,9 @@ NOT_CONFIGURED: dict[TrackerSource, str] = {
 }
 
 
+NO_TRACKER = "No issue tracker is configured; add Linear or Jira on the Connectors page"
+
+
 async def tracker_data_source(
     session: AsyncSession, tracker: TrackerSource
 ) -> DeliveryDataSource | None:
@@ -300,11 +303,6 @@ async def tracker_data_source(
     # A Jira credential always carries an email and a site; `or ""` only narrows the types.
     site = credential.site or ""
     return JiraDataSource(JiraClient(credential.owner or "", credential.secret, site), site)
-
-
-async def linear_data_source(session: AsyncSession) -> DeliveryDataSource | None:
-    """Linear's adapter; the auto-sync factory (Linear only)."""
-    return await tracker_data_source(session, TrackerSource.LINEAR)
 
 
 async def _configured_source(session: AsyncSession, tracker: TrackerSource) -> DeliveryDataSource:
