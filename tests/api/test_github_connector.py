@@ -127,7 +127,7 @@ async def test_sync_without_organization_answers_422(
     response = await rules_client.post("/api/connectors/github/sync", json={})
 
     assert response.status_code == 422
-    assert "run a Linear sync first" in response.json()["detail"]
+    assert "run an issue-tracker sync first" in response.json()["detail"]
 
 
 class _BlockingSource(FakeDataSource):

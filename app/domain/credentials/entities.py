@@ -24,7 +24,8 @@ DATADOG_SITES = (
 )
 
 
-JIRA_SITE = re.compile(r"^[a-z0-9][a-z0-9-]*\.atlassian\.net$")
+JIRA_SITE = re.compile(r"[a-z0-9][a-z0-9-]*\.atlassian\.net")
+JIRA_SITE_MAX_LENGTH = 64  # the `credentials.site` column width
 
 
 class Integration(StrEnum):
@@ -73,7 +74,7 @@ class Credential:
         if self.site is None:
             return
         if self.integration == Integration.JIRA:
-            if not JIRA_SITE.match(self.site):
+            if len(self.site) > JIRA_SITE_MAX_LENGTH or not JIRA_SITE.fullmatch(self.site):
                 raise ValueError("Credential.site must be a <name>.atlassian.net host")
         elif self.site not in DATADOG_SITES:
             raise ValueError(f"Credential.site must be one of {', '.join(DATADOG_SITES)}")

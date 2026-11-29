@@ -100,6 +100,16 @@ def test_jira_site_must_be_atlassian_cloud() -> None:
             Credential(Integration.JIRA, "tok", owner="a@acme.com", site=site)
 
 
+def test_jira_site_must_fit_its_column_and_rejects_a_trailing_newline() -> None:
+    too_long = "a" * 51 + ".atlassian.net"
+    assert len(too_long) == 65
+    for site in (too_long, "acme.atlassian.net\n"):
+        with pytest.raises(ValueError, match="site"):
+            Credential(Integration.JIRA, "tok", owner="a@acme.com", site=site)
+    ok = "a" * 50 + ".atlassian.net"
+    assert Credential(Integration.JIRA, "tok", owner="a@acme.com", site=ok).site == ok
+
+
 def test_owner_rejected_for_linear() -> None:
     with pytest.raises(ValueError, match="owner"):
         Credential(Integration.LINEAR, "lin", owner="a@acme.com")

@@ -21,7 +21,7 @@ from app.application.sync.service import SyncSummary
 from app.domain.advisor.entities import DeliveryAdvice, MeetingPrep, MeetingType, Persona
 from app.domain.advisor.runs import AdviceRun
 from app.domain.auth.entities import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
-from app.domain.credentials.entities import DATADOG_SITES, JIRA_SITE
+from app.domain.credentials.entities import DATADOG_SITES, JIRA_SITE, JIRA_SITE_MAX_LENGTH
 from app.domain.events.entities import EventType
 from app.domain.metric_rules.entities import DEFAULT_RULES
 from app.domain.metrics.bugs import BugMetrics, BugState, FixStats
@@ -316,7 +316,7 @@ class DatadogCredentialsWrite(BaseModel):
     site: Literal[DATADOG_SITES]  # type: ignore[valid-type]  # — mypy rejects a tuple of literals; see DATADOG_SITES
 
 
-_JiraEmail = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=320)]
+_JiraEmail = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 
 
 class JiraCredentialsWrite(BaseModel):
@@ -343,8 +343,10 @@ class JiraCredentialsWrite(BaseModel):
     @field_validator("site")
     @classmethod
     def _site_is_cloud(cls, value: str) -> str:
-        if not JIRA_SITE.match(value):
-            raise ValueError("must be a <name>.atlassian.net host")
+        if len(value) > JIRA_SITE_MAX_LENGTH or not JIRA_SITE.fullmatch(value):
+            raise ValueError(
+                f"must be a <name>.atlassian.net host of at most {JIRA_SITE_MAX_LENGTH} characters"
+            )
         return value
 
 

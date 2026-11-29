@@ -186,8 +186,8 @@ export function ConnectorsPage() {
         Where Atlas gets its delivery data. Sync now pulls the latest from each tracker (Linear or
         Jira), Sync GitHub pulls pull requests and deployments, Sync Datadog pulls services,
         deployments and incidents; auto sync keeps them fresh on a schedule (GitHub and Datadog
-        after each successful tracker sync, when configured). Keys are entered here, checked with
-        the provider before they are saved, and stored encrypted.
+        once, after at least one tracker syncs, when configured). Keys are entered here, checked
+        with the provider before they are saved, and stored encrypted.
       </Typography.Paragraph>
       {loadError ? (
         <Alert

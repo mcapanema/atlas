@@ -125,7 +125,7 @@ class MetricRules:
     done_then_reopened: DoneThenReopened = "delivered"
     canceled_then_reopened: CanceledThenReopened = "canceled"
     # Blocked signal: label names and workflow-state names (each by the
-    # built-in pattern and/or a list), and Linear "blocked by" relations
+    # built-in pattern and/or a list), and tracker "blocked by" relations
     # (history only — ADR-0011). Only explicit sources count by default
     # (ADR-0026, amends ADR-0015): blocked-named states and listed labels.
     # The label pattern is opt-in (words like "Bloqueante" also name billing
@@ -151,7 +151,7 @@ class MetricRules:
     incident_label_names: tuple[str, ...] = ("incident", "incidente")
     # Where DORA reads incidents, never both so one outage counts once: "auto"
     # reads Datadog incidents when any match the team's Datadog services, else
-    # the Linear label.
+    # the tracker's label.
     incident_source: IncidentSource = "auto"
     # Delivery-health scoring. Calibrated on live data (review 2026-10-09):
     # flow efficiency read 92-100% everywhere with blocked periods as its

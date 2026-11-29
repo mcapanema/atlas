@@ -152,8 +152,15 @@ def _iteration(fields: dict[str, Any], ctx: JiraContext) -> Iteration | None:
     """The active sprint, else the last dated future one, else the last dated one."""
     if ctx.sprint_field is None:
         return None
+    # A malformed entry (not an object, or no id) is skipped: raising would drop
+    # the whole issue, and a dropped issue is pruned.
     dated = [
-        s for s in fields.get(ctx.sprint_field) or () if s.get("startDate") and s.get("endDate")
+        s
+        for s in fields.get(ctx.sprint_field) or ()
+        if isinstance(s, dict)
+        and s.get("id") is not None
+        and s.get("startDate")
+        and s.get("endDate")
     ]
     active = [s for s in dated if s.get("state") == "active"]
     future = [s for s in dated if s.get("state") == "future"]

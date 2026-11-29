@@ -339,7 +339,7 @@ async def test_resolve_organization_rejects_several() -> None:
 
 async def test_resolve_organization_without_any_asks_for_linear_first() -> None:
     h = Harness(api_source())
-    with pytest.raises(ValueError, match="run a Linear sync first"):
+    with pytest.raises(ValueError, match="run an issue-tracker sync first"):
         await h.service.resolve_organization(None)
 
 

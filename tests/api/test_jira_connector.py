@@ -52,6 +52,31 @@ async def test_put_jira_credentials_rejects_non_cloud_site(
     assert (await client.get("/api/connectors/jira")).json()["configured"] is False
 
 
+async def test_put_jira_credentials_rejects_a_site_longer_than_the_column(
+    client: AsyncClient, verifier: FakeCredentialVerifier
+) -> None:
+    site = "a" * (64 - len(".atlassian.net") + 1) + ".atlassian.net"
+    assert len(site) == 65
+
+    response = await client.put(_URL, json={**_BODY, "site": site})
+
+    assert response.status_code == 422
+    assert verifier.verified == []
+    assert (await client.get("/api/connectors/jira")).json()["configured"] is False
+
+
+async def test_put_jira_credentials_rejects_an_email_longer_than_the_column(
+    client: AsyncClient, verifier: FakeCredentialVerifier
+) -> None:
+    email = "a" * (256 - len("@acme.com")) + "@acme.com"
+    assert len(email) == 256
+
+    response = await client.put(_URL, json={**_BODY, "email": email})
+
+    assert response.status_code == 422
+    assert verifier.verified == []
+
+
 async def test_put_rejects_email_without_at(
     client: AsyncClient, verifier: FakeCredentialVerifier
 ) -> None:

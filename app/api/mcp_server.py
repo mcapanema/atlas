@@ -159,13 +159,13 @@ def _render_sync_job(job: dict[str, Any]) -> str:
 
 async def _sync_tracker(
     app: FastAPI, tracker: TrackerSource, organization_id: str
-) -> tuple[str, bool]:
-    """One tracker's sync, waited on: its paragraph and whether it failed."""
+) -> tuple[str, str]:
+    """One tracker's sync, waited on: its paragraph and the job state it ended in."""
     try:
         job = await _wait_for_job(app, tracker, await _start_sync(app, tracker, organization_id))
     except ToolError as exc:  # the start or a poll was refused (409, 502, ...)
-        return f"{tracker.label}: sync failed: {exc}", True
-    return f"{tracker.label}: {_render_sync_job(job)}", job["state"] == "failed"
+        return f"{tracker.label}: sync failed: {exc}", "failed"
+    return f"{tracker.label}: {_render_sync_job(job)}", str(job["state"])
 
 
 async def _sync_trackers(app: FastAPI, organization_id: str) -> str:
@@ -179,9 +179,23 @@ async def _sync_trackers(app: FastAPI, organization_id: str) -> str:
     ]
     if not trackers:
         raise ToolError(NO_TRACKER)
-    results = [await _sync_tracker(app, tracker, organization_id) for tracker in trackers]
-    text = "\n\n".join(paragraph for paragraph, _ in results)
-    if any(failed for _, failed in results):
+    paragraphs: list[str] = []
+    failed = False
+    running: TrackerSource | None = None
+    for tracker in trackers:
+        if running is not None:
+            # Starting now would 409 ("another sync is running"): wait for its turn.
+            paragraphs.append(
+                f"{tracker.label}: waits for the {running.label} sync; call run_sync again."
+            )
+            continue
+        paragraph, state = await _sync_tracker(app, tracker, organization_id)
+        paragraphs.append(paragraph)
+        failed = failed or state == "failed"
+        if state == "running":
+            running = tracker
+    text = "\n\n".join(paragraphs)
+    if failed:
         raise ToolError(text)
     return text
 

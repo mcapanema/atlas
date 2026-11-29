@@ -568,6 +568,28 @@ async def test_run_sync_returns_still_running_after_the_wait(
     )
 
 
+async def test_run_sync_does_not_start_jira_while_linear_is_still_running(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(mcp_server, "RUN_SYNC_WAIT_SECONDS", 0.05)
+    monkeypatch.setattr(mcp_server, "RUN_SYNC_POLL_SECONDS", 0.01)
+    async with running_app(sessionmaker) as app:
+        linear = _BlockingSource()
+        jira = FakeDataSource(
+            teams=[SourceTeam(external_id="jt1", name="Mobile")], source=TrackerSource.JIRA
+        )
+
+        result = await _run_sync(app, linear, jira)
+        linear.release.set()
+        await settle(app)
+
+    assert not result.is_error
+    text = tool_text(result)
+    assert "Linear: sync still running" in text
+    assert text.endswith("Jira: waits for the Linear sync; call run_sync again.")
+
+
 async def test_meeting_prompts(
     sessionmaker: async_sessionmaker[AsyncSession],
 ) -> None:

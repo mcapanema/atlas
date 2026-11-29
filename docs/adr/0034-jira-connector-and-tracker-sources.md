@@ -30,8 +30,13 @@ domain already held vendor-neutral `Source*` snapshots and a
   the tracker that ran, so a Jira sync never prunes or stamps a Linear team.
 - **Auto sync and the MCP `run_sync` run each configured tracker in turn.**
   One tracker's failure, including a source-construction error or a refused
-  start, is recorded as `"<Label>: <error>"` and never stops the other. The
-  GitHub and Datadog follow-ups run when at least one tracker succeeded.
+  start, is recorded as `"<Label>: <error>"` and never stops the other. Only
+  auto sync chains the GitHub and Datadog follow-ups, once, when at least one
+  tracker succeeded; `run_sync` does not run them. Only one tracker sync runs
+  at a time, so when `run_sync` still sees a tracker's job running after its
+  wait, it does not start the next one: that tracker is reported as pending
+  ("waits for the Linear sync; call run_sync again"), not failed, and the
+  call raises only for real failures.
 - **`incident_source` is `auto` / `tracker` / `datadog`.** `tracker` means
   the team's own tracker. A migration rewrote stored `"linear"` to
   `"tracker"`; writes and imported rule files still accept the legacy
@@ -49,7 +54,9 @@ to the work item's iteration.
 Jira records no link resolution, so blocker clears are synthesized: for each
 "is blocked by" link added at t_add to a blocker resolved at R, a
 BLOCKER_CLEARED is emitted at max(R, t_add), unless a real clear falls in
-between. The result is the same on every sync and on a rebuild, and a link
+between. A rebuild always yields the same result. Incremental syncs keep a
+clear once emitted, so a blocker reopened and resolved again keeps its
+earlier clear until the next rebuild yields the later one. A link
 to an already-done blocker clears at once. A blocker outside the fetch, for
 example on a team sync, does not clear until the next organization sync.
 

@@ -198,6 +198,16 @@ def test_future_then_last_dated_sprint_is_the_fallback() -> None:
     assert map_issue(_issue(customfield_10020=None), [], CTX).iteration is None
 
 
+def test_malformed_sprint_entries_are_skipped_not_fatal() -> None:
+    dated = {"startDate": "2026-11-02T00:00:00.000Z", "endDate": "2026-11-16T00:00:00.000Z"}
+    sprints = ["not-a-dict", {"name": "No id", "state": "active", **dated}, _sprint(2, "future")]
+
+    item = map_issue(_issue(customfield_10020=sprints), [], CTX)
+
+    assert item.iteration is not None
+    assert item.iteration.external_id == "2"
+
+
 def test_no_sprint_field_means_no_iteration() -> None:
     item = map_issue(
         _issue(customfield_10020=[_sprint(1, "active")]), [], replace(CTX, sprint_field=None)

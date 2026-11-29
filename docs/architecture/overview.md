@@ -221,7 +221,7 @@ resumed by the lifespan). Edited on the Metric rules page (`/metric-rules`).
 An organization's layers travel between installs as a JSON file (ADR-0019):
 `GET …/metric-rules/export` and `POST …/metric-rules/import` under
 `/api/organizations/{id}`, with the file's dataclasses and team matching
-(`external_id`, then name) in `app/application/metric_rules/sharing.py`;
+(`external_id` only when the name also matches, else name) in `app/application/metric_rules/sharing.py`;
 each layer is validated like a PATCH body (`MetricRulesOverridesWrite`).
 An import replaces the workspace layer and each matched team's layer, skips
 and reports unknown or ambiguous teams, and recomputes history the same way a
