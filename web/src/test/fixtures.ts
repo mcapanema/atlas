@@ -101,6 +101,7 @@ export const teamFixture = {
   organization_id: "33333333-3333-3333-3333-333333333333",
   name: "Platform",
   external_id: null,
+  source: null,
   created_at: "2026-07-01T00:00:00Z",
   has_custom_rules: false,
   sprint_length_days: 14,

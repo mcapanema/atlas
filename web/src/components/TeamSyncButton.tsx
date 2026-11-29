@@ -1,30 +1,26 @@
 import { SyncOutlined } from "@ant-design/icons";
-import { Button, Space, Tooltip, Typography } from "antd";
+import { Button, Space, Typography } from "antd";
 
-import { useLinearStatus, useTeamSync } from "../api/connectors";
+import { useTeamSync, useTrackerStatus, type Tracker } from "../api/connectors";
 import type { Team } from "../api/teams";
 import { syncOutcome } from "../lib/syncOutcome";
 
-/** Pulls one team's latest issues from Linear; the dashboard refetches on success. */
+/** Pulls one team's latest issues from its tracker; the dashboard refetches on success. Nothing for a team made in Atlas. */
 export function TeamSyncButton({ team }: { team: Team }) {
-  const sync = useTeamSync(team.id);
+  return team.source ? <TrackerTeamSync team={team} tracker={team.source} /> : null;
+}
+
+function TrackerTeamSync({ team, tracker }: { team: Team; tracker: Tracker }) {
+  const sync = useTeamSync(team.id, tracker);
   // Every sync takes one lock (ADR-0014): someone else's running job is not tracked here.
-  const statusRunning = useLinearStatus().data?.running ?? null;
+  const statusRunning = useTrackerStatus(tracker).data?.running ?? null;
   const otherRunning = statusRunning !== null && !sync.running && !sync.outcome && !sync.error;
-  const fromSource = team.external_id !== null;
   // Its own wrapping row: the wait hint and the outcome sit beside the button.
   return (
     <Space wrap>
-      <Tooltip title={fromSource ? undefined : "Created in Atlas, so there is nothing to sync"}>
-        <Button
-          icon={<SyncOutlined />}
-          disabled={!fromSource}
-          loading={sync.running}
-          onClick={() => sync.start()}
-        >
-          Sync team
-        </Button>
-      </Tooltip>
+      <Button icon={<SyncOutlined />} loading={sync.running} onClick={() => sync.start()}>
+        Sync team
+      </Button>
       {otherRunning && (
         <Typography.Text type="secondary">
           A sync is running; Sync team shows its result.

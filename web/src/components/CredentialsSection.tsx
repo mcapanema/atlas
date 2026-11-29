@@ -22,6 +22,7 @@ interface CredentialField {
   stored?: string | null;
   /** A note under the field. */
   help?: string;
+  placeholder?: string;
   /** Renders a Select over these values instead of a text input. */
   options?: { value: string; label: string }[];
 }
@@ -148,7 +149,7 @@ function CredentialsForm({
           ) : field.options ? (
             <Select options={field.options} />
           ) : (
-            <Input autoComplete="off" />
+            <Input autoComplete="off" placeholder={field.placeholder} />
           )}
         </Form.Item>
       ))}

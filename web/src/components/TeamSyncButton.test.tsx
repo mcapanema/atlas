@@ -5,7 +5,8 @@ import { jsonResponse, requestUrl, teamFixture } from "../test/fixtures";
 import { renderWithClient } from "../test/render";
 import { TeamSyncButton } from "./TeamSyncButton";
 
-const syncedTeam = { ...teamFixture, external_id: "lt1" };
+const syncedTeam = { ...teamFixture, external_id: "lt1", source: "linear" as const };
+const jiraTeam = { ...teamFixture, external_id: "10001", source: "jira" as const };
 const summary = {
   teams: 0,
   projects: 0,
@@ -21,6 +22,7 @@ const job = (state: "running" | "succeeded" | "failed", extra: object = {}) => (
   organization_id: "org1",
   kind: "team",
   trigger: "manual",
+  source: "linear",
   state,
   phase: null,
   error: null,
@@ -136,12 +138,32 @@ describe("TeamSyncButton", () => {
     expect(jobCalls()).toBe(2);
   });
 
-  it("is disabled for a team made in Atlas", () => {
+  it("renders nothing for a team made in Atlas", () => {
     mockApi();
 
     renderWithClient(<TeamSyncButton team={teamFixture} />);
 
-    expect(screen.getByRole("button", { name: /Sync team/ })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Sync team/ })).not.toBeInTheDocument();
+  });
+
+  it("syncs a Jira team through the Jira routes", async () => {
+    const fetchMock = mockApi();
+    const jiraJob = "/api/connectors/jira/jobs/job1";
+    fetchMock.mockImplementation((input) => {
+      const url = requestUrl(input);
+      if (url === "/api/connectors/jira")
+        return Promise.resolve(jsonResponse({ configured: true, running: null }));
+      if (url === jiraJob)
+        return Promise.resolve(jsonResponse(job("succeeded", { source: "jira", summary })));
+      return Promise.resolve(jsonResponse(job("running", { source: "jira" }), 202));
+    });
+
+    renderWithClient(<TeamSyncButton team={jiraTeam} />);
+    fireEvent.click(screen.getByRole("button", { name: /Sync team/ }));
+
+    expect(await screen.findByText("Updated 3 work items · 12 events")).toBeInTheDocument();
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(post && requestUrl(post[0])).toBe(`/api/connectors/jira/teams/${jiraTeam.id}/sync`);
   });
 
   it("says a running sync's result shows here", async () => {
