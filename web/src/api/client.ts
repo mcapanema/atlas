@@ -45,5 +45,7 @@ function fieldPath(loc: (string | number)[]): string {
 
 function validationMessage(item: { loc?: (string | number)[]; msg?: string }): string {
   const field = item.loc ? fieldPath(item.loc) : "";
-  return field === "" ? String(item.msg) : `${field}: ${String(item.msg)}`;
+  // Pydantic prefixes a validator's ValueError with "Value error, ".
+  const msg = String(item.msg).replace(/^Value error, /, "");
+  return field === "" ? msg : `${field}: ${msg}`;
 }

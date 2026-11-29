@@ -18,7 +18,7 @@ function PeopleTable() {
     <>
       <Typography.Title level={4}>People</Typography.Title>
       <Typography.Paragraph type="secondary">
-        Shown wherever Atlas names an owner. Leave empty to use the name from Linear.
+        Shown wherever Atlas names an owner. Leave empty to use the name from the issue tracker.
       </Typography.Paragraph>
       {isError && (
         <Alert

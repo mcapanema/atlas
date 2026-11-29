@@ -87,6 +87,7 @@ function LinearCard({
           sync={sync}
           organizationId={organizationId}
           configured={configured}
+          tracker="linear"
           otherRunning={otherSyncRunning(status, sync)}
         />
         {status && (

@@ -1,20 +1,25 @@
 import { SyncOutlined } from "@ant-design/icons";
 import { Alert, Button, Flex, Typography } from "antd";
 
-import type { SyncAction } from "../api/connectors";
+import type { SyncAction, SyncJob, Tracker } from "../api/connectors";
 import { syncOutcome } from "../lib/syncOutcome";
+
+const TRACKER_NAMES: Record<Tracker, string> = { linear: "Linear", jira: "Jira" };
 
 /** Manual sync, matching the Team Dashboard's Sync team: icon, inline wait hint and outcome. */
 export function SyncNow({
   sync,
   organizationId,
   configured,
+  tracker,
   otherRunning,
 }: {
   sync: SyncAction;
   organizationId: string | undefined;
   configured: boolean;
-  otherRunning: boolean;
+  /** This card's tracker. */
+  tracker: Tracker;
+  otherRunning: SyncJob | null;
 }) {
   return (
     <Flex vertical gap="small">
@@ -28,9 +33,11 @@ export function SyncNow({
         >
           Sync now
         </Button>
-        {otherRunning && (
+        {otherRunning !== null && (
           <Typography.Text type="secondary">
-            A sync is running; Sync now shows its result.
+            {otherRunning.source && otherRunning.source !== tracker
+              ? `A ${TRACKER_NAMES[otherRunning.source]} sync is running; its Sync now shows the result.`
+              : "A sync is running; Sync now shows its result."}
           </Typography.Text>
         )}
         {sync.outcome && (

@@ -44,16 +44,16 @@ function flowHelp(bucketDays: number): string {
 }
 
 const FIX_HELP =
-  "Lead time of the bugs completed in the window, from arrival to done, in working days on the team calendar (set in Metric rules). Rows group bugs by their current priority in Linear; All bugs also counts bugs whose priority is unknown.";
+  "Lead time of the bugs completed in the window, from arrival to done, in working days on the team calendar (set in Metric rules). Rows group bugs by their current priority in its tracker; All bugs also counts bugs whose priority is unknown.";
 
 const COLUMN_HELP = {
-  priority: "The bug's current priority in Linear. No priority means none is set there.",
+  priority: "The bug's current priority in its tracker. No priority means none is set there.",
   median:
     "Median lead time of the bugs fixed in the window, in working days. Half of them took less.",
   fixed: "Bugs completed in the window.",
   open: "Bugs not completed or canceled at the end of the period (today when no period is set). For a past period, the aging table still shows today.",
   oldestOpen:
-    "Age of the oldest open bug since it arrived, in working days on the team calendar, so it reads lower than its calendar age in Linear. Measured at the end of the period (today when no period is set).",
+    "Age of the oldest open bug since it arrived, in working days on the team calendar, so it reads lower than its calendar age in the tracker. Measured at the end of the period (today when no period is set).",
 };
 
 const RATIO_HELP = {

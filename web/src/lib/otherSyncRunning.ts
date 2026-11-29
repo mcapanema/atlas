@@ -1,14 +1,11 @@
-import type { ConnectorStatus, SyncAction } from "../api/connectors";
+import type { ConnectorStatus, SyncAction, SyncJob } from "../api/connectors";
 
-/** Another sync is running that a tracker card's Sync now can show: not a GitHub ("code") or Datadog job. */
-export function otherSyncRunning(status: ConnectorStatus | undefined, sync: SyncAction): boolean {
+/** The tracker sync running that this card's Sync now didn't start: not a GitHub ("code") or Datadog job. */
+export function otherSyncRunning(
+  status: ConnectorStatus | undefined,
+  sync: SyncAction,
+): SyncJob | null {
   const running = status?.running;
-  return (
-    !!running &&
-    running.kind !== "code" &&
-    running.kind !== "datadog" &&
-    !sync.running &&
-    !sync.outcome &&
-    !sync.error
-  );
+  if (!running || running.kind === "code" || running.kind === "datadog") return null;
+  return sync.running || sync.outcome || sync.error ? null : running;
 }

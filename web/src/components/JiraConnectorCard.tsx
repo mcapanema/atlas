@@ -30,6 +30,7 @@ export function JiraConnectorCard({
           sync={sync}
           organizationId={organizationId}
           configured={configured}
+          tracker="jira"
           otherRunning={otherSyncRunning(status, sync)}
         />
         {status && (

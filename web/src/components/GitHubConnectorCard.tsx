@@ -37,7 +37,7 @@ function SyncGitHub({
   // This card's own job, running or just ended, never shows as someone else's.
   const own = sync.running || sync.codeOutcome !== undefined || sync.error !== undefined;
   const note = runningNote(status, own);
-  // One sync at a time server-side: any running job, GitHub's or Linear's, blocks a start.
+  // One sync at a time server-side: any running job, GitHub's or a tracker's, blocks a start.
   const busy = status?.running != null && !sync.running;
   return (
     <Flex vertical gap="small">

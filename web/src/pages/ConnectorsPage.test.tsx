@@ -316,6 +316,18 @@ describe("ConnectorsPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("names a running Jira job on the Linear card instead of claiming its result shows there", async () => {
+    mockApi({ configured: true, githubRunning: job("running", "auto", { source: "jira" }) });
+
+    renderWithClient(<ConnectorsPage />);
+
+    expect(
+      await within(linearCard()).findByText(
+        "A Jira sync is running; its Sync now shows the result.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows the GitHub card and keeps a running GitHub job off the Linear card", async () => {
     mockApi({ configured: true, githubRunning: job("running", "manual", { kind: "code" }) });
 
