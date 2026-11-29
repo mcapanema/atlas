@@ -8,7 +8,7 @@ the credential at another site on an install with synced Jira data collides
 on them; wipe the data, or prefix ids by site, if that is ever needed.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from datetime import datetime
 from typing import Any
@@ -243,30 +243,38 @@ def _with_blocker_resolutions(
 def blocker_resolutions(
     issue: SourceWorkItem, resolved_at: Mapping[str, datetime]
 ) -> list[SourceEvent]:
-    """BLOCKER_CLEARED at each still-open blocker's resolution.
+    """BLOCKER_CLEARED when each "blocked by" link's blocker is resolved.
 
-    Jira keeps an "is blocked by" link after the blocker is done, so the
-    blocked period would never end; its resolution ends it instead.
+    Jira keeps the link after the blocker is done, so the blocked period
+    would never end; the resolution ends it instead. For each add at t_add of
+    a blocker resolved at R, the clear lands at max(R, t_add), unless a real
+    clear for that blocker falls in (t_add, that instant]. The rule reads only
+    events up to the clear, so a later sync or rebuild stores the same clear
+    (ADR-0013). The ids are deterministic and deduped within the item.
 
     ponytail: `resolved_at` holds only this fetch's items, so a blocker
     outside it (another team, on a team sync) never clears; the next org
     sync adds the event.
     """
-    open_since: dict[str, datetime] = {}
-    for event in sorted(issue.events, key=lambda e: e.occurred_at):
-        if event.detail is None:
+    clears: dict[str, SourceEvent] = {}
+    for add in issue.events:
+        resolved = resolved_at.get(add.detail or "")
+        if add.type is not EventType.BLOCKER_ADDED or add.detail is None or resolved is None:
             continue
-        if event.type is EventType.BLOCKER_ADDED:
-            open_since[event.detail] = event.occurred_at
-        elif event.type is EventType.BLOCKER_CLEARED:
-            open_since.pop(event.detail, None)
-    return [
-        SourceEvent(
-            external_id=f"{issue.external_id}:blocker-resolved:{key}:{at.isoformat()}",
-            type=EventType.BLOCKER_CLEARED,
-            occurred_at=at,
-            detail=key,
+        at = max(resolved, add.occurred_at)
+        if _cleared_in(issue.events, add.detail, add.occurred_at, at):
+            continue
+        external_id = f"{issue.external_id}:blocker-resolved:{add.detail}:{at.isoformat()}"
+        clears.setdefault(
+            external_id,
+            SourceEvent(external_id, EventType.BLOCKER_CLEARED, at, detail=add.detail),
         )
-        for key, added in sorted(open_since.items())
-        if (at := resolved_at.get(key)) is not None and at > added
-    ]
+    return list(clears.values())
+
+
+def _cleared_in(events: Iterable[SourceEvent], key: str, after: datetime, until: datetime) -> bool:
+    """A real BLOCKER_CLEARED of `key` falls in (after, until]."""
+    return any(
+        e.type is EventType.BLOCKER_CLEARED and e.detail == key and after < e.occurred_at <= until
+        for e in events
+    )

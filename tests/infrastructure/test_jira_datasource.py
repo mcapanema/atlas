@@ -312,19 +312,48 @@ def _with_blocker(*events: SourceEvent) -> SourceWorkItem:
     )
 
 
-def test_blocker_resolutions_skip_cleared_or_earlier_resolutions() -> None:
+def _cleared(at: datetime) -> SourceEvent:
+    return SourceEvent(
+        f"10002:blocker-resolved:OPS-1:{at.isoformat()}",
+        EventType.BLOCKER_CLEARED,
+        at,
+        detail="OPS-1",
+    )
+
+
+def test_blocker_resolutions_skip_cleared_or_unresolved_blockers() -> None:
     added = SourceEvent("h1", EventType.BLOCKER_ADDED, T1, detail="OPS-1")
     cleared = SourceEvent("h2", EventType.BLOCKER_CLEARED, T2, detail="OPS-1")
     later = datetime(2026, 11, 9, tzinfo=UTC)
 
     assert blocker_resolutions(_with_blocker(added, cleared), {"OPS-1": later}) == []
-    assert blocker_resolutions(_with_blocker(added), {"OPS-1": T1}) == []
     assert blocker_resolutions(_with_blocker(added), {}) == []
-    assert blocker_resolutions(_with_blocker(added), {"OPS-1": later}) == [
-        SourceEvent(
-            f"10002:blocker-resolved:OPS-1:{later.isoformat()}",
-            EventType.BLOCKER_CLEARED,
-            later,
-            detail="OPS-1",
-        )
-    ]
+    assert blocker_resolutions(_with_blocker(added), {"OPS-1": later}) == [_cleared(later)]
+
+
+def test_blocker_clear_is_the_same_after_link_removed() -> None:
+    # Blocked by OPS-1 at T1, OPS-1 resolved at T2, link removed at T4: a
+    # sync before T4 and a rebuild after it store the same clear.
+    added = SourceEvent("h1", EventType.BLOCKER_ADDED, T1, detail="OPS-1")
+    t4 = datetime(2026, 11, 12, tzinfo=UTC)
+    removed = SourceEvent("h4", EventType.BLOCKER_CLEARED, t4, detail="OPS-1")
+    resolved = {"OPS-1": T2}
+
+    before = blocker_resolutions(_with_blocker(added), resolved)
+    after = blocker_resolutions(_with_blocker(added, removed), resolved)
+
+    assert before == after == [_cleared(T2)]
+
+
+def test_link_to_already_resolved_blocker_clears_at_once() -> None:
+    t3 = datetime(2026, 11, 10, tzinfo=UTC)
+    added = SourceEvent("h3", EventType.BLOCKER_ADDED, t3, detail="OPS-1")
+
+    assert blocker_resolutions(_with_blocker(added), {"OPS-1": T2}) == [_cleared(t3)]
+
+
+def test_one_clear_per_instant() -> None:
+    first = SourceEvent("h1", EventType.BLOCKER_ADDED, T1, detail="OPS-1")
+    again = SourceEvent("h2", EventType.BLOCKER_ADDED, T1, detail="OPS-1")
+
+    assert blocker_resolutions(_with_blocker(first, again), {"OPS-1": T2}) == [_cleared(T2)]
