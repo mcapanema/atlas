@@ -250,3 +250,26 @@ async def test_datadog_outage_propagates(monkeypatch: pytest.MonkeyPatch) -> Non
     with pytest.raises(DataSourceError) as caught:
         await ProviderCredentialVerifier(transport).verify(_DATADOG)
     assert not isinstance(caught.value, CredentialCheckError)
+
+
+_JIRA = Credential(Integration.JIRA, "jira-tok", owner="a@acme.com", site="acme.atlassian.net")
+
+
+async def test_verifier_checks_jira_myself() -> None:
+    seen: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"accountId": "1"})
+
+    await ProviderCredentialVerifier(httpx.MockTransport(answer)).verify(_JIRA)
+
+    assert [(r.url.host, r.url.path) for r in seen] == [
+        ("acme.atlassian.net", "/rest/api/3/myself")
+    ]
+
+
+async def test_verifier_rejects_bad_jira_token() -> None:
+    transport = httpx.MockTransport(lambda r: httpx.Response(401))
+    with pytest.raises(CredentialCheckError, match="Could not verify the Jira credentials"):
+        await ProviderCredentialVerifier(transport).verify(_JIRA)

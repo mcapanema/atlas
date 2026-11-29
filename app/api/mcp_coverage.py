@@ -53,6 +53,10 @@ NOT_FOR_MCP: Final[Mapping[tuple[str, str], str]] = {
     ("DELETE", "/api/connectors/datadog/credentials"): (
         "Secrets never pass through a chat (ADR-0032)."
     ),
+    ("PUT", "/api/connectors/jira/credentials"): ("Secrets never pass through a chat (ADR-0032)."),
+    ("DELETE", "/api/connectors/jira/credentials"): (
+        "Secrets never pass through a chat (ADR-0032)."
+    ),
     ("PUT", "/api/connectors/openrouter/credentials"): (
         "Secrets never pass through a chat (ADR-0032)."
     ),

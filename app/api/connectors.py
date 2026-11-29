@@ -19,6 +19,8 @@ from app.api.schemas import (
     DatadogStatusRead,
     GitHubCredentialsWrite,
     GitHubStatusRead,
+    JiraCredentialsWrite,
+    JiraStatusRead,
     LinearCredentialsWrite,
     LinearStatusRead,
     OpenRouterCredentialsWrite,
@@ -74,6 +76,18 @@ async def _datadog_status(service: CredentialService, jobs: SyncJobRunner) -> Da
         site=stored.site if stored else None,
         hint=stored.hint if stored else None,
         application_key_hint=stored.application_key_hint if stored else None,
+        updated_at=stored.updated_at if stored else None,
+        running=_running(jobs),
+    )
+
+
+async def _jira_status(service: CredentialService, jobs: SyncJobRunner) -> JiraStatusRead:
+    stored = await service.get(Integration.JIRA)
+    return JiraStatusRead(
+        configured=stored is not None,
+        site=stored.site if stored else None,
+        email=stored.owner if stored else None,
+        hint=stored.hint if stored else None,
         updated_at=stored.updated_at if stored else None,
         running=_running(jobs),
     )
@@ -255,6 +269,30 @@ async def delete_datadog_credentials(
 ) -> DatadogStatusRead:
     await service.remove(Integration.DATADOG)
     return await _datadog_status(service, jobs)
+
+
+@router.get("/jira", response_model=JiraStatusRead)
+async def jira_status(jobs: SyncJobRunnerDep, service: CredentialServiceDep) -> JiraStatusRead:
+    return await _jira_status(service, jobs)
+
+
+# An omitted token keeps the stored one; it is checked again against the new site and email.
+@router.put("/jira/credentials", response_model=JiraStatusRead)
+async def put_jira_credentials(
+    payload: JiraCredentialsWrite, jobs: SyncJobRunnerDep, service: CredentialServiceDep
+) -> JiraStatusRead:
+    await service.update(
+        Integration.JIRA, payload.api_token, owner=payload.email, site=payload.site
+    )
+    return await _jira_status(service, jobs)
+
+
+@router.delete("/jira/credentials", response_model=JiraStatusRead)
+async def delete_jira_credentials(
+    jobs: SyncJobRunnerDep, service: CredentialServiceDep
+) -> JiraStatusRead:
+    await service.remove(Integration.JIRA)
+    return await _jira_status(service, jobs)
 
 
 # Same job model as the Linear sync: 202 now, then poll GET /github/jobs/{job_id}.

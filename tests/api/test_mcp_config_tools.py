@@ -117,6 +117,7 @@ async def test_connector_status_shows_no_secret(
     assert "- Linear: configured" in text
     assert "- GitHub: not configured" in text
     assert "- Datadog: not configured" in text
+    assert "- Jira: not configured" in text
     assert "- OpenRouter: not configured" in text
 
 

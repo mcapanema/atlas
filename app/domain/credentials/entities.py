@@ -1,10 +1,17 @@
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 
 from app.domain._time import require_aware, utcnow
 
-_LABELS = {"linear": "Linear", "github": "GitHub", "openrouter": "OpenRouter", "datadog": "Datadog"}
+_LABELS = {
+    "linear": "Linear",
+    "github": "GitHub",
+    "openrouter": "OpenRouter",
+    "datadog": "Datadog",
+    "jira": "Jira",
+}
 _MIN_HINT_LENGTH = 12
 DATADOG_SITES = (
     "datadoghq.com",
@@ -17,11 +24,15 @@ DATADOG_SITES = (
 )
 
 
+JIRA_SITE = re.compile(r"^[a-z0-9][a-z0-9-]*\.atlassian\.net$")
+
+
 class Integration(StrEnum):
     LINEAR = "linear"
     GITHUB = "github"
     OPENROUTER = "openrouter"
     DATADOG = "datadog"
+    JIRA = "jira"
 
     @property
     def label(self) -> str:
@@ -34,29 +45,38 @@ class Credential:
 
     integration: Integration
     secret: str = field(repr=False)
-    owner: str | None = None  # GitHub only
+    owner: str | None = None  # GitHub: login; Jira: account email
     model: str | None = None  # OpenRouter only
     application_key: str | None = field(default=None, repr=False)  # Datadog only
-    site: str | None = None  # Datadog only
+    site: str | None = None  # Datadog or Jira
     updated_at: datetime = field(default_factory=utcnow)
 
     def __post_init__(self) -> None:
         if not self.secret.strip():
             raise ValueError("Credential.secret must not be blank")
-        self._require("owner", Integration.GITHUB, self.owner)
-        self._require("model", Integration.OPENROUTER, self.model)
-        self._require("application_key", Integration.DATADOG, self.application_key)
-        self._require("site", Integration.DATADOG, self.site)
-        if self.site is not None and self.site not in DATADOG_SITES:
-            raise ValueError(f"Credential.site must be one of {', '.join(DATADOG_SITES)}")
+        self._require("owner", (Integration.GITHUB, Integration.JIRA), self.owner)
+        self._require("model", (Integration.OPENROUTER,), self.model)
+        self._require("application_key", (Integration.DATADOG,), self.application_key)
+        self._require("site", (Integration.DATADOG, Integration.JIRA), self.site)
+        self._check_site()
         require_aware("Credential", updated_at=self.updated_at)
 
-    def _require(self, name: str, owner: Integration, value: str | None) -> None:
-        if self.integration == owner:
+    def _require(self, name: str, owners: tuple[Integration, ...], value: str | None) -> None:
+        if self.integration in owners:
             if value is None or not value.strip():
-                raise ValueError(f"Credential.{name} is required for {owner.label}")
+                raise ValueError(f"Credential.{name} is required for {self.integration.label}")
         elif value is not None:
-            raise ValueError(f"Credential.{name} only applies to {owner.label}")
+            labels = " and ".join(o.label for o in owners)
+            raise ValueError(f"Credential.{name} only applies to {labels}")
+
+    def _check_site(self) -> None:
+        if self.site is None:
+            return
+        if self.integration == Integration.JIRA:
+            if not JIRA_SITE.match(self.site):
+                raise ValueError("Credential.site must be a <name>.atlassian.net host")
+        elif self.site not in DATADOG_SITES:
+            raise ValueError(f"Credential.site must be one of {', '.join(DATADOG_SITES)}")
 
     @property
     def hint(self) -> str:

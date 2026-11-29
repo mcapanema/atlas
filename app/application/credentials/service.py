@@ -28,6 +28,7 @@ class CredentialService:
         *,
         owner: str | None = None,
         model: str | None = None,
+        site: str | None = None,
     ) -> None:
         """Save the credential; a None secret keeps the stored one, checked again like a new one.
 
@@ -40,11 +41,16 @@ class CredentialService:
                     f"No {integration.label} key is stored yet; enter one"
                 )
             kept = Credential(
-                integration, stored.secret, owner=owner, model=model, updated_at=stored.updated_at
+                integration,
+                stored.secret,
+                owner=owner,
+                model=model,
+                site=site,
+                updated_at=stored.updated_at,
             )
             await self.save(kept)
             return
-        await self.save(Credential(integration, secret, owner=owner, model=model))
+        await self.save(Credential(integration, secret, owner=owner, model=model, site=site))
 
     async def remove(self, integration: Integration) -> None:
         await self._repository.delete(integration)

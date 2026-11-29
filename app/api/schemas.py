@@ -20,7 +20,7 @@ from app.application.sync.service import SyncSummary
 from app.domain.advisor.entities import DeliveryAdvice, MeetingPrep, MeetingType, Persona
 from app.domain.advisor.runs import AdviceRun
 from app.domain.auth.entities import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
-from app.domain.credentials.entities import DATADOG_SITES
+from app.domain.credentials.entities import DATADOG_SITES, JIRA_SITE
 from app.domain.events.entities import EventType
 from app.domain.metric_rules.entities import DEFAULT_RULES
 from app.domain.metrics.bugs import BugMetrics, BugState, FixStats
@@ -269,6 +269,14 @@ class DatadogStatusRead(CredentialStatusRead):
     running: SyncJobRead | None
 
 
+class JiraStatusRead(CredentialStatusRead):
+    # The configured Jira Cloud host and account email; None while unset.
+    site: str | None
+    email: str | None
+    # The sync job running now, of any kind; as on LinearStatusRead.
+    running: SyncJobRead | None
+
+
 class OpenRouterStatusRead(CredentialStatusRead):
     # The stored advisor model, or the default while unconfigured.
     model: str
@@ -302,6 +310,38 @@ class DatadogCredentialsWrite(BaseModel):
     api_key: Secret
     application_key: Secret
     site: Literal[DATADOG_SITES]  # type: ignore[valid-type]  # — mypy rejects a tuple of literals; see DATADOG_SITES
+
+
+_JiraEmail = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=320)]
+
+
+class JiraCredentialsWrite(BaseModel):
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    # Omitted: keep the stored token (CredentialService.update).
+    api_token: Secret | None = None
+    email: _JiraEmail
+    site: str
+
+    @field_validator("site")
+    @classmethod
+    def _normalize_site(cls, value: str) -> str:
+        site = value.strip().lower().removeprefix("https://").removeprefix("http://")
+        return site.rstrip("/")
+
+    @field_validator("email")
+    @classmethod
+    def _email_has_at(cls, value: str) -> str:
+        if "@" not in value:
+            raise ValueError("must be an email address")
+        return value
+
+    @field_validator("site")
+    @classmethod
+    def _site_is_cloud(cls, value: str) -> str:
+        if not JIRA_SITE.match(value):
+            raise ValueError("must be a <name>.atlassian.net host")
+        return value
 
 
 class OpenRouterCredentialsWrite(BaseModel):
