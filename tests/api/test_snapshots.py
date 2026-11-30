@@ -5,7 +5,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 
-from app.api.deps import get_delivery_data_source
+from app.api.deps import get_linear_source
 from app.domain.events.entities import EventType
 from app.domain.sync.source import SourceEvent, SourceTeam, SourceWorkItem
 from app.domain.work_items.entities import WorkItemType
@@ -56,7 +56,7 @@ def _fake_source() -> FakeDataSource:
 
 @pytest.fixture
 def synced_team_id_factory(test_app: FastAPI, client: AsyncClient) -> Callable[[], Awaitable[str]]:
-    test_app.dependency_overrides[get_delivery_data_source] = _fake_source
+    test_app.dependency_overrides[get_linear_source] = _fake_source
 
     async def sync() -> str:
         org = (await client.post("/api/organizations", json={"name": "Acme"})).json()

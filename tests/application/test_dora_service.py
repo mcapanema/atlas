@@ -184,8 +184,8 @@ async def test_auto_falls_back_to_linear_without_datadog_incidents() -> None:
     assert await _restores([]) == 1
 
 
-async def test_linear_rule_ignores_datadog_incidents() -> None:
-    assert await _restores([_outage("api"), _outage("api")], "linear") == 1
+async def test_dora_tracker_source_reads_labelled_items() -> None:
+    assert await _restores([_outage("api"), _outage("api")], "tracker") == 1
 
 
 async def test_datadog_rule_ignores_linear_incidents() -> None:

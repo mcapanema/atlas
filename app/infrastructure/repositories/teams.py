@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import Uuid
 
-from app.domain.teams.entities import Team
+from app.domain.teams.entities import Team, TrackerSource
 from app.infrastructure.database.base import Base
 from app.infrastructure.database.types import UTCDateTime
 
@@ -22,6 +22,7 @@ class TeamModel(Base):
     external_id: Mapped[str | None] = mapped_column(
         String(255), nullable=True, unique=True, index=True
     )
+    source: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
     last_synced_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
@@ -31,6 +32,7 @@ class TeamModel(Base):
             organization_id=self.organization_id,
             name=self.name,
             external_id=self.external_id,
+            source=TrackerSource(self.source) if self.source else None,
             created_at=self.created_at,
             last_synced_at=self.last_synced_at,
         )
@@ -42,6 +44,7 @@ class TeamModel(Base):
             organization_id=team.organization_id,
             name=team.name,
             external_id=team.external_id,
+            source=team.source,
             created_at=team.created_at,
             last_synced_at=team.last_synced_at,
         )

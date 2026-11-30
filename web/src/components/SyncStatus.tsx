@@ -23,7 +23,7 @@ function LastSyncText({ schedule }: { schedule: SyncSchedule | null }) {
   );
 }
 
-/** When the organization's Linear data last landed and when it lands next. */
+/** When the organization's tracker data last landed and when it lands next. */
 export function SyncStatus({ organizationId }: { organizationId: string }) {
   const query = useSyncSchedule(organizationId);
   if (query.isLoading) return <Skeleton active title={false} paragraph={{ rows: 1 }} />;

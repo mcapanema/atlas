@@ -308,7 +308,8 @@ def _in_current_iteration(item: WorkItem, current: Mapping[UUID, Iteration | Non
 
     ponytail: replays (`as_of`) read each item's current iteration, not the
     one it had at `as_of`, so a rolled-over item reads as its new iteration.
-    Upgrade path: Linear IssueHistory fromCycle/toCycle (ADR-0031).
+    Upgrade path: Linear IssueHistory fromCycle/toCycle or Jira sprint
+    history (ADR-0031).
     """
     if current is None or item.iteration is None:
         return True

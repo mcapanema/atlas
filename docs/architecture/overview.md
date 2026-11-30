@@ -45,13 +45,13 @@ and — under its team's rules (`blocked_periods`) — blocked periods for `GET 
 Item Explorer (`/work-items`).
 
 Credentials (`app/domain/credentials/`, ADR-0027) are a separate aggregate:
-one `Credential` per integration (Linear, GitHub, OpenRouter, Datadog), stored by
+one `Credential` per integration (Linear, Jira, GitHub, OpenRouter, Datadog), stored by
 `app/infrastructure/repositories/credentials.py` with its secret fields
 Fernet-encrypted (`app/infrastructure/secrets.py`; the key lives in the key
 file `ATLAS_SECRET_KEY_FILE`). `CredentialService`
 (`app/application/credentials/service.py`) verifies a credential before it
 saves it. The API is write-only — `PUT` and `DELETE`
-`/api/connectors/{linear|github|openrouter|datadog}/credentials` — and status
+`/api/connectors/{linear|jira|github|openrouter|datadog}/credentials` — and status
 responses carry a `hint` (Datadog's also an `application_key_hint`) and the
 `updated_at` of the last key entry (a save that keeps the stored key keeps
 its time), never the secret. A credential that cannot be
@@ -121,8 +121,8 @@ exception: it is generated in the background and stored (ADR-0023).
   codebase; lead time, change failure rate and restore wait for
   `health_min_sample` values). `DoraService` (`app/application/metrics/dora.py`)
   feeds it a team's codebases and one incident source per team (the
-  `incident_source` rule: Linear incident-labelled items or Datadog
-  incidents), and drops Datadog deployments that repeat a GitHub release
+  `incident_source` rule: the team's tracker's incident-labelled items or
+  Datadog incidents), and drops Datadog deployments that repeat a GitHub release
   (same commit SHA) so one release or outage counts once.
   Bugs (`bugs.py`, ADR-0030) reads a team's samples for items whose
   effective type is `bug` (the `type_labels` rule) over one window: bugs
@@ -221,7 +221,7 @@ resumed by the lifespan). Edited on the Metric rules page (`/metric-rules`).
 An organization's layers travel between installs as a JSON file (ADR-0019):
 `GET …/metric-rules/export` and `POST …/metric-rules/import` under
 `/api/organizations/{id}`, with the file's dataclasses and team matching
-(`external_id`, then name) in `app/application/metric_rules/sharing.py`;
+(`external_id` only when the name also matches, else name) in `app/application/metric_rules/sharing.py`;
 each layer is validated like a PATCH body (`MetricRulesOverridesWrite`).
 An import replaces the workspace layer and each matched team's layer, skips
 and reports unknown or ambiguous teams, and recomputes history the same way a
@@ -251,7 +251,7 @@ custom.
   A rebuild sync (`"rebuild": true`) replaces the returned items'
   source-derived events from the current mapping and rewrites snapshot
   history (ADR-0013) — the upgrade path after a mapping fix.
-  A team sync (`POST /api/connectors/linear/teams/{id}/sync`, the Team
+  A team sync (`POST /api/connectors/{linear|jira}/teams/{id}/sync`, the Team
   Dashboard's "Sync team" button) fetches only that team's work items,
   snapshots only that team, its single-team projects and its home projects
   with no items (a project holding other teams' items waits for the
@@ -262,8 +262,12 @@ custom.
   (`SyncJobRunner`, `app/api/sync_jobs.py`, ADR-0022): one sync at a time, a
   request the running job covers gets that job back, any other answers
   `409`, and the last `HISTORY_SIZE` jobs (`app/api/sync_jobs.py`) are kept
-  in memory (a restart loses them; `GET /api/connectors/linear/jobs/{id}`
+  in memory (a restart loses them; `GET /api/connectors/{linear|jira}/jobs/{id}`
   then answers `404`).
+  Sync runs per tracker: each team remembers its `source`
+  (`TrackerSource`, ADR-0034), and a sync stamps `last_synced_at`, sets
+  `source` and prunes only within the tracker that ran, so Linear and Jira
+  teams coexist in one organization.
   Each sync stamps `teams.last_synced_at` for the teams it pulled; the flow
   history's `data_as_of` is the later of that stamp and the newest event's
   `recorded_at`.
@@ -273,8 +277,10 @@ custom.
   `GET/PUT /api/organizations/{id}/sync-schedule` and run by the in-process
   `AutoSyncRunner` (`app/api/auto_sync.py`). It ticks every minute, syncs
   each organization with a due slot through the same `SyncJobRunner`, and
-  records the outcome on the schedule. When GitHub is configured, a
-  successful Linear sync is followed by a code sync, whose failure only logs.
+  records the outcome on the schedule. It runs each configured tracker in
+  turn (one tracker's failure never stops the other); when GitHub is
+  configured and at least one tracker succeeded, a code sync follows, whose
+  failure only logs.
   Edited on the Connectors page.
 - **Code host** (`app/domain/sync/port.py`): the `CodeHostSource` port plus
   vendor-neutral `SourceCodebase`, `SourcePullRequest` and
@@ -334,6 +340,22 @@ by rewriting an already-synced history entry in place (Todo → In Progress
 becomes Todo → Done); events stay insert-only, so when no stored event of an
 issue with `completedAt` is a completion, the sync synthesizes one
 (`:completed`) and the stored start keeps its real time.
+
+The Jira connector (`app/infrastructure/connectors/jira/`, ADR-0034)
+implements the same port for Jira Cloud over REST v3 (httpx and the shared
+`send_with_retries`): the site host, account email and API token saved on the
+Connectors page, sent as Basic auth. Issues come from the enhanced search
+(`POST /rest/api/3/search/jql`) and their history from the bulk changelog
+fetch. A Jira project maps to a Team and an epic to a Project (the epic is
+also a parent work item). A status maps by its category to a state type; a
+done-category status with a cancel name reads as canceled, and an issue
+created directly in one is CANCELED at creation (`:created-canceled`). A
+Flagged change is a BLOCKED event, "is blocked by" links are blocker
+events, and a sprint is the item's iteration. Jira records no link
+resolution, so a blocker clear is synthesized at max(resolution, link
+added) unless a real clear falls between; a blocker outside the fetch clears
+at the next organization sync. Exposed as `POST /api/connectors/jira/sync`
+(409 until the credential is saved) and the team sync beside it.
 
 The GitHub connector (`app/infrastructure/connectors/github/`) implements
 `CodeHostSource` on GitHub's GraphQL API with the GraphQL client shared

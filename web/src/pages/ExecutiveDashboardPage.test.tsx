@@ -499,7 +499,7 @@ describe("ExecutiveDashboardPage", () => {
     renderWithClient(<ExecutiveDashboardPage />);
 
     expect(
-      await screen.findByText("No teams yet — connect Linear to start observing delivery."),
+      await screen.findByText("No teams yet — connect Linear or Jira to start observing delivery."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open Connectors" })).toBeInTheDocument();
   });

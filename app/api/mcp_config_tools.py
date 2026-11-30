@@ -82,7 +82,7 @@ def render_codebases(codebases: list[dict[str, Any]]) -> str:
 
 def render_connector_status(statuses: dict[str, dict[str, Any]]) -> str:
     """One line per connector: configured or not, what is running, never a secret."""
-    detail = {"GitHub": "owner", "Datadog": "site", "OpenRouter": "model"}
+    detail = {"GitHub": "owner", "Datadog": "site", "Jira": "site", "OpenRouter": "model"}
     lines = []
     for name, status in statuses.items():
         line = f"- {name}: {'configured' if status['configured'] else 'not configured'}"
@@ -147,13 +147,14 @@ def add_config_read_tools(mcp: MCPServer, app: FastAPI) -> None:
 
     @mcp.tool(annotations=_READ_ONLY)
     async def connector_status() -> str:
-        """Which connectors (Linear, GitHub, Datadog, OpenRouter) are configured.
+        """Which connectors (Linear, GitHub, Datadog, Jira, OpenRouter) are configured.
         Never shows a key.
         """
         statuses = {
             "Linear": await call_api(app, "GET", "/api/connectors/linear"),
             "GitHub": await call_api(app, "GET", "/api/connectors/github"),
             "Datadog": await call_api(app, "GET", "/api/connectors/datadog"),
+            "Jira": await call_api(app, "GET", "/api/connectors/jira"),
             "OpenRouter": await call_api(app, "GET", "/api/connectors/openrouter"),
         }
         return render_connector_status(statuses)

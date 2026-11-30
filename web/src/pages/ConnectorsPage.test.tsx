@@ -21,6 +21,7 @@ const job = (state: string, trigger = "manual", extra: object = {}) => ({
   organization_id: ACME.id,
   kind: "organization",
   trigger,
+  source: "linear",
   state,
   phase: null,
   error: null,
@@ -35,6 +36,8 @@ function succeededJob() {
     }),
   );
 }
+
+const JIRA_OFF = { configured: false, hint: null, updated_at: null, site: null, email: null };
 
 const THREE_DAYS_AGO = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
 
@@ -77,7 +80,10 @@ function mockApi({
   hint = configured ? "…abcd" : null,
   putResponse,
   calls = [],
+  jira = JIRA_OFF,
 }: {
+  /** The Jira connector status (default: unconfigured). */
+  jira?: object;
   /** GitHub and Datadog configured (default: GitHub unconfigured, Datadog unanswered). */
   codeHosts?: boolean;
   githubRunning?: object | null;
@@ -103,6 +109,7 @@ function mockApi({
     const url = requestUrl(input);
     const codeHost = codeHosts ? codeHostResponse(url) : undefined;
     if (codeHost) return codeHost;
+    if (url === "/api/connectors/jira") return jsonResponse({ ...jira, running: null });
     if (url === "/api/connectors/linear")
       return statusPending
         ? new Promise<Response>(() => {})
@@ -255,7 +262,7 @@ describe("ConnectorsPage", () => {
     renderWithClient(<ConnectorsPage />);
 
     expect(await within(linearCard()).findByText("…abcd")).toBeInTheDocument();
-    const button = await screen.findByRole("button", { name: /Sync now/ });
+    const button = await within(linearCard()).findByRole("button", { name: /Sync now/ });
     await waitFor(() => expect(button).toBeEnabled());
 
     fireEvent.click(button);
@@ -270,7 +277,7 @@ describe("ConnectorsPage", () => {
     });
 
     renderWithClient(<ConnectorsPage />);
-    const button = await screen.findByRole("button", { name: /Sync now/ });
+    const button = await within(linearCard()).findByRole("button", { name: /Sync now/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
 
@@ -281,7 +288,7 @@ describe("ConnectorsPage", () => {
     mockApi({ configured: true, syncPolls: [jsonResponse({ detail: "Not found" }, 404)] });
 
     renderWithClient(<ConnectorsPage />);
-    const button = await screen.findByRole("button", { name: /Sync now/ });
+    const button = await within(linearCard()).findByRole("button", { name: /Sync now/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
 
@@ -306,6 +313,18 @@ describe("ConnectorsPage", () => {
 
     expect(
       await screen.findByText("A sync is running; Sync now shows its result."),
+    ).toBeInTheDocument();
+  });
+
+  it("names a running Jira job on the Linear card instead of claiming its result shows there", async () => {
+    mockApi({ configured: true, githubRunning: job("running", "auto", { source: "jira" }) });
+
+    renderWithClient(<ConnectorsPage />);
+
+    expect(
+      await within(linearCard()).findByText(
+        "A Jira sync is running; its Sync now shows the result.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -337,14 +356,21 @@ describe("ConnectorsPage", () => {
     const titles = [...container.querySelectorAll(".ant-card-head-title")].map(
       (title) => title.textContent,
     );
-    expect(titles).toEqual(["Linear", "GitHub", "Datadog", "Auto sync", "AI advisor (OpenRouter)"]);
+    expect(titles).toEqual([
+      "Linear",
+      "Jira",
+      "GitHub",
+      "Datadog",
+      "Auto sync",
+      "AI advisor (OpenRouter)",
+    ]);
   });
 
   it("hides the running-sync hint once this page's own sync has finished", async () => {
     mockApi({ configured: true, running: true });
 
     renderWithClient(<ConnectorsPage />);
-    const button = await screen.findByRole("button", { name: /Sync now/ });
+    const button = await within(linearCard()).findByRole("button", { name: /Sync now/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
 
@@ -417,12 +443,27 @@ describe("ConnectorsPage", () => {
 
     renderWithClient(<ConnectorsPage />);
 
-    expect(await screen.findByText("Linear isn't configured")).toBeInTheDocument();
-    expect(screen.getAllByText(/Add a Linear personal API key below/)).toHaveLength(1);
+    expect(await screen.findByText("No issue tracker is configured")).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Add a Linear personal API key .* or a Jira site and API token below/),
+    ).toHaveLength(1);
     expect(screen.getByText(/Security & access → Personal API keys/)).toBeInTheDocument();
     expect(screen.getByText(/scheduled syncs fail/)).toBeInTheDocument();
     expect(within(linearCard()).getByText("Not configured")).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: /Sync now/ })).toBeDisabled();
+    expect(await within(linearCard()).findByRole("button", { name: /Sync now/ })).toBeDisabled();
+  });
+
+  it("does not warn when only Jira is configured", async () => {
+    mockApi({
+      configured: false,
+      jira: { ...JIRA_OFF, configured: true, hint: "…abcd", site: "acme.atlassian.net" },
+    });
+
+    renderWithClient(<ConnectorsPage />);
+
+    expect(await screen.findByText("Connectors")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("acme.atlassian.net")).toBeInTheDocument();
+    expect(screen.queryByText("No issue tracker is configured")).not.toBeInTheDocument();
   });
 
   it("neither warns nor says 'Not configured' while the status is unknown", async () => {
@@ -431,7 +472,7 @@ describe("ConnectorsPage", () => {
     renderWithClient(<ConnectorsPage />);
 
     expect(await screen.findByText("Connectors")).toBeInTheDocument();
-    expect(screen.queryByText("Linear isn't configured")).not.toBeInTheDocument();
+    expect(screen.queryByText("No issue tracker is configured")).not.toBeInTheDocument();
     expect(within(linearCard()).queryByText("Not configured")).not.toBeInTheDocument();
   });
 
@@ -454,7 +495,7 @@ describe("ConnectorsPage", () => {
 
     renderWithClient(<ConnectorsPage />);
     expect(await screen.findByText("Not recorded")).toBeInTheDocument();
-    const button = await screen.findByRole("button", { name: /Sync now/ });
+    const button = await within(linearCard()).findByRole("button", { name: /Sync now/ });
     await waitFor(() => expect(button).toBeEnabled());
 
     fireEvent.click(button);
@@ -466,7 +507,7 @@ describe("ConnectorsPage", () => {
     mockApi({ configured: true, organizations: [ACME, GLOBEX] });
 
     renderWithClient(<ConnectorsPage />);
-    const button = await screen.findByRole("button", { name: /Sync now/ });
+    const button = await within(linearCard()).findByRole("button", { name: /Sync now/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     const outcome = /^Updated 1 team/;
@@ -482,7 +523,7 @@ describe("ConnectorsPage", () => {
     mockApi({ configured: true, organizations: [], organizationsAfterSync: [ACME] });
 
     renderWithClient(<ConnectorsPage />);
-    const button = await screen.findByRole("button", { name: /Sync now/ });
+    const button = await within(linearCard()).findByRole("button", { name: /Sync now/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
 
@@ -494,6 +535,7 @@ describe("ConnectorsPage", () => {
   it("shows an error when sync fails", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = requestUrl(input);
+      if (url === "/api/connectors/jira") return jsonResponse(JIRA_OFF);
       if (url === "/api/connectors/linear") return jsonResponse({ configured: true });
       if (url === "/api/organizations")
         return jsonResponse([
@@ -510,7 +552,7 @@ describe("ConnectorsPage", () => {
 
     renderWithClient(<ConnectorsPage />);
 
-    const button = await screen.findByRole("button", { name: /Sync now/ });
+    const button = await within(linearCard()).findByRole("button", { name: /Sync now/ });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
 
@@ -521,6 +563,7 @@ describe("ConnectorsPage", () => {
   it("shows an error instead of 'Not configured' when the status fetch fails", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = requestUrl(input);
+      if (url === "/api/connectors/jira") return jsonResponse(JIRA_OFF);
       if (url === "/api/connectors/linear") {
         return jsonResponse({ detail: "boom" }, 500);
       }
@@ -540,6 +583,7 @@ describe("ConnectorsPage", () => {
   it("enables sync with no organizations and bootstraps one from Linear", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = requestUrl(input);
+      if (url === "/api/connectors/jira") return jsonResponse(JIRA_OFF);
       if (url === "/api/connectors/linear") return jsonResponse({ configured: true });
       if (url === "/api/organizations") return jsonResponse([]);
       if (url === "/api/connectors/linear/sync") {
@@ -566,7 +610,7 @@ describe("ConnectorsPage", () => {
 
     await waitFor(() => expect(screen.getByText(/first sync will create/i)).toBeInTheDocument());
     expect(screen.queryByRole("combobox", { name: "Organization" })).not.toBeInTheDocument();
-    const button = await screen.findByRole("button", { name: /Sync now/ });
+    const button = await within(linearCard()).findByRole("button", { name: /Sync now/ });
     expect(button).toBeEnabled();
 
     fireEvent.click(button);

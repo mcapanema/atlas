@@ -3,19 +3,27 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+from app.application.events.service import EventService
 from app.application.forecasting.service import ForecastService
 from app.application.metric_rules.resolver import MetricRulesResolver
 from app.application.scope import ScopeSampleLoader, ScopeSamples
+from app.application.sync.service import SyncService
 from app.domain._time import utcnow
 from app.domain.events.entities import Event, EventType
-from app.domain.metric_rules.entities import RuleOverrides
+from app.domain.events.timeline import BlockedPeriod
+from app.domain.metric_rules.entities import MetricRules, RuleOverrides
 from app.domain.metrics.cfd import daily_flow_counts
+from app.domain.organizations.entities import Organization
 from app.domain.projects.entities import Project
-from app.domain.teams.entities import Team
+from app.domain.sync.source import SourceEvent, SourceTeam, SourceWorkItem
+from app.domain.teams.entities import Team, TrackerSource
 from app.domain.work_items.entities import Iteration, StateType, WorkItem, WorkItemType
 from tests.fakes import (
+    FakeDataSource,
     InMemoryEventRepository,
     InMemoryMetricRuleOverridesRepository,
+    InMemoryOrganizationRepository,
+    InMemoryPersonRepository,
     InMemoryProjectRepository,
     InMemoryTeamRepository,
     InMemoryWorkItemRepository,
@@ -772,3 +780,74 @@ async def test_parent_rule_follows_an_existing_child_moved_in_later() -> None:
 
     assert data.samples(as_of=NOW - timedelta(days=10)).item_count == 1
     assert data.samples().item_count == 0
+
+
+BLOCKED_AT = datetime(2026, 11, 5, 9, tzinfo=UTC)
+RESOLVED_AT = datetime(2026, 11, 8, 17, 30, tzinfo=UTC)
+
+
+def _jira_item(
+    external_id: str, key: str, *events: SourceEvent, **fields: object
+) -> SourceWorkItem:
+    created = datetime(2026, 11, 2, 10, tzinfo=UTC)
+    fields = {"state": "To Do", **fields}
+    return SourceWorkItem(
+        external_id=external_id,
+        key=key,
+        title=key,
+        type=WorkItemType.STORY,
+        team_external_id="100",
+        project_external_id=None,
+        created_at=created,
+        events=(SourceEvent(f"{external_id}:created", EventType.CREATED, created), *events),
+        **fields,  # type: ignore[arg-type]
+    )
+
+
+async def test_a_resolved_jira_blocker_ends_the_blocked_period() -> None:
+    # The events the Jira adapter emits: the "is blocked by" link stays after
+    # the blocker is done, so its resolution clears it (blocker_resolutions).
+    blocker = _jira_item(
+        "10001", "OPS-1", state="Done", state_type=StateType.COMPLETED, completed_at=RESOLVED_AT
+    )
+    blocked = _jira_item(
+        "10002",
+        "OPS-2",
+        SourceEvent("h1:blocker:added:OPS-1", EventType.BLOCKER_ADDED, BLOCKED_AT, detail="OPS-1"),
+        SourceEvent(
+            f"10002:blocker-resolved:OPS-1:{RESOLVED_AT.isoformat()}",
+            EventType.BLOCKER_CLEARED,
+            RESOLVED_AT,
+            detail="OPS-1",
+        ),
+    )
+    source = FakeDataSource(
+        teams=[SourceTeam("100", "Ops")],
+        work_items=[blocker, blocked],
+        source=TrackerSource.JIRA,
+    )
+    organizations, work_items, events = (
+        InMemoryOrganizationRepository(),
+        InMemoryWorkItemRepository(),
+        InMemoryEventRepository(),
+    )
+    org = Organization(name="Acme")
+    await organizations.add(org)
+    service = SyncService(
+        source,
+        organizations,
+        InMemoryTeamRepository(),
+        InMemoryProjectRepository(),
+        work_items,
+        events,
+        InMemoryPersonRepository(),
+    )
+
+    await service.sync(org.id)
+
+    item = await work_items.get_by_external_id("10002")
+    assert item is not None
+    timeline = await EventService(events).get_timeline(
+        item.id, MetricRules(blocked_by_relations=True)
+    )
+    assert timeline.blocked_periods == (BlockedPeriod(BLOCKED_AT, RESOLVED_AT),)

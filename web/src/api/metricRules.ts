@@ -50,7 +50,7 @@ export interface MetricRules {
   blocked_state_names: string[];
   wait_state_names: string[];
   incident_label_names: string[];
-  incident_source: "auto" | "linear" | "datadog";
+  incident_source: "auto" | "tracker" | "datadog";
   remaining_state_types: OpenStateType[];
   remaining_iterations: "any" | "current";
   type_labels: TypeLabel[];

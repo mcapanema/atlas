@@ -36,11 +36,14 @@ from app.domain.credentials.entities import Integration
 from app.domain.credentials.port import CredentialVerifier
 from app.domain.credentials.repository import CredentialRepository
 from app.domain.sync.port import CodeHostSource, DatadogSource, DeliveryDataSource, IncidentSource
+from app.domain.teams.entities import TrackerSource
 from app.infrastructure.ai.advisor import OpenRouterAdvisor
 from app.infrastructure.connectors.datadog.client import DatadogClient
 from app.infrastructure.connectors.datadog.datasource import DatadogDataSource
 from app.infrastructure.connectors.github.client import GitHubGraphQLClient
 from app.infrastructure.connectors.github.datasource import GitHubDataSource
+from app.infrastructure.connectors.jira.client import JiraClient
+from app.infrastructure.connectors.jira.datasource import JiraDataSource
 from app.infrastructure.connectors.linear.client import LinearGraphQLClient
 from app.infrastructure.connectors.linear.datasource import LinearDataSource
 from app.infrastructure.credential_checks import ProviderCredentialVerifier
@@ -273,22 +276,52 @@ LINEAR_NOT_CONFIGURED = (
 )
 
 
-async def linear_data_source(session: AsyncSession) -> DeliveryDataSource | None:
-    """The Linear adapter on the stored key, or None while none is stored."""
-    credential = await credential_repository_for(session).get(Integration.LINEAR)
+NOT_CONFIGURED: dict[TrackerSource, str] = {
+    TrackerSource.LINEAR: LINEAR_NOT_CONFIGURED,
+    TrackerSource.JIRA: (
+        "Jira connector is not configured; "
+        "add your Jira site, email and API token on the Connectors page"
+    ),
+}
+
+
+NO_TRACKER = "No issue tracker is configured; add Linear or Jira on the Connectors page"
+
+
+async def tracker_data_source(
+    session: AsyncSession, tracker: TrackerSource
+) -> DeliveryDataSource | None:
+    """The tracker's adapter on its stored credential, or None while none is stored."""
+    if tracker is TrackerSource.LINEAR:
+        credential = await credential_repository_for(session).get(Integration.LINEAR)
+        if credential is None:
+            return None
+        return LinearDataSource(LinearGraphQLClient(credential.secret))
+    credential = await credential_repository_for(session).get(Integration.JIRA)
     if credential is None:
         return None
-    return LinearDataSource(LinearGraphQLClient(credential.secret))
+    # A Jira credential always carries an email and a site; `or ""` only narrows the types.
+    site = credential.site or ""
+    return JiraDataSource(JiraClient(credential.owner or "", credential.secret, site), site)
 
 
-async def get_delivery_data_source(session: SessionDep) -> DeliveryDataSource:
-    source = await linear_data_source(session)
+async def _configured_source(session: AsyncSession, tracker: TrackerSource) -> DeliveryDataSource:
+    source = await tracker_data_source(session, tracker)
     if source is None:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=LINEAR_NOT_CONFIGURED)
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=NOT_CONFIGURED[tracker])
     return source
 
 
-DeliveryDataSourceDep = Annotated[DeliveryDataSource, Depends(get_delivery_data_source)]
+async def get_linear_source(session: SessionDep) -> DeliveryDataSource:
+    return await _configured_source(session, TrackerSource.LINEAR)
+
+
+async def get_jira_source(session: SessionDep) -> DeliveryDataSource:
+    return await _configured_source(session, TrackerSource.JIRA)
+
+
+LinearSourceDep = Annotated[DeliveryDataSource, Depends(get_linear_source)]
+JiraSourceDep = Annotated[DeliveryDataSource, Depends(get_jira_source)]
 
 
 def sync_service_for(session: AsyncSession, source: DeliveryDataSource) -> SyncService:
@@ -302,13 +335,6 @@ def sync_service_for(session: AsyncSession, source: DeliveryDataSource) -> SyncS
         SqlAlchemyEventRepository(session),
         SqlAlchemyPersonRepository(session),
     )
-
-
-def get_sync_service(session: SessionDep, source: DeliveryDataSourceDep) -> SyncService:
-    return sync_service_for(session, source)
-
-
-SyncServiceDep = Annotated[SyncService, Depends(get_sync_service)]
 
 
 GITHUB_NOT_CONFIGURED = (

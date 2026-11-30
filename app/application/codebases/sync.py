@@ -90,7 +90,7 @@ class CodeSyncService:
         if len(existing) > 1:
             # ValueError on purpose: the global handler answers 422.
             raise ValueError("Multiple organizations exist; specify organization_id")
-        raise ValueError("No organization yet; run a Linear sync first")
+        raise ValueError("No organization yet; run an issue-tracker sync first")
 
     async def sync(
         self,

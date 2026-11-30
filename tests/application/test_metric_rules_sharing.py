@@ -40,8 +40,15 @@ def _world() -> tuple[MetricRulesService, InMemoryMetricRuleOverridesRepository,
     return service, repo, launch
 
 
-def test_matches_by_external_id_even_after_a_rename() -> None:
+def test_an_external_id_hit_with_a_different_name_is_not_matched() -> None:
+    # Jira project ids repeat across sites: an id alone must not pick a team.
     entry = SharedTeamRules(name="Old Alpha", external_id="lin-alpha", overrides={})
+
+    assert match_teams([entry], [ALPHA, BETA]) == TeamMatch({}, ("Old Alpha",), ())
+
+
+def test_an_external_id_hit_with_the_same_name_matches() -> None:
+    entry = SharedTeamRules(name=" alpha ", external_id="lin-alpha", overrides={})
 
     assert match_teams([entry], [ALPHA, BETA]) == TeamMatch({ALPHA.id: entry}, (), ())
 

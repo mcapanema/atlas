@@ -31,3 +31,11 @@ async def test_create_rejects_empty_name(client: AsyncClient) -> None:
     response = await client.post("/api/teams", json={"organization_id": str(uuid4()), "name": ""})
 
     assert response.status_code == 422
+
+
+async def test_list_teams_carries_source(client: AsyncClient) -> None:
+    await client.post("/api/teams", json={"organization_id": str(uuid4()), "name": "P"})
+
+    listed = await client.get("/api/teams")
+
+    assert listed.json()[0]["source"] is None

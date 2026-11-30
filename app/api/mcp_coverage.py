@@ -13,7 +13,8 @@ _ADVISOR = (
     "and reads `recommendations/context` (meeting_brief)."
 )
 _SYNC = (
-    "run_sync covers the organization; auto sync chains code and Datadog after Linear (ADR-0014)."
+    "run_sync covers the organization's trackers; auto sync also runs GitHub and Datadog, "
+    "once, after at least one tracker succeeds (ADR-0014)."
 )
 
 NOT_FOR_MCP: Final[Mapping[tuple[str, str], str]] = {
@@ -51,6 +52,10 @@ NOT_FOR_MCP: Final[Mapping[tuple[str, str], str]] = {
         "Secrets never pass through a chat (ADR-0032)."
     ),
     ("DELETE", "/api/connectors/datadog/credentials"): (
+        "Secrets never pass through a chat (ADR-0032)."
+    ),
+    ("PUT", "/api/connectors/jira/credentials"): ("Secrets never pass through a chat (ADR-0032)."),
+    ("DELETE", "/api/connectors/jira/credentials"): (
         "Secrets never pass through a chat (ADR-0032)."
     ),
     ("PUT", "/api/connectors/openrouter/credentials"): (
@@ -101,6 +106,7 @@ NOT_FOR_MCP: Final[Mapping[tuple[str, str], str]] = {
     ("GET", "/api/work-items/labels"): ("Filter lists for the UI."),
     # sync
     ("POST", "/api/connectors/linear/teams/{team_id}/sync"): (_SYNC),
+    ("POST", "/api/connectors/jira/teams/{team_id}/sync"): (_SYNC),
     ("POST", "/api/connectors/github/sync"): (_SYNC),
     ("POST", "/api/connectors/datadog/sync"): (_SYNC),
     ("GET", "/api/connectors/github/jobs/{job_id}"): (_SYNC),

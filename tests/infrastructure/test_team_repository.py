@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.teams.entities import Team
+from app.domain.teams.entities import Team, TrackerSource
 from app.infrastructure.repositories.teams import SqlAlchemyTeamRepository
 
 
@@ -76,3 +76,18 @@ async def test_mark_synced_stamps_only_the_given_teams(session: AsyncSession) ->
     assert untouched is not None
     assert fetched.last_synced_at == at
     assert untouched.last_synced_at is None
+
+
+async def test_team_source_round_trips(session: AsyncSession) -> None:
+    repo = SqlAlchemyTeamRepository(session)
+    synced = Team(organization_id=uuid4(), name="A", external_id="j1", source=TrackerSource.JIRA)
+    by_hand = Team(organization_id=uuid4(), name="B")
+    await repo.add(synced)
+    await repo.add(by_hand)
+
+    fetched = await repo.get(synced.id)
+    assert fetched is not None
+    assert fetched.source is TrackerSource.JIRA
+    hand = await repo.get(by_hand.id)
+    assert hand is not None
+    assert hand.source is None

@@ -1,6 +1,6 @@
 """Shared rules: the metric-rule layers as one install hands them to another (ADR-0019).
 
-A team travels by its source identity (`external_id`, the Linear team id)
+A team travels by its source identity (`external_id`, the tracker's team id)
 and its name, never by Atlas's own UUID, which differs per install.
 """
 
@@ -44,14 +44,15 @@ def _folded(name: str) -> str:
 
 
 def _candidates(entry: SharedTeamRules, teams: Sequence[Team]) -> list[Team]:
-    """The team with the entry's external id, else every team with its name.
+    """The team with the entry's external id and name, else every team with its name.
 
-    External ids are unique (`teams.external_id`), so only a name can match
-    several teams.
+    An id alone is not trusted: Jira project ids start at 10000 on every Cloud
+    site, so the same id can name unrelated teams across installs. External ids
+    are unique (`teams.external_id`), so only a name can match several teams.
     """
     if entry.external_id is not None:
         by_id = next((t for t in teams if t.external_id == entry.external_id), None)
-        if by_id is not None:
+        if by_id is not None and _folded(by_id.name) == _folded(entry.name):
             return [by_id]
     return [t for t in teams if _folded(t.name) == _folded(entry.name)]
 

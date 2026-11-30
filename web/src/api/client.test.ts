@@ -76,6 +76,23 @@ describe("apiFetch", () => {
     );
   });
 
+  it("drops Pydantic's 'Value error, ' prefix from a validator message", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          detail: [
+            { loc: ["body", "site"], msg: "Value error, must be a <name>.atlassian.net host" },
+          ],
+        }),
+        { status: 422, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    await expect(apiFetch("/api/things")).rejects.toThrow(
+      "site: must be a <name>.atlassian.net host",
+    );
+  });
+
   it("names a nested field by its full path, so a team's error says which team", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(

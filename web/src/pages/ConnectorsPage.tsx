@@ -1,10 +1,9 @@
-import { SyncOutlined } from "@ant-design/icons";
-import { Alert, Badge, Button, Card, Flex, Select, Typography } from "antd";
+import { Alert, Badge, Card, Flex, Select, Typography } from "antd";
 import { useState } from "react";
 
 import {
-  useLinearStatus,
-  useLinearSync,
+  useTrackerStatus,
+  useTrackerSync,
   type ConnectorStatus,
   type SyncAction,
 } from "../api/connectors";
@@ -13,17 +12,19 @@ import { AutoSyncCard } from "../components/AutoSyncCard";
 import { DatadogConnectorCard } from "../components/DatadogConnectorCard";
 import { CredentialsSection } from "../components/CredentialsSection";
 import { GitHubConnectorCard } from "../components/GitHubConnectorCard";
+import { JiraConnectorCard } from "../components/JiraConnectorCard";
 import { OpenRouterCard } from "../components/OpenRouterCard";
+import { SyncNow } from "../components/SyncNow";
 import { SyncStatus } from "../components/SyncStatus";
-import { syncOutcome } from "../lib/syncOutcome";
+import { otherSyncRunning } from "../lib/otherSyncRunning";
 
 function SetupAlert() {
   return (
     <Alert
       type="warning"
       showIcon
-      title="Linear isn't configured"
-      description="Add a Linear personal API key below (Linear → Settings → Security & access → Personal API keys). Until then Sync now is off and scheduled syncs fail."
+      title="No issue tracker is configured"
+      description="Add a Linear personal API key (Linear → Settings → Security & access → Personal API keys) or a Jira site and API token below. Until then Sync now is off and scheduled syncs fail."
     />
   );
 }
@@ -54,60 +55,9 @@ function OrganizationPicker({
     <Alert
       type="info"
       showIcon
-      title="No organization yet — the first sync will create one from your Linear workspace."
+      title="No organization yet — the first sync will create one from your Linear workspace or Jira site."
     />
   ) : null;
-}
-
-/** Manual sync, matching the Team Dashboard's Sync team: icon, inline wait hint and outcome. */
-function SyncNow({
-  sync,
-  organizationId,
-  configured,
-  otherRunning,
-}: {
-  sync: SyncAction;
-  organizationId: string | undefined;
-  configured: boolean;
-  otherRunning: boolean;
-}) {
-  return (
-    <Flex vertical gap="small">
-      <Flex wrap gap="small" align="center">
-        <Button
-          type="primary"
-          icon={<SyncOutlined />}
-          disabled={!configured}
-          loading={sync.running}
-          onClick={() => sync.start(organizationId)}
-        >
-          Sync now
-        </Button>
-        {otherRunning && (
-          <Typography.Text type="secondary">
-            A sync is running; Sync now shows its result.
-          </Typography.Text>
-        )}
-        {sync.outcome && (
-          <Typography.Text type="secondary">{syncOutcome(sync.outcome)}</Typography.Text>
-        )}
-      </Flex>
-      {sync.error && <Alert type="error" showIcon title="Sync failed" description={sync.error} />}
-    </Flex>
-  );
-}
-
-/** Another sync is running that this page's Sync now can show: not a GitHub ("code") or Datadog job. */
-function otherSyncRunning(status: ConnectorStatus | undefined, sync: SyncAction): boolean {
-  const running = status?.running;
-  return (
-    !!running &&
-    running.kind !== "code" &&
-    running.kind !== "datadog" &&
-    !sync.running &&
-    !sync.outcome &&
-    !sync.error
-  );
 }
 
 function LinearCard({
@@ -137,6 +87,7 @@ function LinearCard({
           sync={sync}
           organizationId={organizationId}
           configured={configured}
+          tracker="linear"
           otherRunning={otherSyncRunning(status, sync)}
         />
         {status && (
@@ -155,40 +106,58 @@ function LinearCard({
   );
 }
 
+/** Whether no tracker, or at least one, is configured; both false while a status is unknown. */
+function trackerSetup(linear: ConnectorStatus | undefined, jira: ConnectorStatus | undefined) {
+  return {
+    noTracker: linear?.configured === false && jira?.configured === false,
+    anyTracker: linear?.configured === true || jira?.configured === true,
+  };
+}
+
 function ConnectorsWorkspace({
-  status,
+  linear,
+  jira,
   organizations,
 }: {
-  status: ReturnType<typeof useLinearStatus>;
+  linear: ReturnType<typeof useTrackerStatus>;
+  jira: ReturnType<typeof useTrackerStatus>;
   organizations: ReturnType<typeof useOrganizations>;
 }) {
   const [organizationId, setOrganizationId] = useState<string>();
   // Owned here, not in SyncNow, so picking another organization can clear
   // the last outcome; a first sync that creates the organization keeps it.
-  const sync = useLinearSync();
+  const linearSync = useTrackerSync("linear");
+  const jiraSync = useTrackerSync("jira");
   const pickOrganization = (id: string) => {
-    sync.reset();
+    linearSync.reset();
+    jiraSync.reset();
     setOrganizationId(id);
   };
   const orgList = organizations.data ?? [];
   // Default to the first organization once loaded; the picker can override.
   const selectedOrgId = organizationId ?? orgList[0]?.id;
-  const configured = status.data?.configured;
-  const loading = status.isLoading || organizations.isLoading;
+  const { noTracker, anyTracker } = trackerSetup(linear.data, jira.data);
+  const loading = linear.isLoading || jira.isLoading || organizations.isLoading;
   return (
     <Flex vertical gap="middle">
-      {configured === false && <SetupAlert />}
+      {noTracker && <SetupAlert />}
       {!loading && (
         <OrganizationPicker
           organizations={orgList}
           value={selectedOrgId}
           onChange={pickOrganization}
-          canBootstrap={configured === true}
+          canBootstrap={anyTracker}
         />
       )}
       <LinearCard
-        status={status.data}
-        sync={sync}
+        status={linear.data}
+        sync={linearSync}
+        organizationId={selectedOrgId}
+        loading={loading}
+      />
+      <JiraConnectorCard
+        status={jira.data}
+        sync={jiraSync}
         organizationId={selectedOrgId}
         loading={loading}
       />
@@ -206,18 +175,19 @@ function ConnectorsWorkspace({
 }
 
 export function ConnectorsPage() {
-  const status = useLinearStatus();
+  const linear = useTrackerStatus("linear");
+  const jira = useTrackerStatus("jira");
   const organizations = useOrganizations();
-  const loadError = status.error ?? organizations.error;
+  const loadError = linear.error ?? jira.error ?? organizations.error;
   return (
     <div className="page-settings">
       <Typography.Title level={3}>Connectors</Typography.Title>
       <Typography.Paragraph type="secondary">
-        Where Atlas gets its delivery data. Sync now pulls the latest from Linear, Sync GitHub pulls
-        pull requests and deployments, Sync Datadog pulls services, deployments and incidents; auto
-        sync keeps them fresh on a schedule (GitHub and Datadog after each successful Linear sync,
-        when configured). Keys are entered here, checked with the provider before they are saved,
-        and stored encrypted.
+        Where Atlas gets its delivery data. Sync now pulls the latest from each tracker (Linear or
+        Jira), Sync GitHub pulls pull requests and deployments, Sync Datadog pulls services,
+        deployments and incidents; auto sync keeps them fresh on a schedule (GitHub and Datadog
+        once, after at least one tracker syncs, when configured). Keys are entered here, checked
+        with the provider before they are saved, and stored encrypted.
       </Typography.Paragraph>
       {loadError ? (
         <Alert
@@ -227,7 +197,7 @@ export function ConnectorsPage() {
           description={loadError.message}
         />
       ) : (
-        <ConnectorsWorkspace status={status} organizations={organizations} />
+        <ConnectorsWorkspace linear={linear} jira={jira} organizations={organizations} />
       )}
     </div>
   );

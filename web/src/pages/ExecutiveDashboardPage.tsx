@@ -98,7 +98,7 @@ function NoTeams() {
   return (
     <>
       <Typography.Title level={3}>Executive Dashboard</Typography.Title>
-      <Empty description="No teams yet — connect Linear to start observing delivery.">
+      <Empty description="No teams yet — connect Linear or Jira to start observing delivery.">
         <Link to="/connectors">
           <Button type="primary">Open Connectors</Button>
         </Link>

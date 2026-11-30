@@ -443,3 +443,15 @@ async def test_patch_rejects_both_as_an_incident_source(rules_client: AsyncClien
     )
 
     assert response.status_code == 422
+
+
+async def test_patch_accepts_legacy_linear_and_reads_tracker(rules_client: AsyncClient) -> None:
+    _, team = await create_org_and_team(rules_client)
+
+    response = await rules_client.patch(
+        f"/api/teams/{team}/metric-rules", json={"incident_source": "linear"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["overrides"]["incident_source"] == "tracker"
+    assert response.json()["effective"]["incident_source"] == "tracker"

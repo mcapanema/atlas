@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.deps import GITHUB_NOT_CONFIGURED, get_code_host_source, get_delivery_data_source
+from app.api.deps import GITHUB_NOT_CONFIGURED, get_code_host_source, get_linear_source
 from app.domain.credentials.entities import Credential, Integration
 from app.domain.sync.source import SourceCodebase, SourceTeam
 from tests.api.helpers import settle, store_credential, stored_status
@@ -127,7 +127,7 @@ async def test_sync_without_organization_answers_422(
     response = await rules_client.post("/api/connectors/github/sync", json={})
 
     assert response.status_code == 422
-    assert "run a Linear sync first" in response.json()["detail"]
+    assert "run an issue-tracker sync first" in response.json()["detail"]
 
 
 class _BlockingSource(FakeDataSource):
@@ -147,7 +147,7 @@ async def test_sync_while_linear_job_runs_answers_409(
     rules_client: AsyncClient,
 ) -> None:
     linear = _BlockingSource()
-    rules_app.dependency_overrides[get_delivery_data_source] = lambda: linear
+    rules_app.dependency_overrides[get_linear_source] = lambda: linear
     rules_app.dependency_overrides[get_code_host_source] = _code_source
     org_id = await _org(rules_client)
     started = await rules_client.post(
@@ -163,7 +163,7 @@ async def test_sync_while_linear_job_runs_answers_409(
     linear.release.set()
     await settle(rules_app)
     assert response.status_code == 409
-    assert "organization sync is running" in response.json()["detail"]
+    assert "Linear sync is running" in response.json()["detail"]
     assert status["running"]["kind"] == "organization"
 
 
@@ -184,7 +184,7 @@ async def test_linear_sync_while_a_code_job_runs_names_it_a_github_sync(
     rules_client: AsyncClient,
 ) -> None:
     code = _BlockingCodeSource()
-    rules_app.dependency_overrides[get_delivery_data_source] = FakeDataSource
+    rules_app.dependency_overrides[get_linear_source] = FakeDataSource
     rules_app.dependency_overrides[get_code_host_source] = lambda: code
     org_id = await _org(rules_client)
     started = await rules_client.post(

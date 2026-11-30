@@ -26,7 +26,7 @@ LeadTimeStart = Literal["created", "triage_exit"]
 RemainingIterations = Literal["any", "current"]
 DoneThenReopened = Literal["delivered", "reopened"]
 CanceledThenReopened = Literal["canceled", "reopened"]
-IncidentSource = Literal["auto", "linear", "datadog"]
+IncidentSource = Literal["auto", "tracker", "datadog"]
 RecomputeState = Literal["idle", "running", "failed"]
 
 HEALTH_COMPONENTS = ("predictability", "efficiency", "flow", "stability", "risk")
@@ -48,7 +48,7 @@ _CHOICES: dict[str, tuple[str, ...]] = {
     "remaining_iterations": ("any", "current"),
     "done_then_reopened": ("delivered", "reopened"),
     "canceled_then_reopened": ("canceled", "reopened"),
-    "incident_source": ("auto", "linear", "datadog"),
+    "incident_source": ("auto", "tracker", "datadog"),
 }
 MAX_LIST_RULE_ENTRIES = 50
 MAX_HOLIDAYS = 500
@@ -125,12 +125,13 @@ class MetricRules:
     done_then_reopened: DoneThenReopened = "delivered"
     canceled_then_reopened: CanceledThenReopened = "canceled"
     # Blocked signal: label names and workflow-state names (each by the
-    # built-in pattern and/or a list), and Linear "blocked by" relations
+    # built-in pattern and/or a list), and tracker "blocked by" relations
     # (history only — ADR-0011). Only explicit sources count by default
     # (ADR-0026, amends ADR-0015): blocked-named states and listed labels.
     # The label pattern is opt-in (words like "Bloqueante" also name billing
-    # rules), and so are relations (teams add them to record planned order
-    # and start the work anyway).
+    # rules), and so are relations (Linear 'blocked by' relations, Jira 'is
+    # blocked by' links; teams add them to record planned order and start
+    # the work anyway).
     blocked_label_pattern: bool = False
     blocked_label_names: tuple[str, ...] = ()
     blocked_by_relations: bool = False
@@ -150,7 +151,7 @@ class MetricRules:
     incident_label_names: tuple[str, ...] = ("incident", "incidente")
     # Where DORA reads incidents, never both so one outage counts once: "auto"
     # reads Datadog incidents when any match the team's Datadog services, else
-    # the Linear label.
+    # the tracker's label.
     incident_source: IncidentSource = "auto"
     # Delivery-health scoring. Calibrated on live data (review 2026-10-09):
     # flow efficiency read 92-100% everywhere with blocked periods as its
@@ -201,7 +202,8 @@ class MetricRules:
     # Open items count as forecast remaining in any iteration, or only in
     # their team's current one (plus items in none). ADR-0031.
     remaining_iterations: RemainingIterations = "any"
-    # Label -> work-item type, first match wins (Linear has no type field).
+    # Label -> work-item type, first match wins. Linear has no type field;
+    # Jira's issue type is the stored type, and a mapped label overrides it.
     # The built-in list maps "bug", so the Bugs section works out of the box
     # (ADR-0030); a workspace or team list replaces it whole.
     type_labels: tuple[tuple[str, WorkItemType], ...] = (("bug", WorkItemType.BUG),)

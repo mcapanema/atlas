@@ -129,7 +129,7 @@ describe("TeamDashboardPage", () => {
 
   it("syncs the selected team and refetches its dashboard", async () => {
     mockMetricsFetch({
-      "/api/teams": [{ ...teamFixture, external_id: "lt1" }],
+      "/api/teams": [{ ...teamFixture, external_id: "lt1", source: "linear" }],
       "/api/connectors/linear/teams/": { ...syncJob, state: "running" },
       "/api/connectors/linear/jobs/": {
         ...syncJob,
@@ -160,8 +160,8 @@ describe("TeamDashboardPage", () => {
     const other = { ...teamFixture, id: "44444444-4444-4444-4444-444444444444", name: "Mobile" };
     mockMetricsFetch({
       "/api/teams": [
-        { ...teamFixture, external_id: "lt1" },
-        { ...other, external_id: "lt2" },
+        { ...teamFixture, external_id: "lt1", source: "linear" },
+        { ...other, external_id: "lt2", source: "linear" },
       ],
       "/api/connectors/linear/teams/": { ...syncJob, state: "running" },
       "/api/connectors/linear/jobs/": {
@@ -186,8 +186,8 @@ describe("TeamDashboardPage", () => {
     const other = { ...teamFixture, id: "44444444-4444-4444-4444-444444444444", name: "Mobile" };
     mockMetricsFetch({
       "/api/teams": [
-        { ...teamFixture, external_id: "lt1" },
-        { ...other, external_id: "lt2" },
+        { ...teamFixture, external_id: "lt1", source: "linear" },
+        { ...other, external_id: "lt2", source: "linear" },
       ],
     });
     // mockMetricsFetch answers 200 only: route the sync POST to a 409 instead.
@@ -223,7 +223,7 @@ describe("TeamDashboardPage", () => {
   });
 
   it("places Sync team between the title and the team selector", async () => {
-    mockMetricsFetch({ "/api/teams": [{ ...teamFixture, external_id: "lt1" }] });
+    mockMetricsFetch({ "/api/teams": [{ ...teamFixture, external_id: "lt1", source: "linear" }] });
 
     renderPage(`/teams?team=${teamFixture.id}`);
 
@@ -236,7 +236,7 @@ describe("TeamDashboardPage", () => {
 
   it("shows the auto-sync wait hint on the sync row, above the team selector", async () => {
     mockMetricsFetch({
-      "/api/teams": [{ ...teamFixture, external_id: "lt1" }],
+      "/api/teams": [{ ...teamFixture, external_id: "lt1", source: "linear" }],
       "/api/connectors/linear": { configured: true, running: { id: "j", state: "running" } },
     });
 

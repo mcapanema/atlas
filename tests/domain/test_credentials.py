@@ -4,7 +4,7 @@ from app.domain.credentials.entities import Credential, Integration
 
 
 def test_labels() -> None:
-    assert [i.label for i in Integration] == ["Linear", "GitHub", "OpenRouter", "Datadog"]
+    assert [i.label for i in Integration] == ["Linear", "GitHub", "OpenRouter", "Datadog", "Jira"]
 
 
 def test_hint_is_the_last_four_characters() -> None:
@@ -83,3 +83,33 @@ def test_application_key_stays_out_of_the_repr() -> None:
     )
     assert "app-secret" not in repr(credential)
     assert "api-secret" not in repr(credential)
+
+
+def test_jira_credential_requires_owner_and_site() -> None:
+    with pytest.raises(ValueError, match="owner"):
+        Credential(Integration.JIRA, "tok", site="acme.atlassian.net")
+    with pytest.raises(ValueError, match="site"):
+        Credential(Integration.JIRA, "tok", owner="a@acme.com")
+    ok = Credential(Integration.JIRA, "tok", owner="a@acme.com", site="acme.atlassian.net")
+    assert (ok.owner, ok.site) == ("a@acme.com", "acme.atlassian.net")
+
+
+def test_jira_site_must_be_atlassian_cloud() -> None:
+    for site in ("acme.example.com", "atlassian.net", "-x.atlassian.net", "a.b.atlassian.net"):
+        with pytest.raises(ValueError, match="site"):
+            Credential(Integration.JIRA, "tok", owner="a@acme.com", site=site)
+
+
+def test_jira_site_must_fit_its_column_and_rejects_a_trailing_newline() -> None:
+    too_long = "a" * 51 + ".atlassian.net"
+    assert len(too_long) == 65
+    for site in (too_long, "acme.atlassian.net\n"):
+        with pytest.raises(ValueError, match="site"):
+            Credential(Integration.JIRA, "tok", owner="a@acme.com", site=site)
+    ok = "a" * 50 + ".atlassian.net"
+    assert Credential(Integration.JIRA, "tok", owner="a@acme.com", site=ok).site == ok
+
+
+def test_owner_rejected_for_linear() -> None:
+    with pytest.raises(ValueError, match="owner"):
+        Credential(Integration.LINEAR, "lin", owner="a@acme.com")

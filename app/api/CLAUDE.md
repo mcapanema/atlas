@@ -22,7 +22,7 @@ entry point `app/cli.py` is the only other one).
   adapters). See the `ponytail:` comment on `get_session` for the
   deliberate transaction-scope boundary — read it before "fixing" it.
 - **409-until-configured**: a dependency backed by an external integration
-  (`get_delivery_data_source`, `get_code_host_source`, `get_advisor_port`)
+  (`get_linear_source`, `get_jira_source`, `get_code_host_source`, `get_advisor_port`)
   raises `409 Conflict` with a human-readable detail while its stored credential is missing
   (ADR-0005, ADR-0027). A new integration follows the same pattern — never a 500,
   never a silent fallback.
@@ -44,7 +44,7 @@ entry point `app/cli.py` is the only other one).
   the schema at `/api/openapi.json` (FastAPI's own docs URLs are off, so
   the docs sit behind sign-in); `advisor.py` mounts at `/api/recommendations`
   (named for what it returns); `connectors.py` nests actions per vendor
-  (`POST /api/connectors/linear/sync`, `POST /api/connectors/github/sync`, `POST /api/connectors/datadog/sync`); `metric_rules.py` is prefix-less
+  (`POST /api/connectors/{linear|jira}/sync`, `POST /api/connectors/github/sync`, `POST /api/connectors/datadog/sync`); `metric_rules.py` is prefix-less
   because it serves both `/api/organizations/{id}/metric-rules` and
   `/api/teams/{id}/metric-rules`; `sync_schedules.py` mounts at
   `/api/organizations` and serves `/{id}/sync-schedule`, nested under the
@@ -69,13 +69,16 @@ entry point `app/cli.py` is the only other one).
   `AutoSyncRunner` ticks every minute and syncs each organization whose
   schedule has a due slot by running it through `SyncJobRunner` (own
   session + commit inside `recompute.paused()`; the outcome is recorded in a
-  second session; when GitHub is configured, a successful Linear sync is
-  followed by a `code` job whose failure only logs; when Datadog is
+  second session; each configured tracker (Linear, Jira) syncs in turn, and
+  one tracker's failure, including a source-construction error or a refused
+  start, is recorded as `"<Label>: <error>"` without stopping the other;
+  when GitHub is configured, a `code` job follows once at least one tracker
+  succeeded, and its failure only logs; when Datadog is
   configured, a `datadog` job follows that, also after a GitHub failure, and
   its failure only logs). Every sync entry point runs as a `SyncJobRunner` job,
   which holds `SyncJobRunner.lock` and commits inside it — the
-  organization sync (`POST /api/connectors/linear/sync`), the team sync
-  (`POST /api/connectors/linear/teams/{team_id}/sync`), the code sync
+  organization sync (`POST /api/connectors/{linear|jira}/sync`), the team sync
+  (`POST /api/connectors/{linear|jira}/teams/{team_id}/sync`), the code sync
   (`POST /api/connectors/github/sync`, `start_code`) and the Datadog sync
   (`POST /api/connectors/datadog/sync`, `start_datadog`: services and
   deployments, then incidents, in one transaction) start one and

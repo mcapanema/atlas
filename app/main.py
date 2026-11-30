@@ -44,8 +44,8 @@ from app.api.auto_sync import AutoSyncRunner
 from app.api.deps import (
     datadog_source,
     github_code_source,
-    linear_data_source,
     require_signed_in,
+    tracker_data_source,
 )
 from app.api.exposure import LocalOnlyMiddleware
 from app.api.mcp_gate import McpGate
@@ -151,7 +151,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.sync_job_runner = sync_jobs
     auto_sync = AutoSyncRunner(
         sessionmaker,
-        linear_data_source,
+        tracker_data_source,
         jobs=sync_jobs,
         code_source_factory=github_code_source,
         datadog_source_factory=datadog_source,

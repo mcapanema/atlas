@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import (
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     StringConstraints,
@@ -20,11 +21,12 @@ from app.application.sync.service import SyncSummary
 from app.domain.advisor.entities import DeliveryAdvice, MeetingPrep, MeetingType, Persona
 from app.domain.advisor.runs import AdviceRun
 from app.domain.auth.entities import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
-from app.domain.credentials.entities import DATADOG_SITES
+from app.domain.credentials.entities import DATADOG_SITES, JIRA_SITE, JIRA_SITE_MAX_LENGTH
 from app.domain.events.entities import EventType
 from app.domain.metric_rules.entities import DEFAULT_RULES
 from app.domain.metrics.bugs import BugMetrics, BugState, FixStats
 from app.domain.metrics.dora import DoraBand, DoraMetrics
+from app.domain.teams.entities import TrackerSource
 from app.domain.work_items.entities import DEFAULT_STATE, StateType, WorkItemPriority, WorkItemType
 
 _ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -59,6 +61,7 @@ class TeamRead(BaseModel):
     organization_id: UUID
     name: str
     external_id: str | None
+    source: TrackerSource | None = None
     created_at: datetime
     has_custom_rules: bool = False
     # The team's effective rule; both team routes fill it in from the rules.
@@ -186,20 +189,22 @@ class DatadogSyncSummaryRead(BaseModel):
 
 
 class SyncJobRead(BaseModel):
-    """A background sync, Linear, code or Datadog: running, or one of the last finished ones."""
+    """A background sync, tracker, code or Datadog: running, or one of the last finished ones."""
 
     id: UUID
     organization_id: UUID
     kind: SyncKind
     team_id: UUID | None
     rebuild: bool
+    # The tracker of an organization or team job; None for code and Datadog.
+    source: TrackerSource | None
     trigger: SyncTrigger
     state: SyncState
     phase: str | None
     started_at: datetime
     finished_at: datetime | None
     error: str | None
-    # The Linear counts (an organization or team job).
+    # The tracker counts (an organization or team job).
     summary: SyncSummaryRead | None
     # The code-host counts (a code job).
     code_summary: CodeSyncSummaryRead | None
@@ -215,6 +220,7 @@ class SyncJobRead(BaseModel):
             kind=request.kind,
             team_id=request.team_id,
             rebuild=request.rebuild,
+            source=request.source,
             trigger=request.trigger,
             state=job.state,
             phase=job.phase,
@@ -267,6 +273,14 @@ class DatadogStatusRead(CredentialStatusRead):
     running: SyncJobRead | None
 
 
+class JiraStatusRead(CredentialStatusRead):
+    # The configured Jira Cloud host and account email; None while unset.
+    site: str | None
+    email: str | None
+    # The sync job running now, of any kind; as on LinearStatusRead.
+    running: SyncJobRead | None
+
+
 class OpenRouterStatusRead(CredentialStatusRead):
     # The stored advisor model, or the default while unconfigured.
     model: str
@@ -300,6 +314,40 @@ class DatadogCredentialsWrite(BaseModel):
     api_key: Secret
     application_key: Secret
     site: Literal[DATADOG_SITES]  # type: ignore[valid-type]  # — mypy rejects a tuple of literals; see DATADOG_SITES
+
+
+_JiraEmail = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+
+
+class JiraCredentialsWrite(BaseModel):
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    # Omitted: keep the stored token (CredentialService.update).
+    api_token: Secret | None = None
+    email: _JiraEmail
+    site: str
+
+    @field_validator("site")
+    @classmethod
+    def _normalize_site(cls, value: str) -> str:
+        site = value.strip().lower().removeprefix("https://").removeprefix("http://")
+        return site.rstrip("/")
+
+    @field_validator("email")
+    @classmethod
+    def _email_has_at(cls, value: str) -> str:
+        if "@" not in value:
+            raise ValueError("must be an email address")
+        return value
+
+    @field_validator("site")
+    @classmethod
+    def _site_is_cloud(cls, value: str) -> str:
+        if len(value) > JIRA_SITE_MAX_LENGTH or not JIRA_SITE.fullmatch(value):
+            raise ValueError(
+                f"must be a <name>.atlassian.net host of at most {JIRA_SITE_MAX_LENGTH} characters"
+            )
+        return value
 
 
 class OpenRouterCredentialsWrite(BaseModel):
@@ -885,7 +933,7 @@ class MetricRulesRead(BaseModel):
     blocked_state_names: list[str]
     wait_state_names: list[str]
     incident_label_names: list[str]
-    incident_source: Literal["auto", "linear", "datadog"]
+    incident_source: Literal["auto", "tracker", "datadog"]
     remaining_state_types: list[OpenStateType]
     remaining_iterations: Literal["any", "current"]
     type_labels: list[TypeLabelRead]
@@ -898,6 +946,11 @@ class MetricRulesRead(BaseModel):
         if isinstance(value, tuple):
             return [{"label": label, "type": work_type} for label, work_type in value]
         return value
+
+
+def _legacy_incident_source(value: object) -> object:
+    """Old shared rule files and clients say "linear"; the rule is tracker-neutral now."""
+    return "tracker" if value == "linear" else value
 
 
 class MetricRulesOverridesWrite(BaseModel):
@@ -945,7 +998,9 @@ class MetricRulesOverridesWrite(BaseModel):
     blocked_state_names: list[str] | None = None
     wait_state_names: list[str] | None = None
     incident_label_names: list[str] | None = None
-    incident_source: Literal["auto", "linear", "datadog"] | None = None
+    incident_source: Annotated[
+        Literal["auto", "tracker", "datadog"] | None, BeforeValidator(_legacy_incident_source)
+    ] = None
     remaining_state_types: list[OpenStateType] | None = None
     remaining_iterations: Literal["any", "current"] | None = None
     type_labels: list[TypeLabelRead] | None = None

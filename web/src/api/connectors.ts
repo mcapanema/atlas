@@ -3,6 +3,9 @@ import { useEffect, useRef } from "react";
 
 import { ApiError, apiFetch } from "./client";
 
+/** The issue trackers Atlas syncs from. */
+export type Tracker = "linear" | "jira";
+
 export interface ConnectorStatus {
   configured: boolean;
   /** "…" plus the stored key's last 4 characters; null when unconfigured. */
@@ -22,7 +25,7 @@ export interface OpenRouterStatus {
   updated_at: string | null;
 }
 
-export type Integration = "linear" | "github" | "datadog" | "openrouter";
+export type Integration = Tracker | "github" | "datadog" | "openrouter";
 
 export interface SyncSummary {
   teams: number;
@@ -46,6 +49,12 @@ export interface DatadogSummary {
   incidents: number;
 }
 
+/** A tracker's status; the Jira site and account email are absent for Linear. */
+export interface TrackerStatus extends ConnectorStatus {
+  site?: string | null;
+  email?: string | null;
+}
+
 export interface GitHubStatus extends ConnectorStatus {
   owner: string | null;
 }
@@ -62,6 +71,8 @@ export interface SyncJob {
   organization_id: string;
   kind: "organization" | "team" | "code" | "datadog";
   trigger: "manual" | "auto";
+  /** The tracker an organization or team job synced; null for other kinds. */
+  source: Tracker | null;
   state: "running" | "succeeded" | "failed";
   phase: string | null;
   error: string | null;
@@ -75,7 +86,7 @@ export interface SyncAction {
   /** The start request is in flight or its job is still running. */
   running: boolean;
   outcome: SyncSummary | undefined;
-  /** What a GitHub sync wrote; undefined for Linear syncs. */
+  /** What a GitHub sync wrote; undefined for tracker syncs. */
   codeOutcome: CodeSummary | undefined;
   /** What a Datadog sync wrote; undefined for other syncs. */
   datadogOutcome: DatadogSummary | undefined;
@@ -83,7 +94,7 @@ export interface SyncAction {
   reset: () => void;
 }
 
-const LINEAR_JOBS = "/api/connectors/linear/jobs";
+const jobsPath = (tracker: Tracker) => `/api/connectors/${tracker}/jobs`;
 const INTERRUPTED = "Sync was interrupted: Atlas restarted before it finished. Run it again.";
 
 export function useGitHubStatus() {
@@ -102,10 +113,10 @@ export function useDatadogStatus() {
   });
 }
 
-export function useLinearStatus() {
+export function useTrackerStatus(tracker: Tracker) {
   return useQuery({
-    queryKey: ["connectors", "linear"],
-    queryFn: () => apiFetch<ConnectorStatus>("/api/connectors/linear"),
+    queryKey: ["connectors", tracker],
+    queryFn: () => apiFetch<TrackerStatus>(`/api/connectors/${tracker}`),
     // Polled so a scheduled sync that starts while the page is open shows up.
     refetchInterval: 15_000,
   });
@@ -234,7 +245,7 @@ function pollErrorMessage(error: Error | null): string | undefined {
   return error?.message;
 }
 
-export function useLinearSync(): SyncAction {
+export function useTrackerSync(tracker: Tracker): SyncAction {
   const queryClient = useQueryClient();
   // The organization list may have been bootstrapped, and the schedule row
   // now carries this sync's time (last_manual_sync_at).
@@ -242,28 +253,28 @@ export function useLinearSync(): SyncAction {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ["organizations"] }),
       queryClient.invalidateQueries({ queryKey: ["sync-schedule"] }),
-      queryClient.invalidateQueries({ queryKey: ["connectors", "linear"] }),
+      queryClient.invalidateQueries({ queryKey: ["connectors", tracker] }),
     ]);
   return useSyncAction(
     // organization_id: null lets the server bootstrap the organization
-    // from the Linear workspace on first sync.
+    // from the tracker on first sync.
     (organizationId) =>
-      apiFetch<SyncJob>("/api/connectors/linear/sync", {
+      apiFetch<SyncJob>(`/api/connectors/${tracker}/sync`, {
         method: "POST",
         body: JSON.stringify({ organization_id: organizationId ?? null }),
       }),
     onSucceeded,
-    LINEAR_JOBS,
+    jobsPath(tracker),
   );
 }
 
-export function useTeamSync(teamId: string): SyncAction {
+export function useTeamSync(teamId: string, tracker: Tracker): SyncAction {
   const queryClient = useQueryClient();
   return useSyncAction(
-    () => apiFetch<SyncJob>(`/api/connectors/linear/teams/${teamId}/sync`, { method: "POST" }),
+    () => apiFetch<SyncJob>(`/api/connectors/${tracker}/teams/${teamId}/sync`, { method: "POST" }),
     // Any of the team's numbers may have moved: refetch whatever is on screen.
     () => queryClient.invalidateQueries(),
-    LINEAR_JOBS,
+    jobsPath(tracker),
   );
 }
 

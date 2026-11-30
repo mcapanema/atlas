@@ -167,3 +167,27 @@ async def test_unknown_organization_is_404(rules_client: AsyncClient) -> None:
 
     assert export.status_code == 404
     assert imported.status_code == 404
+
+
+async def test_import_legacy_file_with_linear_incident_source(
+    rules_app: FastAPI, rules_client: AsyncClient
+) -> None:
+    org, team = await create_org_and_team(rules_client, external_id="lin-platform")
+    shared = _file(
+        {"incident_source": "linear"},
+        [
+            {
+                "name": "Platform",
+                "external_id": "lin-platform",
+                "overrides": {"incident_source": "linear"},
+            }
+        ],
+    )
+
+    response = await rules_client.post(f"/api/organizations/{org}/metric-rules/import", json=shared)
+    await settle(rules_app)
+    team_view = (await rules_client.get(f"/api/teams/{team}/metric-rules")).json()
+
+    assert response.status_code == 200
+    assert response.json()["rules"]["overrides"] == {"incident_source": "tracker"}
+    assert team_view["overrides"] == {"incident_source": "tracker"}

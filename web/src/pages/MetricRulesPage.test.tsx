@@ -197,12 +197,12 @@ describe("MetricRulesPage", () => {
     renderWithClient(<MetricRulesPage />, ["/metric-rules"]);
 
     fireEvent.mouseDown(await screen.findByRole("combobox", { name: "Incident source" }));
-    fireEvent.click(await screen.findByText("Linear label"));
+    fireEvent.click(await screen.findByText("Issue tracker label"));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
       expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
-        incident_source: "linear",
+        incident_source: "tracker",
       }),
     );
   });
@@ -234,7 +234,7 @@ describe("MetricRulesPage", () => {
     renderWithClient(<MetricRulesPage />, ["/metric-rules"]);
 
     expect(await screen.findByText("Blocked")).toBeInTheDocument();
-    expect(screen.getByText("Count Linear 'blocked by' relations")).toBeInTheDocument();
+    expect(screen.getByText("Count 'blocked by' relations")).toBeInTheDocument();
     expect(screen.getByText("Workflow states named like 'Blocked'")).toBeInTheDocument();
     expect(screen.getByText("More blocked states")).toBeInTheDocument();
     expect(screen.getByText("Minimum items per component")).toBeInTheDocument();

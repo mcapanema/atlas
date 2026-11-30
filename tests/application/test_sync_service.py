@@ -21,7 +21,7 @@ from app.domain.sync.source import (
     SourceTeam,
     SourceWorkItem,
 )
-from app.domain.teams.entities import Team
+from app.domain.teams.entities import Team, TrackerSource
 from app.domain.work_items.entities import (
     Iteration,
     StateType,
@@ -1595,23 +1595,90 @@ async def test_resolve_organization_bootstraps_and_rejects_unknown_and_ambiguous
         await harness.service.resolve_organization(None)
 
 
-async def test_resolve_team_returns_its_organization() -> None:
+async def test_syncable_team_returns_the_team() -> None:
     source = full_source()
     harness = Harness(source)
     lt1_id = await _synced_two_teams(harness, source)
     team = await harness.teams.get(lt1_id)
     assert team is not None
 
-    assert await harness.service.resolve_team(lt1_id) == team.organization_id
+    assert await harness.service.syncable_team(lt1_id) == team
 
 
-async def test_resolve_team_rejects_unknown_and_hand_made_teams() -> None:
+async def test_syncable_team_rejects_unknown_and_hand_made_teams() -> None:
     harness = Harness(full_source())
     org_id = await seed_org(harness)
     manual = Team(organization_id=org_id, name="Made in Atlas")
     await harness.teams.add(manual)
 
     with pytest.raises(UnknownTeamError):
-        await harness.service.resolve_team(uuid4())
+        await harness.service.syncable_team(uuid4())
     with pytest.raises(ValueError, match="nothing to sync"):
-        await harness.service.resolve_team(manual.id)
+        await harness.service.syncable_team(manual.id)
+
+
+async def test_new_teams_get_the_source_of_their_tracker() -> None:
+    source = full_source()
+    source.source = TrackerSource.JIRA
+    harness = Harness(source)
+    org_id = await seed_org(harness)
+
+    await harness.service.sync(org_id)
+
+    team = await harness.teams.get_by_external_id("lt1")
+    assert team is not None
+    assert team.source is TrackerSource.JIRA
+
+
+async def test_team_with_no_source_is_claimed_by_its_tracker() -> None:
+    harness = Harness(full_source())
+    org_id = await seed_org(harness)
+    await harness.teams.add(Team(organization_id=org_id, name="Platform", external_id="lt1"))
+
+    await harness.service.sync(org_id)
+
+    team = await harness.teams.get_by_external_id("lt1")
+    assert team is not None
+    assert team.source is TrackerSource.LINEAR
+
+
+async def test_linear_sync_leaves_jira_teams_alone() -> None:
+    harness = Harness(full_source())
+    org_id = await seed_org(harness)
+    old = datetime(2020, 1, 1, tzinfo=UTC)
+    jira = Team(
+        organization_id=org_id,
+        name="Jira team",
+        external_id="jt1",
+        source=TrackerSource.JIRA,
+        last_synced_at=old,
+    )
+    await harness.teams.add(jira)
+    jira_item = WorkItem(
+        team_id=jira.id,
+        title="Jira issue",
+        type=WorkItemType.TASK,
+        state="Open",
+        external_id="ji1",
+    )
+    await harness.work_items.add(jira_item)
+
+    await harness.service.sync(org_id)
+
+    kept = await harness.teams.get(jira.id)
+    assert kept is not None
+    assert kept.last_synced_at == old
+    assert kept.source is TrackerSource.JIRA
+    assert await harness.work_items.get(jira_item.id) is not None
+
+
+async def test_sync_team_refuses_a_team_from_another_tracker() -> None:
+    harness = Harness(full_source())
+    org_id = await seed_org(harness)
+    jira = Team(
+        organization_id=org_id, name="Jira team", external_id="jt1", source=TrackerSource.JIRA
+    )
+    await harness.teams.add(jira)
+
+    with pytest.raises(ValueError, match="comes from Jira"):
+        await harness.service.sync_team(jira.id)

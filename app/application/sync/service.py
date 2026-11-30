@@ -140,17 +140,14 @@ class SyncService:
         upstream from one moved to another team, so deletions wait for the
         next organization sync (manual or scheduled).
         """
-        team = await self._syncable_team(team_id)
+        team = await self.syncable_team(team_id)
         logger.info("Sync started for team %s (%s)", team.id, team.name)
         return await self._run(
             team.organization_id, team.external_id, rebuild=False, on_phase=on_phase
         )
 
-    async def resolve_team(self, team_id: UUID) -> UUID:
-        """The organization of a team that can be synced; raises as `sync_team` would."""
-        return (await self._syncable_team(team_id)).organization_id
-
-    async def _syncable_team(self, team_id: UUID) -> Team:
+    async def syncable_team(self, team_id: UUID) -> Team:
+        """A team this service's tracker can sync; raises as `sync_team` would."""
         team = await self._teams.get(team_id)
         if team is None:
             raise UnknownTeamError(f"Team {team_id} does not exist")
@@ -158,6 +155,11 @@ class SyncService:
             # ValueError on purpose: the global handler answers 422.
             raise ValueError(
                 f"Team {team.name!r} was not synced from a source; there is nothing to sync"
+            )
+        # An unclaimed team (source None) is claimed by this tracker's next sync.
+        if team.source is not None and team.source != self._source.source:
+            raise ValueError(
+                f"Team {team.name!r} comes from {team.source.label}; sync it from there"
             )
         return team
 
@@ -249,11 +251,17 @@ class SyncService:
                     organization_id=organization_id,
                     name=source.name,
                     external_id=source.external_id,
+                    source=self._source.source,
                 )
                 await self._teams.add(team)
                 written += 1
-            elif existing.name != source.name:
-                updated = replace(existing, name=source.name)
+            elif (existing.name, existing.source) != (
+                source.name,
+                existing.source or self._source.source,
+            ):
+                updated = replace(
+                    existing, name=source.name, source=existing.source or self._source.source
+                )
                 await self._teams.update(updated)
                 written += 1
         return written
@@ -299,6 +307,7 @@ class SyncService:
             for team in await self._teams.list()
             if team.organization_id == organization_id
             and team.external_id is not None
+            and team.source == self._source.source
             and team_external_id in (None, team.external_id)
         ]
         await self._teams.mark_synced(synced, utcnow())
@@ -539,7 +548,8 @@ class SyncService:
         Scoped to teams that returned live work this run: a team the
         credentials can no longer see returns nothing, which is lost access,
         not deletion — so an empty fetch deletes nothing. Items without an
-        external_id never came from the source and are never touched.
+        external_id never came from the source and are never touched. It never
+        crosses trackers: another tracker's teams return nothing here.
 
         ponytail: a node the datasource skips as malformed reads as vanished
         and is deleted; the next clean sync recreates it from source history.

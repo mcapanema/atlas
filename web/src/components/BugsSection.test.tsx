@@ -188,11 +188,11 @@ describe("BugsSection", () => {
   it.each([
     ["Created vs. completed", "Metric rules set the longest window that buckets per day."],
     ["Bug lead time by priority", "in working days on the team calendar"],
-    ["Priority", "current priority in Linear"],
+    ["Priority", "current priority in its tracker"],
     ["Median", "Half of them took less."],
     ["Fixed", "Bugs completed in the window."],
     ["Open", "Bugs not completed or canceled at the end of the period"],
-    ["Oldest open", "reads lower than its calendar age in Linear"],
+    ["Oldest open", "reads lower than its calendar age in the tracker"],
     [
       "New bugs per non-bug item completed",
       "0.25 means about 1 new bug for every 4 non-bug items completed",

@@ -17,6 +17,7 @@ from app.infrastructure.ai.key_check import (
 )
 from app.infrastructure.connectors.datadog.client import DatadogClient
 from app.infrastructure.connectors.github.client import GitHubGraphQLClient
+from app.infrastructure.connectors.jira.client import JiraClient
 from app.infrastructure.connectors.linear.client import LinearGraphQLClient
 from app.infrastructure.connectors.linear.datasource import LinearDataSource
 
@@ -47,6 +48,8 @@ class ProviderCredentialVerifier:
                 await self._check_github(secret, credential.owner)
             case Integration.DATADOG:
                 await self._check_datadog(credential)
+            case Integration.JIRA:
+                await self._check_jira(credential)
             case Integration.OPENROUTER:
                 await check_openrouter_key(secret, self._transport)
                 # The entity requires a model for OpenRouter; "" is only for the type checker.
@@ -60,6 +63,16 @@ class ProviderCredentialVerifier:
                 f"Could not verify the GitHub credentials: owner '{owner}' "
                 "was not found or the token can't see it"
             )
+
+    async def _check_jira(self, credential: Credential) -> None:
+        # The entity requires both fields for Jira; "" is only for the type checker.
+        client = JiraClient(
+            credential.owner or "",
+            credential.secret,
+            credential.site or "",
+            transport=self._transport,
+        )
+        await client.get("/rest/api/3/myself")
 
     async def _check_datadog(self, credential: Credential) -> None:
         # The entity requires both fields for Datadog; "" is only for the type checker.

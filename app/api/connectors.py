@@ -2,15 +2,17 @@ from collections.abc import Callable
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
     CodeHostSourceDep,
     CredentialServiceDep,
     DatadogSourceDep,
-    DeliveryDataSourceDep,
+    JiraSourceDep,
+    LinearSourceDep,
     SessionDep,
-    SyncServiceDep,
     code_sync_service_for,
+    sync_service_for,
 )
 from app.api.schemas import (
     DEFAULT_ADVISOR_MODEL,
@@ -19,6 +21,8 @@ from app.api.schemas import (
     DatadogStatusRead,
     GitHubCredentialsWrite,
     GitHubStatusRead,
+    JiraCredentialsWrite,
+    JiraStatusRead,
     LinearCredentialsWrite,
     LinearStatusRead,
     OpenRouterCredentialsWrite,
@@ -37,6 +41,7 @@ from app.api.sync_jobs import (
 from app.application.credentials.service import CredentialService
 from app.application.sync.service import UnknownOrganizationError, UnknownTeamError
 from app.domain.credentials.entities import Credential, Integration
+from app.domain.sync.port import DeliveryDataSource
 
 router = APIRouter(prefix="/api/connectors", tags=["connectors"])
 
@@ -74,6 +79,18 @@ async def _datadog_status(service: CredentialService, jobs: SyncJobRunner) -> Da
         site=stored.site if stored else None,
         hint=stored.hint if stored else None,
         application_key_hint=stored.application_key_hint if stored else None,
+        updated_at=stored.updated_at if stored else None,
+        running=_running(jobs),
+    )
+
+
+async def _jira_status(service: CredentialService, jobs: SyncJobRunner) -> JiraStatusRead:
+    stored = await service.get(Integration.JIRA)
+    return JiraStatusRead(
+        configured=stored is not None,
+        site=stored.site if stored else None,
+        email=stored.owner if stored else None,
+        hint=stored.hint if stored else None,
         updated_at=stored.updated_at if stored else None,
         running=_running(jobs),
     )
@@ -141,22 +158,19 @@ def _start(start: Callable[[], SyncJob]) -> SyncJobRead:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
-                f"Another {kind_label(running.request.kind)} sync is running "
+                f"Another {kind_label(running.request)} sync is running "
                 f"(started {running.started_at:%H:%M} UTC); try again when it finishes"
             ),
         ) from exc
 
 
-# The sync runs as a background job (sync_jobs.py); 404 / 422 / 409 still
-# answer synchronously, then the client polls GET /linear/jobs/{job_id}.
-@router.post("/linear/sync", response_model=SyncJobRead, status_code=status.HTTP_202_ACCEPTED)
-async def sync_linear(
+async def _sync_org(
     payload: SyncRequest,
-    service: SyncServiceDep,
-    source: DeliveryDataSourceDep,
-    session: SessionDep,
-    jobs: SyncJobRunnerDep,
+    source: DeliveryDataSource,
+    session: AsyncSession,
+    jobs: SyncJobRunner,
 ) -> SyncJobRead:
+    service = sync_service_for(session, source)
     try:
         organization_id = await service.resolve_organization(payload.organization_id)
     except UnknownOrganizationError as exc:
@@ -164,8 +178,43 @@ async def sync_linear(
     # Before the job starts: an organization bootstrapped above must be
     # visible to the job's own session.
     await session.commit()
-    request = SyncJobRequest(organization_id, "organization", "manual", rebuild=payload.rebuild)
+    request = SyncJobRequest(
+        organization_id, "organization", "manual", rebuild=payload.rebuild, source=source.source
+    )
     return _start(lambda: jobs.start(request, source))
+
+
+async def _sync_team(
+    team_id: UUID, source: DeliveryDataSource, session: AsyncSession, jobs: SyncJobRunner
+) -> SyncJobRead:
+    try:
+        organization_id = (
+            await sync_service_for(session, source).syncable_team(team_id)
+        ).organization_id
+    except UnknownTeamError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    # Ends the request's read transaction before the job writes.
+    await session.commit()
+    request = SyncJobRequest(
+        organization_id, "team", "manual", team_id=team_id, source=source.source
+    )
+    return _start(lambda: jobs.start(request, source))
+
+
+# The sync runs as a background job (sync_jobs.py); 404 / 422 / 409 still
+# answer synchronously, then the client polls GET /{tracker}/jobs/{job_id}.
+@router.post("/linear/sync", response_model=SyncJobRead, status_code=status.HTTP_202_ACCEPTED)
+async def sync_linear(
+    payload: SyncRequest, source: LinearSourceDep, session: SessionDep, jobs: SyncJobRunnerDep
+) -> SyncJobRead:
+    return await _sync_org(payload, source, session, jobs)
+
+
+@router.post("/jira/sync", response_model=SyncJobRead, status_code=status.HTTP_202_ACCEPTED)
+async def sync_jira(
+    payload: SyncRequest, source: JiraSourceDep, session: SessionDep, jobs: SyncJobRunnerDep
+) -> SyncJobRead:
+    return await _sync_org(payload, source, session, jobs)
 
 
 @router.post(
@@ -174,20 +223,20 @@ async def sync_linear(
     status_code=status.HTTP_202_ACCEPTED,
 )
 async def sync_linear_team(
-    team_id: UUID,
-    service: SyncServiceDep,
-    source: DeliveryDataSourceDep,
-    session: SessionDep,
-    jobs: SyncJobRunnerDep,
+    team_id: UUID, source: LinearSourceDep, session: SessionDep, jobs: SyncJobRunnerDep
 ) -> SyncJobRead:
-    try:
-        organization_id = await service.resolve_team(team_id)
-    except UnknownTeamError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    # Ends the request's read transaction before the job writes.
-    await session.commit()
-    request = SyncJobRequest(organization_id, "team", "manual", team_id=team_id)
-    return _start(lambda: jobs.start(request, source))
+    return await _sync_team(team_id, source, session, jobs)
+
+
+@router.post(
+    "/jira/teams/{team_id}/sync",
+    response_model=SyncJobRead,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def sync_jira_team(
+    team_id: UUID, source: JiraSourceDep, session: SessionDep, jobs: SyncJobRunnerDep
+) -> SyncJobRead:
+    return await _sync_team(team_id, source, session, jobs)
 
 
 def _job(jobs: SyncJobRunner, job_id: UUID) -> SyncJobRead:
@@ -202,6 +251,11 @@ def _job(jobs: SyncJobRunner, job_id: UUID) -> SyncJobRead:
 
 @router.get("/linear/jobs/{job_id}", response_model=SyncJobRead)
 async def linear_sync_job(job_id: UUID, jobs: SyncJobRunnerDep) -> SyncJobRead:
+    return _job(jobs, job_id)
+
+
+@router.get("/jira/jobs/{job_id}", response_model=SyncJobRead)
+async def jira_sync_job(job_id: UUID, jobs: SyncJobRunnerDep) -> SyncJobRead:
     return _job(jobs, job_id)
 
 
@@ -255,6 +309,30 @@ async def delete_datadog_credentials(
 ) -> DatadogStatusRead:
     await service.remove(Integration.DATADOG)
     return await _datadog_status(service, jobs)
+
+
+@router.get("/jira", response_model=JiraStatusRead)
+async def jira_status(jobs: SyncJobRunnerDep, service: CredentialServiceDep) -> JiraStatusRead:
+    return await _jira_status(service, jobs)
+
+
+# An omitted token keeps the stored one; it is checked again against the new site and email.
+@router.put("/jira/credentials", response_model=JiraStatusRead)
+async def put_jira_credentials(
+    payload: JiraCredentialsWrite, jobs: SyncJobRunnerDep, service: CredentialServiceDep
+) -> JiraStatusRead:
+    await service.update(
+        Integration.JIRA, payload.api_token, owner=payload.email, site=payload.site
+    )
+    return await _jira_status(service, jobs)
+
+
+@router.delete("/jira/credentials", response_model=JiraStatusRead)
+async def delete_jira_credentials(
+    jobs: SyncJobRunnerDep, service: CredentialServiceDep
+) -> JiraStatusRead:
+    await service.remove(Integration.JIRA)
+    return await _jira_status(service, jobs)
 
 
 # Same job model as the Linear sync: 202 now, then poll GET /github/jobs/{job_id}.

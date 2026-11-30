@@ -12,8 +12,8 @@ how to run Atlas, how to get data in, chat access, and upgrade notes.
 
 ## Views
 
-Atlas reads your Linear workspace and, if you connect it, your GitHub
-repositories. It shows their history in the views below. The groups are
+Atlas reads your Linear workspace or Jira site (or both) and, if you
+connect it, your GitHub repositories. It shows their history in the views below. The groups are
 the same as in the sidebar of the app.
 
 Atlas calculates every number from synced events. The AI explains the
@@ -48,7 +48,7 @@ numbers. It never makes a number.
     on bug items, and age flags (> P50 / > P85).
   - A Monte Carlo forecast of completion.
 
-  **Sync team** gets new data from Linear for this team only.
+  **Sync team** gets new data from the tracker of this team (Linear or Jira) only.
 - **Projects** (`/projects`): the same analytics for one project, but
   without DORA, because Atlas measures DORA for each team. A project can
   span several teams. Such a project uses the workspace rules (ADR-0020).
@@ -72,7 +72,7 @@ These views need an OpenRouter key. Enter it on the **Connectors** page.
 - **Organizations** (`/organizations`): the workspaces that Atlas synced,
   and the people who own work items. To change how a name shows, click the
   person's **Display name**. A sync never changes a display name.
-- **Connectors** (`/connectors`): the Linear status, **Sync now**, the
+- **Connectors** (`/connectors`): the Linear and Jira cards with their **Sync now** buttons, the
   GitHub card where you map repositories to teams, the Datadog card where
   you map services to teams, and the **Auto sync** schedule. See [First sync](#first-sync).
 - **Metric rules** (`/metric-rules`): the rules that Atlas uses to
@@ -84,7 +84,7 @@ These views need an OpenRouter key. Enter it on the **Connectors** page.
     background. Sprint length only sets the default for Meetings.
   - By default, only two things count as blocked: workflow states with a
     name like 'Blocked', and the labels that you list. Linear 'blocked by'
-    relations and labels with a name like 'Blocked' are optional
+    relations, Jira 'is blocked by' links and labels with a name like 'Blocked' are optional
     (ADR-0026).
   - Use **Export** and **Import** to share the rules as a file between
     workspaces (ADR-0019).
@@ -208,6 +208,13 @@ A new Atlas has no data. To get data:
    **Save key**. Atlas checks the key before it saves it.
 3. Click **Sync now**. The sync runs in the background. When it finishes,
    the Linear card shows the result.
+   To use Jira Cloud, make an API token at id.atlassian.com → Security →
+   API tokens. In the Jira card, enter the site (for example
+   `acme.atlassian.net`), your Atlassian account email and the token, then
+   select **Save**. Click **Sync now** on the Jira card. A Jira project is a
+   team and an Epic is a project. Atlas supports Jira Cloud only. You can
+   connect Linear and Jira in the same organization: each team keeps the
+   tracker that it came from.
 4. Optional, for DORA:
    1. Make a fine-grained personal access token in GitHub → Settings →
       Developer settings. Give it read-only access to Metadata, Contents,
@@ -216,7 +223,7 @@ A new Atlas has no data. To get data:
    3. Map each repository to a team.
    4. Click **Sync GitHub**.
 
-   Incidents are Linear issues with an incident label. You set these labels
+   Incidents are issues of your tracker with an incident label. You set these labels
    in Metric rules → **Incident labels**.
 5. Optional, for DORA with Datadog: see [Datadog](#datadog).
 6. Optional, for Advisor and Meetings: paste the OpenRouter key in the
@@ -240,8 +247,10 @@ restart Atlas. The running app keeps the old key in memory.
 ## Automatic sync
 
 The **Auto sync** card on the Connectors page sets a sync schedule for each
-organization. Each sync gets Linear data first. If GitHub is configured and
-the Linear sync is successful, it then gets GitHub data. If Datadog is
+organization. Each sync gets the data of each configured tracker (Linear, Jira) one
+after the other. If one tracker fails, Atlas records the error and still
+syncs the other. If GitHub is configured and at least one tracker
+succeeded, it then gets GitHub data. If Datadog is
 configured, it then gets Datadog data. If the GitHub sync or the Datadog
 sync fails, Atlas only writes it to the log.
 
@@ -258,7 +267,7 @@ sync fails, Atlas only writes it to the log.
 To get new data for one team immediately, use **Sync team** on the Team
 Dashboard. It gets only the issues of that team and does not delete data.
 The next sync of the organization removes the items that were deleted in
-Linear.
+the tracker.
 
 ## Datadog
 
@@ -277,7 +286,7 @@ the deployments and the incidents from Datadog (ADR-0029).
    service.
 6. Click **Sync Datadog** again to get the deployments and the incidents.
 
-Auto sync runs the Datadog sync after the Linear sync and the GitHub sync.
+Auto sync runs the Datadog sync after the tracker syncs and the GitHub sync.
 
 Atlas only reads from Datadog. It adds no Datadog usage charge, but the
 rate limits of Datadog apply.
@@ -287,8 +296,9 @@ A team uses one incident source, never both. In Metric rules, set
 
 - **Auto** (default): Atlas uses Datadog incidents if Datadog has
   incidents for the mapped services of the team. If not, it uses the
-  Linear incident label.
-- **Linear label**: Atlas uses only the Linear incident label.
+  incident label of the tracker.
+- **Issue tracker label**: Atlas uses only the incident label of the
+  tracker (Linear or Jira).
 - **Datadog**: Atlas uses only Datadog incidents.
 
 If GitHub and Datadog both report one release, Atlas counts it one time.
@@ -405,7 +415,7 @@ does not make numbers that Atlas did not give.
 ### Rebuild synced events
 
 A normal sync does not change events that it already synced. Some releases
-fix how Atlas reads Linear history. To apply such a fix to existing data,
+fix how Atlas reads the history of a tracker. To apply such a fix to existing data,
 start a rebuild. The API needs a signed-in user: copy the value of the
 `atlas_session` cookie from your browser.
 
@@ -415,7 +425,7 @@ curl -X POST http://localhost:8000/api/connectors/linear/sync \
   -H 'content-type: application/json' -d '{"rebuild": true}'
 ```
 
-The response is `202` with a background sync job. To read the state,
+Use `/api/connectors/jira/sync` to rebuild Jira teams. The response is `202` with a background sync job. To read the state,
 phase, counts and error of the job, use its `id`:
 
 ```bash
@@ -435,7 +445,7 @@ In this release, Linear 'blocked by' relations and labels with a name like
 2. Start Atlas. It calculates the history again, so blocked time, flow
    efficiency and health can change.
 3. If you want to count these sources again, go to Metric rules. Turn on
-   **Count Linear 'blocked by' relations** or **Labels named like
+   **Count 'blocked by' relations** or **Labels named like
    'Blocked'**, for the workspace or for one team.
 
 ### Sync once for people

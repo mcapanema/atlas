@@ -117,20 +117,20 @@ export const RULE_GROUPS: RuleGroup[] = [
       {
         name: "incident_source",
         label: "Incident source",
-        help: "Where DORA reads incidents. Auto uses Datadog when Datadog incidents exist for the team's services, else the Linear incident label. Never both, so one outage counts once.",
+        help: "Where DORA reads incidents. Auto uses Datadog when Datadog incidents exist for the team's services, else the issue tracker's incident label. Never both, so one outage counts once.",
         control: {
           kind: "select",
           options: [
             { value: "auto", label: "Auto" },
-            { value: "linear", label: "Linear label" },
+            { value: "tracker", label: "Issue tracker label" },
             { value: "datadog", label: "Datadog" },
           ],
         },
       },
       {
         name: "blocked_by_relations",
-        label: "Count Linear 'blocked by' relations",
-        help: "Off by default: teams often add 'blocked by' to record planned order and start the work anyway. An item is blocked from when a 'blocked by' relation is added until it is removed or the blocker is done or canceled, and again if the blocker reopens. Linear records relation history from about mid-2026; older relations don't count.",
+        label: "Count 'blocked by' relations",
+        help: "Linear 'blocked by' relations and Jira 'is blocked by' links. Off by default: teams often add 'blocked by' to record planned order and start the work anyway. An item is blocked from when a 'blocked by' relation is added until it is removed or the blocker is done or canceled, and again if the blocker reopens. Linear records relation history from about mid-2026; older relations don't count.",
         control: { kind: "switch" },
       },
     ],
@@ -229,13 +229,13 @@ export const RULE_GROUPS: RuleGroup[] = [
       {
         name: "tracked_since",
         label: "Tracking started",
-        help: "When this team began tracking its work in Linear. Forecast and health history start no earlier, so issues moved in from another team don't read as weeks of zero throughput. Unset, the start is estimated from when items were created and completed.",
+        help: "When this team began tracking its work in its issue tracker. Forecast and health history start no earlier, so issues moved in from another team don't read as weeks of zero throughput. Unset, the start is estimated from when items were created and completed.",
         control: { kind: "date" },
       },
       {
         name: "remaining_state_types",
         label: "Forecast counts as remaining",
-        help: "Open items count toward the completion forecast only in these states. Items created outside Linear always count.",
+        help: "Open items count toward the completion forecast only in these states. Items created outside the tracker always count.",
         control: { kind: "states" },
       },
       {

@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.auto_sync import AutoSyncRunner
-from app.api.deps import LINEAR_NOT_CONFIGURED, linear_data_source
+from app.api.deps import NO_TRACKER, tracker_data_source
 from app.api.recompute import RecomputeRunner
 from app.api.sync_jobs import SyncJobRunner
 from app.application.sync_schedules.service import SyncScheduleService
@@ -19,6 +19,7 @@ from app.domain.organizations.entities import Organization
 from app.domain.sync.port import CodeHostSource, DatadogSource, DataSourceError, DeliveryDataSource
 from app.domain.sync.source import SourceCodebase, SourceTeam
 from app.domain.sync_schedules.entities import SyncRun, SyncSchedule
+from app.domain.teams.entities import TrackerSource
 from app.infrastructure.repositories.organizations import SqlAlchemyOrganizationRepository
 from app.infrastructure.repositories.sync_schedules import SqlAlchemySyncScheduleRepository
 from app.infrastructure.repositories.teams import SqlAlchemyTeamRepository
@@ -28,7 +29,7 @@ from tests.fakes import FakeDataSource, InMemoryCodeHostSource, InMemoryDatadogS
 LONG_AGO = datetime(2020, 1, 1, tzinfo=UTC)
 
 
-def _auto(
+def _auto(  # noqa: PLR0913 — one keyword per injectable test factory
     sessionmaker: async_sessionmaker[AsyncSession],
     source_factory: Callable[[], DeliveryDataSource | None],
     *,
@@ -36,12 +37,14 @@ def _auto(
     tick_seconds: float = 60.0,
     code_source_factory: Callable[[], CodeHostSource | None] = lambda: None,
     datadog_source_factory: Callable[[], DatadogSource | None] = lambda: None,
-    session_source: Callable[[AsyncSession], Awaitable[DeliveryDataSource | None]] | None = None,
+    jira_source_factory: Callable[[], DeliveryDataSource | None] = lambda: None,
+    session_source: Callable[[AsyncSession, TrackerSource], Awaitable[DeliveryDataSource | None]]
+    | None = None,
 ) -> AutoSyncRunner:
-    """The runner on zero-arg test factories, or on `session_source` when given."""
+    """The runner on zero-arg test factories (Linear, Jira), or on `session_source` when given."""
 
-    async def source(_session: AsyncSession) -> DeliveryDataSource | None:
-        return source_factory()
+    async def source(_session: AsyncSession, tracker: TrackerSource) -> DeliveryDataSource | None:
+        return source_factory() if tracker is TrackerSource.LINEAR else jira_source_factory()
 
     async def code_source(_session: AsyncSession) -> CodeHostSource | None:
         return code_source_factory()
@@ -140,7 +143,7 @@ async def test_tick_records_failure_and_does_not_retry_the_slot(
 
     run = await _last_run(sessionmaker, org_id)
     assert run is not None
-    assert run.error == "boom"
+    assert run.error == "Linear: boom"
     assert await runner.tick() == 0
 
 
@@ -179,7 +182,7 @@ async def test_tick_logs_an_unexpected_error_with_traceback(
     assert record.exc_info is not None
     run = await _last_run(sessionmaker, org_id)
     assert run is not None
-    assert run.error == "bug"
+    assert run.error == "Linear: bug"
 
 
 async def test_tick_records_unconfigured_connector(
@@ -192,8 +195,95 @@ async def test_tick_records_unconfigured_connector(
 
     run = await _last_run(sessionmaker, org_id)
     assert run is not None
-    assert run.error == LINEAR_NOT_CONFIGURED
+    assert run.error == NO_TRACKER
     assert await runner.tick() == 0
+
+
+def _jira_source() -> FakeDataSource:
+    return FakeDataSource(
+        teams=[SourceTeam(external_id="jt1", name="Mobile")], source=TrackerSource.JIRA
+    )
+
+
+class _FailingJiraSource(FakeDataSource):
+    async def fetch_teams(self) -> list[SourceTeam]:
+        raise DataSourceError("jira down")
+
+
+async def test_auto_sync_runs_each_configured_tracker(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    org_id = await _seed(sessionmaker)
+    runner = _auto(sessionmaker, _source, jira_source_factory=_jira_source)
+
+    assert await runner.tick() == 1
+
+    async with sessionmaker() as session:
+        teams = await SqlAlchemyTeamRepository(session).list()
+    assert sorted(team.name for team in teams) == ["Mobile", "Platform"]
+    run = await _last_run(sessionmaker, org_id)
+    assert run is not None
+    assert run.error is None
+
+
+async def test_auto_sync_runs_linear_when_jira_fails(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    org_id = await _seed(sessionmaker)
+    code = InMemoryCodeHostSource()
+    runner = _auto(
+        sessionmaker,
+        _source,
+        jira_source_factory=lambda: _FailingJiraSource(source=TrackerSource.JIRA),
+        code_source_factory=lambda: code,
+    )
+
+    assert await runner.tick() == 1
+
+    async with sessionmaker() as session:
+        teams = await SqlAlchemyTeamRepository(session).list()
+    assert [team.name for team in teams] == ["Platform"]
+    run = await _last_run(sessionmaker, org_id)
+    assert run is not None
+    assert run.error == "Jira: jira down"
+    assert "code" in _job_kinds(runner)
+
+
+async def test_auto_sync_runs_linear_when_jira_source_raises(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    org_id = await _seed(sessionmaker)
+
+    def broken() -> DeliveryDataSource:
+        raise ValueError("bad site")
+
+    runner = _auto(
+        sessionmaker,
+        _source,
+        jira_source_factory=broken,
+        code_source_factory=InMemoryCodeHostSource,
+    )
+
+    assert await runner.tick() == 1
+
+    run = await _last_run(sessionmaker, org_id)
+    assert run is not None
+    assert run.error == "Jira: bad site"
+    assert _job_kinds(runner) == ["organization", "code"]
+
+
+async def test_auto_sync_without_trackers_records_no_tracker(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    org_id = await _seed(sessionmaker)
+    runner = _auto(sessionmaker, lambda: None, code_source_factory=InMemoryCodeHostSource)
+
+    assert await runner.tick() == 1
+
+    run = await _last_run(sessionmaker, org_id)
+    assert run is not None
+    assert run.error == NO_TRACKER
+    assert "code" not in _job_kinds(runner)
 
 
 async def test_auto_sync_reads_the_key_on_every_tick(
@@ -201,14 +291,14 @@ async def test_auto_sync_reads_the_key_on_every_tick(
 ) -> None:
     org_id = await _seed(sessionmaker)
     await store_credential(sessionmaker, Credential(Integration.LINEAR, "lin_api_x"))
-    runner = _auto(sessionmaker, lambda: None, session_source=linear_data_source)
+    runner = _auto(sessionmaker, lambda: None, session_source=tracker_data_source)
     await remove_credential(sessionmaker, Integration.LINEAR)  # removed after the runner was built
 
     assert await runner.tick() == 1
 
     run = await _last_run(sessionmaker, org_id)
     assert run is not None
-    assert run.error == LINEAR_NOT_CONFIGURED
+    assert run.error == NO_TRACKER
 
 
 async def test_tick_skips_disabled_and_just_saved_schedules(
@@ -325,8 +415,8 @@ async def test_tick_skips_code_sync_when_github_unconfigured(
 ) -> None:
     await _seed(sessionmaker)
 
-    async def source(_session: AsyncSession) -> DeliveryDataSource | None:
-        return _source()
+    async def source(_session: AsyncSession, tracker: TrackerSource) -> DeliveryDataSource | None:
+        return _source() if tracker is TrackerSource.LINEAR else None
 
     # No code_source_factory: the runner's default is "GitHub unconfigured".
     runner = AutoSyncRunner(

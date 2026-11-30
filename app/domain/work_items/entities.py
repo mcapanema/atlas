@@ -19,7 +19,7 @@ class WorkItemType(StrEnum):
 
 
 class WorkItemPriority(StrEnum):
-    """Normalized priority. Source numbers (Linear's 0-4) map onto these in the connector."""
+    """Normalized priority; Linear's 0-4 and Jira's named levels map onto these in the connector."""
 
     URGENT = "urgent"
     HIGH = "high"
