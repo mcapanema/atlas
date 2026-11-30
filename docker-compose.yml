@@ -4,7 +4,8 @@ services:
     # The SQLite lease's machine id here is the hostname, which defaults to the
     # container id and changes on every recreate. Fixed, a recreated container
     # takes over a killed one's lease (pid 1 is its own) instead of waiting out
-    # LEASE_TTL_SECONDS (app/infrastructure/database/lease.py).
+    # LEASE_TTL_SECONDS (app/infrastructure/database/lease.py). A `docker compose
+    # run` container beside the server shares the file and leaves its lease alone.
     hostname: atlas
     ports:
       - "127.0.0.1:8000:8000"

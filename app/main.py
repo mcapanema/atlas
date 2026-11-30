@@ -119,7 +119,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     cipher_for(settings.secret_key_file)
     # Before the journal-mode switch: a second process on a shared SQLite file
     # must fail here, not flip the mode under the one already running.
-    lease = acquire_sqlite_lease(settings.database_url)
+    # The server may take over a lease with its own pid: a restarted or
+    # recreated container (pinned hostname, pid 1) whose last run was killed.
+    lease = acquire_sqlite_lease(settings.database_url, take_over_own_pid=True)
     # Each MCP server's session manager must run for its streamable-HTTP app
     # to accept requests. Entered before the background tasks start and
     # closed after they stop: entering and closing await, and an await lets a
