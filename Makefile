@@ -32,7 +32,7 @@ reset-password: local-db-free ## Reset a user's password from the terminal (EMAI
 
 dev: local-db-free ## Run backend + frontend dev servers together (Ctrl+C stops both)
 	@trap 'kill 0' EXIT; \
-	uv run uvicorn app.main:app --reload --port 8000 & \
+	uv run uvicorn app.main:app --reload --port 8000 --timeout-graceful-shutdown 5 & \
 	(cd web && npm run dev) & \
 	wait
 
@@ -98,7 +98,7 @@ build: ## Build the frontend for production (single-service mode)
 	cd web && npm run build
 
 run: local-db-free build migrate ## Build the frontend and run the single-service production server
-	uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+	uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 5
 
 clean: ## Remove build artifacts and caches (never the database in data/)
 	rm -rf web/dist .pytest_cache .mypy_cache .ruff_cache

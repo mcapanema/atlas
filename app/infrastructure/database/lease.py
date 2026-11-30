@@ -50,8 +50,9 @@ def _machine_id() -> str:
     macOS renames the host with the network (DHCP, .local names), and hides
     the MAC from processes (uuid.getnode() reads 02:00:00:00:00:00), so there
     it is a constant: the only other side of the bind mount is a Linux
-    container. Elsewhere the hostname: a container's is its id, the same
-    across a restart and new on a recreate.
+    container. Elsewhere the hostname: docker-compose.yml pins the
+    container's, so a recreate takes over a killed container's lease the way
+    a restart does.
     """
     # platform.system(), not sys.platform: mypy narrows the latter per OS and
     # flags the other branch as unreachable.
