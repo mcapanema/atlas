@@ -81,7 +81,28 @@ def test_takes_over_a_lease_from_its_own_host_and_pid(tmp_path: Path) -> None:
         pid=os.getpid(),
         heartbeat=time.time(),
     )
-    acquire_sqlite_lease(_url(tmp_path)).release()
+    acquire_sqlite_lease(_url(tmp_path), take_over_own_pid=True).release()
+
+
+def test_shares_a_lease_from_its_own_host_and_pid_unless_told_to_take_over(
+    tmp_path: Path,
+) -> None:
+    # `docker compose run app <cli>` beside the server: same pinned hostname and
+    # pid 1 in both containers. Only the server may take over (a recreate); a
+    # CLI or migration that did would delete the live server's lease on exit.
+    path = _lease_path(tmp_path)
+    _write_lease(
+        path,
+        host=socket.gethostname(),
+        machine=lease_module._machine_id(),
+        pid=os.getpid(),
+        heartbeat=time.time(),
+    )
+    before = path.read_text()
+    lease = acquire_sqlite_lease(_url(tmp_path))
+    assert lease.path is None
+    lease.release()
+    assert path.read_text() == before
 
 
 def test_takes_over_a_lease_whose_pid_is_dead_on_this_host(tmp_path: Path) -> None:

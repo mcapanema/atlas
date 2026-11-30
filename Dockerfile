@@ -34,4 +34,7 @@ ENV PATH="/app/.venv/bin:$PATH" \
 EXPOSE 8000
 # exec: uvicorn replaces sh as PID 1, so `docker stop`'s SIGTERM reaches it and
 # its shutdown releases data/atlas.db.lease (sh doesn't pass signals on).
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# --timeout-graceful-shutdown: uvicorn runs the lifespan shutdown only after open
+# requests finish (an LLM call can take longer); the bound keeps it under
+# Docker's 10 s SIGKILL, so the lease is released.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-graceful-shutdown 5"]

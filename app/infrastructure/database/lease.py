@@ -50,8 +50,9 @@ def _machine_id() -> str:
     macOS renames the host with the network (DHCP, .local names), and hides
     the MAC from processes (uuid.getnode() reads 02:00:00:00:00:00), so there
     it is a constant: the only other side of the bind mount is a Linux
-    container. Elsewhere the hostname: a container's is its id, the same
-    across a restart and new on a recreate.
+    container. Elsewhere the hostname: docker-compose.yml pins the
+    container's, so a recreate takes over a killed container's lease the way
+    a restart does.
     """
     # platform.system(), not sys.platform: mypy narrows the latter per OS and
     # flags the other branch as unreachable.
@@ -95,15 +96,22 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
-def _shares_with(owner: _Owner) -> bool:
+def _shares_with(owner: _Owner, *, take_over_own_pid: bool) -> bool:
     """True when ``owner`` is a live process on this host.
 
     One kernel means SQLite's own locks work, so a second process here (the
     CLI beside the server, via `docker compose exec`) may use the file; it
-    leaves the owner's lease alone. A dead pid, or our own (a container
-    restart reuses pid 1), is a crashed owner to take over.
+    leaves the owner's lease alone. A dead pid is a crashed owner to take
+    over. So is our own pid when ``take_over_own_pid`` (the server: a container
+    restart or recreate reuses pid 1 and the pinned hostname); anyone else
+    with our pid is a `docker compose run` container beside the live server,
+    and shares.
     """
-    return owner.machine == _machine_id() and owner.pid != os.getpid() and _pid_alive(owner.pid)
+    if owner.machine != _machine_id():
+        return False
+    if owner.pid == os.getpid():
+        return not take_over_own_pid
+    return _pid_alive(owner.pid)
 
 
 def _is_live(owner: _Owner, current: float, lease_path: Path) -> bool:
@@ -202,6 +210,7 @@ class SqliteLease:
 def acquire_sqlite_lease(
     database_url: str,
     *,
+    take_over_own_pid: bool = False,
     now: Callable[[], float] = time.time,
     renew_every: float = RENEW_SECONDS,
 ) -> SqliteLease:
@@ -224,7 +233,7 @@ def acquire_sqlite_lease(
     # at once. Upgrade path: O_EXCL create plus a stale-lease rename.
     owner = _read_owner(lease_path)
     current = now()
-    if owner is not None and _shares_with(owner):
+    if owner is not None and _shares_with(owner, take_over_own_pid=take_over_own_pid):
         return SqliteLease(None)
     other_host = owner is not None and owner.machine != _machine_id()
     if owner is not None and other_host and _is_live(owner, current, lease_path):
