@@ -31,8 +31,16 @@ jobs:
         with:
           # Full history: diff coverage needs the merge base with the PR's base branch.
           fetch-depth: 0
+      # One uv pin for CI and the image: the Dockerfile's uv stage, which
+      # Dependabot bumps. Unpinned, setup-uv would install the latest uv.
+      - id: uv-pin
+        run: |
+          v=$(sed -nE 's#^FROM ghcr.io/astral-sh/uv:([0-9.]+).*#\1#p' Dockerfile)
+          test -n "$v" || { echo "::error file=Dockerfile::no astral-sh/uv pin found"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@v7
         with:
+          version: ${{ steps.uv-pin.outputs.version }}
           python-version: "3.13"
       # --locked fails on a uv.lock that's stale vs pyproject.toml instead of
       # silently resolving (and testing) a dependency set nobody reviewed.
@@ -89,8 +97,18 @@ jobs:
       - name: Build
         if: matrix.phase == 'test'
         run: npm run build
+      # Same uv pin as the backend job (the Dockerfile's uv stage).
+      - id: uv-pin
+        if: matrix.phase == 'test' && github.event_name == 'pull_request'
+        working-directory: .
+        run: |
+          v=$(sed -nE 's#^FROM ghcr.io/astral-sh/uv:([0-9.]+).*#\1#p' Dockerfile)
+          test -n "$v" || { echo "::error file=Dockerfile::no astral-sh/uv pin found"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@v7
         if: matrix.phase == 'test' && github.event_name == 'pull_request'
+        with:
+          version: ${{ steps.uv-pin.outputs.version }}
       - name: Diff coverage (changed lines ≥ 90%)
         if: matrix.phase == 'test' && github.event_name == 'pull_request'
         working-directory: .
