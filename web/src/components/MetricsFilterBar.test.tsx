@@ -29,6 +29,19 @@ describe("MetricsFilterBar", () => {
     expect(onChange).toHaveBeenCalledWith({ windowDays: 90 });
   });
 
+  it("emits the 14-day preset", () => {
+    const onChange = vi.fn();
+    renderWithClient(<MetricsFilterBar filters={{}} onChange={onChange} />);
+    openSelect("Analysis period");
+    fireEvent.click(screen.getByText("Last 14 days"));
+    expect(onChange).toHaveBeenCalledWith({ windowDays: 14 });
+  });
+
+  it("shows a 14-day window from the URL as its preset label", () => {
+    renderWithClient(<MetricsFilterBar filters={{ windowDays: 14 }} onChange={vi.fn()} />);
+    expect(screen.getByTitle("Last 14 days")).toBeInTheDocument();
+  });
+
   it("switches to a custom range seeded with the last 30 days", () => {
     const onChange = vi.fn<(filters: MetricsFilters) => void>();
     renderWithClient(<MetricsFilterBar filters={{}} onChange={onChange} />);
