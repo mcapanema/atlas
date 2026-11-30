@@ -12,7 +12,7 @@ const TYPE_OPTIONS = ["story", "task", "bug", "spike", "other"].map((value) => (
 }));
 
 const PERIOD_OPTIONS = [
-  ...[7, 30, 90, 180].map((days) => ({ value: String(days), label: `Last ${days} days` })),
+  ...[7, 14, 30, 90, 180].map((days) => ({ value: String(days), label: `Last ${days} days` })),
   { value: "custom", label: "Custom range" },
 ];
 
