@@ -386,8 +386,8 @@ Read tools (every token):
 - `forecast_accuracy`
 - `flow_trend`
 - `bug_metrics`
-- `dora`: the four DORA metrics of a team and their bands, if a repository
-  is mapped to the team.
+- `dora`: the four DORA metrics of a team and their bands over
+  `window_days` (default 30), if a repository is mapped to the team.
 - `get_metric_rules`
 - `get_sync_schedule`
 - `list_people`
