@@ -47,6 +47,7 @@ from tests.api.helpers import (
     create_org_and_team,
     create_team,
     days_ago,
+    seed_dora_deployment,
     settle,
     sign_in,
     store_credential,
@@ -810,6 +811,35 @@ async def test_dora_tool_renders_the_endpoint(
             assert not result.is_error
             # a team without a mapped codebase: the one-line mapping hint, not a 500
             assert tool_text(result).startswith("DORA: no codebase is mapped")
+
+
+async def test_dora_tool_follows_the_window(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    async with running_app(sessionmaker) as app:
+        async with seed_client(app) as client:
+            org_id, team_id = await create_org_and_team(client)
+        await seed_dora_deployment(sessionmaker, org_id, team_id)
+
+        async with mcp_session(app, await create_mcp_token(sessionmaker)) as session:
+            week = await session.call_tool("dora", {"team_id": team_id, "window_days": 7})
+            default = await session.call_tool("dora", {"team_id": team_id})
+
+    assert "trailing 7 calendar days" in tool_text(week)
+    assert "trailing 30 calendar days" in tool_text(default)
+
+
+async def test_dora_tool_rejects_an_out_of_range_window(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    async with running_app(sessionmaker) as app:
+        async with seed_client(app) as client:
+            team_id = await create_team(client)
+
+        async with mcp_session(app, await create_mcp_token(sessionmaker)) as session:
+            result = await session.call_tool("dora", {"team_id": team_id, "window_days": 0})
+
+    assert result.is_error
 
 
 def test_dora_json_rebuilds_the_domain_value() -> None:

@@ -11,11 +11,16 @@ from app.api.deps import mcp_token_service_for
 from app.config import get_settings
 from app.domain.auth.entities import SESSION_LIFETIME, AuthSession, McpAccess, User
 from app.domain.auth.tokens import new_session_token
+from app.domain.codebases.entities import Codebase, Deployment, DeploymentStatus
 from app.domain.credentials.entities import Credential, Integration
 from app.domain.metric_rules.entities import RuleOverrides
 from app.infrastructure.repositories.auth import (
     SqlAlchemyAuthSessionRepository,
     SqlAlchemyUserRepository,
+)
+from app.infrastructure.repositories.codebases import (
+    SqlAlchemyCodebaseRepository,
+    SqlAlchemyDeploymentRepository,
 )
 from app.infrastructure.repositories.credentials import SqlAlchemyCredentialRepository
 from app.infrastructure.repositories.metric_rules import SqlAlchemyMetricRuleOverridesRepository
@@ -167,3 +172,26 @@ def stored_status(body: dict[str, object]) -> dict[str, object]:
     assert isinstance(saved, str)
     assert datetime.fromisoformat(saved).tzinfo is not None
     return body
+
+
+async def seed_dora_deployment(
+    sessionmaker: async_sessionmaker[AsyncSession], org_id: str, team_id: str
+) -> None:
+    """Map one codebase to the team and write one successful production deploy a day ago."""
+    codebase = Codebase(
+        organization_id=UUID(org_id), name="atlas", external_id="r1", team_id=UUID(team_id)
+    )
+    finished = datetime.now(UTC) - timedelta(days=1)
+    deployment = Deployment(
+        codebase_id=codebase.id,
+        external_id="d1",
+        environment="production",
+        sha="abc",
+        started_at=finished,
+        status=DeploymentStatus.SUCCESS,
+        finished_at=finished,
+    )
+    async with sessionmaker() as session:
+        await SqlAlchemyCodebaseRepository(session).add(codebase)
+        await SqlAlchemyDeploymentRepository(session).add(deployment)
+        await session.commit()

@@ -248,11 +248,17 @@ def _register_prompts(mcp: MCPServer) -> None:
 
 def _add_dora_tool(mcp: MCPServer, app: FastAPI) -> None:
     @mcp.tool(annotations=_READ_ONLY)
-    async def dora(team_id: str) -> str:
+    async def dora(team_id: str, window_days: int = STATS_WINDOW_DAYS) -> str:
         """The team's DORA metrics — deploy frequency, change lead time, change
         failure rate and time to restore — with their DORA bands. Team only.
+        window_days is 1-365; pass the window the user selected in Atlas.
         """
-        data = await call_api(app, "GET", "/api/metrics/dora", params={"team_id": team_id})
+        data = await call_api(
+            app,
+            "GET",
+            "/api/metrics/dora",
+            params={"team_id": team_id, "window_days": window_days},
+        )
         return render_dora(_dora_from_json(data))
 
 

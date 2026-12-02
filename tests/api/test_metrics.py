@@ -9,18 +9,19 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.metrics import Period
 from app.application.scope import ScopeData, ScopeSampleLoader
-from app.domain.codebases.entities import Codebase, Deployment, DeploymentStatus
 from app.domain.people.entities import Person
 from app.domain.snapshots.entities import ForecastSnapshot
 from app.domain.work_items.entities import WorkItem
-from app.infrastructure.repositories.codebases import (
-    SqlAlchemyCodebaseRepository,
-    SqlAlchemyDeploymentRepository,
-)
 from app.infrastructure.repositories.people import SqlAlchemyPersonRepository
 from app.infrastructure.repositories.snapshots import SqlAlchemyForecastSnapshotRepository
 from app.infrastructure.repositories.work_items import SqlAlchemyWorkItemRepository
-from tests.api.helpers import create_org_and_team, create_team, days_ago, use_calendar_days
+from tests.api.helpers import (
+    create_org_and_team,
+    create_team,
+    days_ago,
+    seed_dora_deployment,
+    use_calendar_days,
+)
 
 
 async def test_team_flow_metrics_end_to_end(
@@ -837,33 +838,11 @@ async def test_overview_window_days_floors_at_health_minimum(client: AsyncClient
     assert response.status_code == 422
 
 
-async def _seed_dora_deployment(
-    sessionmaker: async_sessionmaker[AsyncSession], org_id: str, team_id: str
-) -> None:
-    codebase = Codebase(
-        organization_id=UUID(org_id), name="atlas", external_id="r1", team_id=UUID(team_id)
-    )
-    finished = datetime.now(UTC) - timedelta(days=1)
-    deployment = Deployment(
-        codebase_id=codebase.id,
-        external_id="d1",
-        environment="production",
-        sha="abc",
-        started_at=finished,
-        status=DeploymentStatus.SUCCESS,
-        finished_at=finished,
-    )
-    async with sessionmaker() as session:
-        await SqlAlchemyCodebaseRepository(session).add(codebase)
-        await SqlAlchemyDeploymentRepository(session).add(deployment)
-        await session.commit()
-
-
 async def test_dora_for_a_team(
     client: AsyncClient, sessionmaker: async_sessionmaker[AsyncSession]
 ) -> None:
     org_id, team_id = await create_org_and_team(client)
-    await _seed_dora_deployment(sessionmaker, org_id, team_id)
+    await seed_dora_deployment(sessionmaker, org_id, team_id)
 
     response = await client.get(f"/api/metrics/dora?team_id={team_id}")
 
