@@ -11,7 +11,7 @@ dependencies = [
     "alembic>=1.20.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
-    "httpx>=0.28",
+    "httpx>=0.29.0",
     "mcp>=2.3.0",
     "cryptography>=50.0.2",
 ]
@@ -24,7 +24,7 @@ dev = [
     "mypy>=2.4.1",
     "pytest-cov>=7.1.0",
     "pre-commit>=4.7.0",
-    "diff-cover>=11.0.4",
+    "diff-cover>=11.0.5",
 ]
 
 # Atlas is an application, not a distributable package — uv should not build/install it.
