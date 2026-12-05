@@ -4,6 +4,7 @@ import { useAuthStatus } from "@/api/auth";
 import { AppShell } from "@/components/shell/AppShell";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import { SignInPage } from "@/pages/SignInPage";
+import TeamPage from "@/pages/TeamPage";
 
 // Signed out, the sign-in page renders in place of the app at the same URL.
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
+        <Route path="/teams" element={<TeamPage />} />
         <Route path="*" element={<PlaceholderPage />} />
       </Route>
     </Routes>

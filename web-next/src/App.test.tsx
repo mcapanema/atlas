@@ -21,11 +21,11 @@ describe("App", () => {
       <ThemeProvider>
         <App />
       </ThemeProvider>,
-      "/teams",
+      "/projects",
     );
 
     expect(await screen.findByRole("main")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Teams" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Projects" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Atlas home" })).toBeInTheDocument();
   });
 

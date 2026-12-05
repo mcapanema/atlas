@@ -1,0 +1,101 @@
+import { TriangleAlert } from "lucide-react";
+import type { ReactNode } from "react";
+
+import type { MetricsFilters } from "@/api/metrics";
+import type { Team } from "@/api/teams";
+import { CheckFilter, PeriodControl } from "@/components/team/FilterControls";
+import { TeamSyncButton } from "@/components/team/TeamSyncButton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { Freshness } from "@/lib/readings";
+
+const TYPES = ["story", "task", "bug", "spike", "other"];
+
+const typesSummary = (n: number) => (n === 0 ? "All types" : `${n} ${n === 1 ? "type" : "types"}`);
+const statesSummary = (n: number) => (n === 0 ? "Exclude states" : `Excluding ${n}`);
+
+function FreshnessStamp({ fresh }: { fresh: Freshness }) {
+  if (!fresh.stale) return <span>{fresh.label}</span>;
+  // text-destructive is 5:1 on the page background in light and 6:1 in dark.
+  return (
+    <span className="inline-flex items-center gap-1 font-medium text-destructive">
+      <TriangleAlert aria-hidden className="size-3.5" />
+      {fresh.label} · may be out of date
+    </span>
+  );
+}
+
+/** The page's lead: headline, then team, period and item filters, with Sync last. */
+export function TeamHeader({
+  teams,
+  team,
+  filters,
+  states,
+  headline,
+  period,
+  fresh,
+  onTeamChange,
+  onFiltersChange,
+}: {
+  teams: Team[];
+  team: Team;
+  filters: MetricsFilters;
+  states: string[];
+  headline: ReactNode;
+  period: string | null;
+  fresh: Freshness | null;
+  onTeamChange: (id: string) => void;
+  onFiltersChange: (next: MetricsFilters) => void;
+}) {
+  const teamItems = teams.map((t) => ({ value: t.id, label: t.name }));
+  const choose = (key: "types" | "excludeStates") => (next: string[]) =>
+    onFiltersChange({ ...filters, [key]: next.length ? next : undefined });
+  return (
+    <header className="flex flex-col gap-3">
+      <h1 className="sr-only">Team</h1>
+      <div className="min-h-8 max-w-prose text-xl font-medium text-balance">{headline}</div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={team.id} onValueChange={(id) => id && onTeamChange(id)} items={teamItems}>
+          <SelectTrigger aria-label="Team" className="w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {teamItems.map((t) => (
+              <SelectItem key={t.value} value={t.value}>
+                {t.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <PeriodControl filters={filters} onChange={onFiltersChange} />
+        <CheckFilter
+          label="Work item types"
+          summary={typesSummary(filters.types?.length ?? 0)}
+          options={TYPES}
+          selected={filters.types ?? []}
+          onChange={choose("types")}
+        />
+        <CheckFilter
+          label="Excluded states"
+          summary={statesSummary(filters.excludeStates?.length ?? 0)}
+          options={states}
+          selected={filters.excludeStates ?? []}
+          onChange={choose("excludeStates")}
+        />
+        <div className="ml-auto">
+          {/* Keyed: one team's sync result must not carry over to the next. */}
+          <TeamSyncButton key={team.id} team={team} />
+        </div>
+      </div>
+      <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+        {period ? <span>{period}</span> : null}
+        {fresh ? <FreshnessStamp fresh={fresh} /> : null}
+      </p>
+    </header>
+  );
+}

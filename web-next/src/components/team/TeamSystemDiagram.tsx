@@ -3,15 +3,9 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatDay } from "../../lib/dates";
 import { formatSeconds } from "../../lib/duration";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 // One decimal below 10 so 0.4 doesn't read "0"; "−" only when the shown value isn't zero.
 function rate(n: number): string {
@@ -20,8 +14,7 @@ function rate(n: number): string {
 }
 
 function formatForecast(iso: string): string | null {
-  const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? null : dateFormat.format(at);
+  return Number.isNaN(new Date(iso).getTime()) ? null : formatDay(iso);
 }
 
 function NotAvailable({ why }: { why: string }) {

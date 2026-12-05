@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+
+import { applyFiltersToSearchParams, filtersFromSearchParams, periodText } from "./metricsFilters";
+
+describe("filtersFromSearchParams", () => {
+  it("reads window, types and excluded states", () => {
+    const params = new URLSearchParams(
+      "team=t1&window=90&types=story,bug&xstates=canceled,duplicate",
+    );
+    expect(filtersFromSearchParams(params)).toEqual({
+      windowDays: 90,
+      types: ["story", "bug"],
+      excludeStates: ["canceled", "duplicate"],
+    });
+  });
+
+  it("reads a custom range only when both bounds are present", () => {
+    expect(filtersFromSearchParams(new URLSearchParams("start=2026-06-01&end=2026-06-30"))).toEqual(
+      { start: "2026-06-01", end: "2026-06-30" },
+    );
+    expect(filtersFromSearchParams(new URLSearchParams("start=2026-06-01"))).toEqual({});
+  });
+});
+
+describe("applyFiltersToSearchParams", () => {
+  it("round-trips and preserves unrelated params", () => {
+    const params = new URLSearchParams("team=t1&window=30");
+    const filters = { start: "2026-06-01", end: "2026-06-30", types: ["bug"] };
+    applyFiltersToSearchParams(params, filters);
+    expect(params.get("team")).toBe("t1");
+    expect(params.get("window")).toBeNull(); // the range replaces the preset
+    expect(filtersFromSearchParams(params)).toEqual(filters);
+  });
+
+  it("writes a preset and excluded states, and clears what was dropped", () => {
+    const params = new URLSearchParams("types=bug&start=2026-06-01&end=2026-06-30");
+    applyFiltersToSearchParams(params, { windowDays: 14, excludeStates: ["canceled"] });
+    expect(params.toString()).toBe("window=14&xstates=canceled");
+  });
+});
+
+describe("periodText", () => {
+  const window = { window_start: "2026-11-05T00:00:00Z", window_end: "2026-12-05T00:00:00Z" };
+
+  it("names a custom range by its own dates, window or not", () => {
+    const filters = { start: "2026-05-01", end: "2026-05-31" };
+    expect(periodText(filters, window)).toBe("1 May – 31 May 2026");
+    expect(periodText(filters, undefined)).toBe("1 May – 31 May 2026");
+  });
+
+  it("names a preset by its length and the window the API resolved", () => {
+    expect(periodText({ windowDays: 90 }, window)).toBe("Last 90 days · 5 Nov – 5 Dec 2026");
+    expect(periodText({}, window)).toBe("Last 30 days · 5 Nov – 5 Dec 2026");
+  });
+
+  it("is null for a preset until the window is known", () => {
+    expect(periodText({}, undefined)).toBeNull();
+  });
+});
