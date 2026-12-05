@@ -11,19 +11,28 @@ const DAY_MS = 24 * HOUR_MS;
 
 export type Freshness = { label: string; stale: boolean };
 
-/** "Synced 14:02" on the same day, "Synced 3 days ago" otherwise; null with no data. */
+const clock = (d: Date) =>
+  `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+/**
+ * "Synced 14:02" today, "Synced yesterday 23:00", "Synced 3 days ago" beyond;
+ * null with no data or an unparseable date. A future timestamp (clock skew)
+ * reads "Synced just now" and is never stale.
+ */
 export function freshness(dataAsOf: string | null, now: Date): Freshness | null {
   if (dataAsOf === null) return null;
   const at = new Date(dataAsOf);
+  if (Number.isNaN(at.getTime())) return null;
   const age = now.getTime() - at.getTime();
+  if (age < 0) return { label: "Synced just now", stale: false };
   const stale = age > STALE_AFTER_HOURS * HOUR_MS;
-  if (at.toDateString() === now.toDateString()) {
-    const hh = String(at.getHours()).padStart(2, "0");
-    const mm = String(at.getMinutes()).padStart(2, "0");
-    return { label: `Synced ${hh}:${mm}`, stale };
+  if (at.toDateString() === now.toDateString()) return { label: `Synced ${clock(at)}`, stale };
+  const yesterday = new Date(now.getTime() - DAY_MS);
+  if (at.toDateString() === yesterday.toDateString()) {
+    return { label: `Synced yesterday ${clock(at)}`, stale };
   }
-  const days = Math.max(1, Math.floor(age / DAY_MS));
-  return { label: `Synced ${days} ${days === 1 ? "day" : "days"} ago`, stale };
+  const days = Math.max(2, Math.floor(age / DAY_MS));
+  return { label: `Synced ${days} days ago`, stale };
 }
 
 export type FlowEfficiencyReading =
@@ -42,16 +51,17 @@ export function flowEfficiencyReading(
   return { kind: "measured", value: metrics.flow_efficiency };
 }
 
+export type ForecastConfidenceReason = "few-evaluated" | "stale-throughput" | "no-completions";
+
 export type ForecastConfidence =
-  | { level: "ok" }
-  | { level: "low"; reasons: ("few-evaluated" | "stale-throughput" | "no-completions")[] };
+  { level: "ok" } | { level: "low"; reasons: ForecastConfidenceReason[] };
 
 export function forecastConfidence(
   f: Forecast,
   accuracy: ForecastAccuracy | undefined,
   now: Date,
 ): ForecastConfidence {
-  const reasons: ("few-evaluated" | "stale-throughput" | "no-completions")[] = [];
+  const reasons: ForecastConfidenceReason[] = [];
   if (accuracy !== undefined && accuracy.evaluated < MIN_EVALUATED_FORECASTS) {
     reasons.push("few-evaluated");
   }

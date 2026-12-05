@@ -17,9 +17,25 @@ describe("freshness", () => {
   it("shows the clock time for same-day data", () => {
     expect(freshness("2026-12-05T14:02:00Z", now)).toEqual({ label: "Synced 14:02", stale: false });
   });
-  it("is singular for one day and null without data", () => {
-    expect(freshness("2026-12-04T10:00:00Z", now)?.label).toBe("Synced 1 day ago");
+  it("is null without data or with an unparseable date", () => {
     expect(freshness(null, now)).toBeNull();
+    expect(freshness("not a date", now)).toBeNull();
+  });
+  it("clamps a future timestamp (clock skew) to just now, never stale", () => {
+    expect(freshness("2026-12-06T09:00:00Z", now)).toEqual({
+      label: "Synced just now",
+      stale: false,
+    });
+  });
+  it("names yesterday by calendar day across midnight", () => {
+    const early = new Date("2026-12-05T01:00:00Z");
+    expect(freshness("2026-12-04T23:00:00Z", early)).toEqual({
+      label: "Synced yesterday 23:00",
+      stale: false,
+    });
+  });
+  it("counts whole days from two days back", () => {
+    expect(freshness("2026-12-03T14:00:00Z", now)?.label).toBe("Synced 2 days ago");
   });
 });
 
