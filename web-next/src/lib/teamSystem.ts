@@ -20,6 +20,10 @@ export interface TeamSystem {
   forecastP85: string | null;
   /** Items the forecast counts; 0 means nothing is left to forecast. Null without a forecast. */
   forecastRemaining: number | null;
+  /** Items in progress now (Flow figures' WIP): the total the stage counts are placed out of. */
+  wip: number;
+  /** Days of throughput history the forecast replays; null without a forecast. */
+  forecastBasisDays: number | null;
 }
 
 interface Input {
@@ -74,6 +78,13 @@ function orderedStages(stateTimes: StateTimes, stateOrder: string[]): StageReadi
     }));
 }
 
+const DAY_MS = 86_400_000;
+
+function basisDays(forecast: Forecast | undefined): number | null {
+  if (!forecast) return null;
+  return Math.round((Date.parse(forecast.window_end) - Date.parse(forecast.window_start)) / DAY_MS);
+}
+
 export function deriveTeamSystem(i: Input): TeamSystem {
   const days = i.history.days;
   const arrivalsPerWeek = weeklyRate(days.map((d) => d.in_progress + d.done));
@@ -87,5 +98,7 @@ export function deriveTeamSystem(i: Input): TeamSystem {
     bottleneck: i.stateTimes.bottleneck,
     forecastP85: i.forecast?.completion?.p85_date ?? null,
     forecastRemaining: i.forecast?.remaining ?? null,
+    wip: i.metrics.wip,
+    forecastBasisDays: basisDays(i.forecast),
   };
 }

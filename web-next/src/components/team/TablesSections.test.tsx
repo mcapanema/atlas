@@ -174,7 +174,6 @@ const showBugs = (data: BugMetrics, typeFiltered = false) =>
 describe("BugsSection", () => {
   it("shows ratios, the flow chart and lead time by priority", () => {
     showBugs(bugs(), true);
-    expect(screen.getByText("57%")).toBeInTheDocument();
     expect(screen.getByText("3 bugs / 3 non-bug items")).toBeInTheDocument();
     expect(screen.getByText("Too few non-bug items (3 of 5)")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Bugs created and completed" })).toBeInTheDocument();
@@ -184,6 +183,11 @@ describe("BugsSection", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Counts as bug: Bug")).toBeInTheDocument();
     expect(screen.getByText("The type filter does not apply to this section.")).toBeInTheDocument();
+  });
+
+  it("leaves the bug share to the diagram caption instead of repeating it", () => {
+    showBugs(bugs());
+    expect(screen.queryByText("Bug share")).not.toBeInTheDocument();
   });
 
   it("shows dashes when a ratio has no denominator", () => {

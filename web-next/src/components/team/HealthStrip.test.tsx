@@ -19,8 +19,14 @@ describe("HealthStrip", () => {
     const predictability = screen.getByText("Predictability").closest("li")!;
     // A healthy component leaves its band word out: the bar and score carry it.
     expect(predictability).not.toHaveTextContent("Healthy");
-    expect(predictability).toHaveTextContent("cycle P85 of the 90 days before");
+    expect(predictability).toHaveTextContent("the P85 cycle time of the 90 days before");
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
+  });
+
+  it("balances reason wrapping so no word is left alone on a line", () => {
+    render(<HealthStrip health={healthFixture} />);
+    const reason = screen.getByText(/flow efficiency 78%/);
+    expect(reason).toHaveClass("text-pretty");
   });
 
   it("says so when health is not scored", () => {

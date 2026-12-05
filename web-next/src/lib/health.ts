@@ -50,6 +50,18 @@ export function plainReason(reason: string): string {
       /(\d+ of \d+ in-progress items) blocked or aging past cycle p(\d+)/,
       "$1 are blocked or older than $2% of recent cycle times",
     )
+    .replace(
+      / \(cycle p(\d+) of the (\d+) days before\)/,
+      ", the P$1 cycle time of the $2 days before",
+    )
+    .replace(
+      /completed (\d+) recently vs (\d+) in the prior half-window/,
+      "completed $1 in the recent half of the period vs $2 in the half before",
+    )
+    .replace(
+      /throughput grew from 0 to (\d+) in the recent half-window/,
+      "completed $1 in the recent half of the period, none in the half before",
+    )
     .replace(/\bp(\d+)\b/g, "P$1");
 }
 

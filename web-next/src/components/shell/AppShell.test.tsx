@@ -31,6 +31,24 @@ describe("AppShell", () => {
     expect(document.title).toBe("Teams · Atlas");
   });
 
+  it("puts Skip to content first in tab order, and it targets main", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(authFixture()));
+    renderWithClient(
+      <ThemeProvider>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route path="*" element={<p>page body</p>} />
+          </Route>
+        </Routes>
+      </ThemeProvider>,
+    );
+    await screen.findByRole("main");
+    // jsdom has no Tab key: the first tabbable element in document order is the first stop.
+    const first = document.querySelector("a[href], button, input, [tabindex='0']");
+    expect(first).toBe(screen.getByRole("link", { name: "Skip to content" }));
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main");
+  });
+
   it("opens the command menu from the top-bar button", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(authFixture()));
     renderWithClient(

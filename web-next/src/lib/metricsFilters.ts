@@ -17,6 +17,16 @@ export function isRanged(filters: MetricsFilters): boolean {
   return Boolean(filters.start && filters.end);
 }
 
+/** True when any filter differs from the page defaults (the 30-day window, no types, no excluded states). */
+export function hasActiveFilters(filters: MetricsFilters): boolean {
+  return (
+    isRanged(filters) ||
+    (filters.windowDays !== undefined && filters.windowDays !== STATS_WINDOW_DAYS) ||
+    (filters.types?.length ?? 0) > 0 ||
+    (filters.excludeStates?.length ?? 0) > 0
+  );
+}
+
 export function filtersFromSearchParams(params: URLSearchParams): MetricsFilters {
   const filters: MetricsFilters = {};
   const window = params.get("window");

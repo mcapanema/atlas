@@ -70,15 +70,18 @@ function show(f: object, acc: object) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("ForecastSection", () => {
+  it("names the 90-day basis even though the page shows a shorter period", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    expect(await screen.findByText(/90-day basis/)).toBeInTheDocument();
+  });
+
   it("shows dates, remaining count and evidence", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
     expect(await screen.findByText("20 Dec 2026")).toBeInTheDocument();
     expect(screen.getByText("5 Jan 2027")).toBeInTheDocument();
     expect(screen.getByText("20 Jan 2027")).toBeInTheDocument();
     expect(screen.getByText("remaining").closest("dd")).toHaveTextContent("227 remaining");
-    expect(
-      await screen.findByText(/based on 42 completions over 90 days · synced /),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/90-day basis: 42 completions · synced /)).toBeInTheDocument();
     expect(screen.queryByText(/Low confidence/)).not.toBeInTheDocument();
     expect(screen.getByText(/Past forecasts within P85/)).toHaveTextContent("82%");
   });

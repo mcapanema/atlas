@@ -23,6 +23,8 @@ const base: TeamSystem = {
   bottleneck: "In Review",
   forecastP85: "2027-02-02",
   forecastRemaining: 227,
+  wip: 6,
+  forecastBasisDays: 90,
 };
 
 const items = () =>
@@ -77,6 +79,18 @@ describe("TeamSystemDiagram", () => {
     expect(items()).toHaveLength(9 + 3);
     for (const n of names) expect(screen.getByText(n)).toBeInTheDocument();
     expect(screen.queryByText("Bottleneck")).not.toBeInTheDocument();
+  });
+
+  it("labels the forecast with the history it replays", () => {
+    render(<TeamSystemDiagram system={base} />);
+    expect(items()[4]?.textContent).toContain("90-day basis");
+  });
+
+  it("says why stage counts add up to less than the work in progress", () => {
+    const { rerender } = render(<TeamSystemDiagram system={{ ...base, wip: 17 }} />);
+    expect(screen.getByText(/place 6 of the 17 items in progress/)).toBeInTheDocument();
+    rerender(<TeamSystemDiagram system={base} />);
+    expect(screen.queryByText(/items in progress/)).not.toBeInTheDocument();
   });
 
   it("shows the bug share caption only when bugShare is not null", () => {

@@ -149,6 +149,20 @@ describe("deriveTeamSystem", () => {
     expect(deriveTeamSystem({ ...base, forecast }).forecastRemaining).toBe(227);
   });
 
+  it("carries the WIP the diagram's stage counts are reconciled against", () => {
+    expect(deriveTeamSystem(base).wip).toBe(17);
+  });
+
+  it("reports the forecast's history basis in days, null without a forecast", () => {
+    expect(deriveTeamSystem(base).forecastBasisDays).toBeNull();
+    const forecast = {
+      window_start: "2026-09-06T00:00:00Z",
+      window_end: "2026-12-05T00:00:00Z",
+      completion: null,
+    } as Forecast;
+    expect(deriveTeamSystem({ ...base, forecast }).forecastBasisDays).toBe(90);
+  });
+
   it("forecastP85 is null without a forecast", () => {
     expect(deriveTeamSystem(base).forecastP85).toBeNull();
     expect(

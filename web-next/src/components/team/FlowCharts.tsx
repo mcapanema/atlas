@@ -43,14 +43,17 @@ function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLa
             series={withTodo ? [DONE, IN_PROGRESS, TODO] : [DONE, IN_PROGRESS]}
             domain={windowDomain(history.window_start, history.window_end)}
           />
-          <Button
-            variant="outline"
-            size="sm"
-            aria-pressed={withTodo}
-            onClick={() => setWithTodo(!withTodo)}
-          >
-            Show To do
-          </Button>
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="xs"
+              aria-pressed={withTodo}
+              onClick={() => setWithTodo(!withTodo)}
+            >
+              {withTodo ? "Hide To do" : "Show To do"}
+            </Button>
+            {withTodo ? null : <span className="text-xs text-muted-foreground">To do hidden</span>}
+          </div>
         </>
       )}
     </ChartCard>

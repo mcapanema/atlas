@@ -28,7 +28,7 @@ function Component({ c }: { c: HealthComponent }) {
         </span>
       </div>
       <ScoreBar score={c.score} tone={TONE[c.band]} />
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-pretty text-muted-foreground">
         {c.band === "healthy" ? null : (
           <>
             <BandWord tone={TONE[c.band]}>{WORD[c.band]}</BandWord>

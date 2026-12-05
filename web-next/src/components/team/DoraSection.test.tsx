@@ -11,6 +11,14 @@ describe("DoraSection", () => {
     expect(screen.getByRole("link", { name: /Connectors/ })).toHaveAttribute("href", "/connectors");
   });
 
+  it("shrinks to one muted line, not a card, when no repositories are mapped", () => {
+    renderWithClient(<DoraSection data={{ ...doraFixture, codebases: 0 }} window="30d" />);
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Delivery performance" })).toHaveTextContent(
+      /No repositories are mapped/,
+    );
+  });
+
   it("shows each key with its figure, band word and sample", () => {
     renderWithClient(<DoraSection data={doraFixture} window="30d" />);
     expect(screen.getByText("Delivery performance (DORA, 30d)")).toBeInTheDocument();

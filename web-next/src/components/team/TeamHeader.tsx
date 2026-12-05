@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { MetricsFilters } from "@/api/metrics";
 import type { Team } from "@/api/teams";
 import { CheckFilter, PeriodControl } from "@/components/team/FilterControls";
+import { Button } from "@/components/ui/button";
 import { TeamSyncButton } from "@/components/team/TeamSyncButton";
 import {
   Select,
@@ -12,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { hasActiveFilters } from "@/lib/metricsFilters";
 import type { Freshness } from "@/lib/readings";
 
 const TYPES = ["story", "task", "bug", "spike", "other"];
@@ -87,6 +89,11 @@ export function TeamHeader({
           selected={filters.excludeStates ?? []}
           onChange={choose("excludeStates")}
         />
+        {hasActiveFilters(filters) ? (
+          <Button variant="ghost" size="sm" onClick={() => onFiltersChange({})}>
+            Reset filters
+          </Button>
+        ) : null}
         <div className="ml-auto">
           {/* Keyed: one team's sync result must not carry over to the next. */}
           <TeamSyncButton key={team.id} team={team} />

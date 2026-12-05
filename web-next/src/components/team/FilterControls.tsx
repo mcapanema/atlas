@@ -111,7 +111,9 @@ export function CheckFilter({
     onChange(on ? [...selected, option] : selected.filter((s) => s !== option));
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" aria-label={label} />}>
+      <DropdownMenuTrigger
+        render={<Button variant="outline" aria-label={`${label}: ${summary}`} />}
+      >
         {summary}
         <ChevronDown aria-hidden />
       </DropdownMenuTrigger>

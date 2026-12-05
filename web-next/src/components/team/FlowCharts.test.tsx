@@ -50,9 +50,11 @@ describe("FlowCharts", () => {
     expect(screen.queryByText("To do")).not.toBeInTheDocument();
     const toggle = screen.getByRole("button", { name: "Show To do" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("To do hidden")).toBeInTheDocument();
     fireEvent.click(toggle);
     expect(screen.getByText("To do")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show To do" })).toHaveAttribute(
+    expect(screen.queryByText("To do hidden")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide To do" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

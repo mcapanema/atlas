@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyFiltersToSearchParams,
   filtersFromSearchParams,
+  hasActiveFilters,
   isRanged,
   periodText,
   windowLabel,
@@ -76,5 +77,20 @@ describe("windowLabel / isRanged", () => {
   it("is ranged only with both ends", () => {
     expect(isRanged({ start: "2026-11-05", end: "2026-12-05" })).toBe(true);
     expect(isRanged({ start: "2026-11-05" })).toBe(false);
+  });
+});
+
+describe("hasActiveFilters", () => {
+  it("is false on the defaults, including an explicit default window", () => {
+    expect(hasActiveFilters({})).toBe(false);
+    expect(hasActiveFilters({ windowDays: 30 })).toBe(false);
+    expect(hasActiveFilters({ types: [], excludeStates: [] })).toBe(false);
+  });
+
+  it("is true for another window, a custom range, a type or an excluded state", () => {
+    expect(hasActiveFilters({ windowDays: 90 })).toBe(true);
+    expect(hasActiveFilters({ start: "2026-11-05", end: "2026-12-05" })).toBe(true);
+    expect(hasActiveFilters({ types: ["bug"] })).toBe(true);
+    expect(hasActiveFilters({ excludeStates: ["Done"] })).toBe(true);
   });
 });

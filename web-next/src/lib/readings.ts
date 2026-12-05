@@ -1,4 +1,5 @@
 import type { Forecast } from "../api/forecasts";
+import { MONTHS } from "./dates";
 import type { FlowMetrics, StateTimes } from "../api/metrics";
 import type { ForecastAccuracy } from "../api/snapshots";
 
@@ -15,7 +16,7 @@ const clock = (d: Date) =>
   `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
 /**
- * "Synced 14:02" today, "Synced yesterday 23:00", "Synced 3 days ago" beyond;
+ * "Synced 14:02" today, "Synced yesterday 23:00", "Synced 3 Dec 14:02" beyond;
  * null with no data or an unparseable date. A future timestamp (clock skew)
  * reads "Synced just now" and is never stale.
  */
@@ -31,8 +32,7 @@ export function freshness(dataAsOf: string | null, now: Date): Freshness | null 
   if (at.toDateString() === yesterday.toDateString()) {
     return { label: `Synced yesterday ${clock(at)}`, stale };
   }
-  const days = Math.max(2, Math.floor(age / DAY_MS));
-  return { label: `Synced ${days} days ago`, stale };
+  return { label: `Synced ${at.getDate()} ${MONTHS[at.getMonth()]} ${clock(at)}`, stale };
 }
 
 export type FlowEfficiencyReading =

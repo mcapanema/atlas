@@ -31,8 +31,6 @@ const SECTION_HELP =
 
 const PER_ITEM_HELP =
   "New bugs ÷ items completed that are not bugs. Bugs are left out of the denominator, so a bug sprint does not lower it. 0.25 means about 1 new bug for every 4 non-bug items completed. Compare it with this team's earlier periods, not with other teams. It shows inflow, not cause.";
-const SHARE_HELP =
-  "Bugs completed ÷ all items completed in the window: the share of completed work that was bug fixes. A low share is good only when Bugs created also stays low: a team that leaves bugs open also has a low share.";
 const FIX_HELP =
   "Lead time of the bugs completed in the window, from arrival to done, in working days on the team calendar (set in Metric rules). Rows group bugs by their current priority in its tracker; All bugs also counts bugs whose priority is unknown.";
 
@@ -75,13 +73,6 @@ function Ratios({ data }: { data: BugMetrics }) {
         value={data.per_item === null ? "—" : data.per_item.toFixed(2)}
         detail={`${data.created} bugs / ${data.non_bug_completed} non-bug items`}
         floor={floorNote(data.non_bug_completed, data.min_sample, "non-bug items")}
-      />
-      <Figure
-        label="Bug share"
-        help={SHARE_HELP}
-        value={data.share === null ? "—" : `${Math.round(data.share * 100)}%`}
-        detail={`${data.completed} of ${data.all_completed} completed`}
-        floor={floorNote(data.all_completed, data.min_sample, "completed items")}
       />
       <Figure
         label="Bugs created"

@@ -10,7 +10,7 @@ const now = new Date("2026-12-05T15:00:00Z");
 describe("freshness", () => {
   it("flags data older than 24 hours", () => {
     expect(freshness("2026-12-02T10:00:00Z", now)).toEqual({
-      label: "Synced 3 days ago",
+      label: "Synced 2 Dec 10:00",
       stale: true,
     });
   });
@@ -34,8 +34,8 @@ describe("freshness", () => {
       stale: false,
     });
   });
-  it("counts whole days from two days back", () => {
-    expect(freshness("2026-12-03T14:00:00Z", now)?.label).toBe("Synced 2 days ago");
+  it("names the date from two days back, so a clock time is never ambiguous", () => {
+    expect(freshness("2026-12-03T14:00:00Z", now)?.label).toBe("Synced 3 Dec 14:00");
   });
 });
 

@@ -183,8 +183,8 @@ describe("TeamPage", () => {
     expect(screen.getByRole("combobox", { name: "Analysis period" })).toHaveTextContent(
       "Last 90 days",
     );
-    expect(screen.getByRole("button", { name: "Work item types" })).toHaveTextContent("2 types");
-    expect(screen.getByRole("button", { name: "Excluded states" })).toHaveTextContent(
+    expect(screen.getByRole("button", { name: /^Work item types/ })).toHaveTextContent("2 types");
+    expect(screen.getByRole("button", { name: /^Excluded states/ })).toHaveTextContent(
       "Excluding 1",
     );
   });
@@ -192,10 +192,35 @@ describe("TeamPage", () => {
   it("keeps filters in the URL", async () => {
     stubApi({});
     show("/teams?team=t1");
-    fireEvent.click(await screen.findByRole("button", { name: "Work item types" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Work item types/ }));
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "bug" }));
     await waitFor(() => expect(search()).toContain("types=bug"));
     expect(search()).toContain("team=t1");
+  });
+
+  it("labels the type and state filters with their name and current choice", async () => {
+    stubApi({});
+    show("/teams?team=t1&types=bug");
+    expect(await screen.findByRole("button", { name: "Work item types: 1 type" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Excluded states: Exclude states" })).toBeVisible();
+  });
+
+  it("offers Reset filters only when a filter differs from the default, and keeps the team", async () => {
+    stubApi({});
+    show("/teams?team=t2&window=90&types=bug&xstates=Done");
+    fireEvent.click(await screen.findByRole("button", { name: "Reset filters" }));
+    await waitFor(() => expect(search()).not.toContain("types="));
+    expect(search()).not.toContain("xstates=");
+    expect(search()).not.toContain("window=90");
+    expect(search()).toContain("team=t2");
+    expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
+  });
+
+  it("has no Reset filters on the defaults", async () => {
+    stubApi({});
+    show("/teams?team=t1");
+    await screen.findByRole("combobox", { name: "Team" });
+    expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
   });
 
   it("keeps a custom range and the team in the URL", async () => {
@@ -220,7 +245,7 @@ describe("TeamPage", () => {
     stubApi({ teams: [team("t1", "Alpha", "linear")] });
     show("/teams?team=t1");
     const sync = await screen.findByRole("button", { name: "Sync" });
-    const last = screen.getByRole("button", { name: "Excluded states" });
+    const last = screen.getByRole("button", { name: /^Excluded states/ });
     expect(last.compareDocumentPosition(sync) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(sync).toHaveClass("border-border");
     expect(sync).not.toHaveClass("bg-primary");
@@ -236,7 +261,9 @@ describe("TeamPage", () => {
   it("shows the stale freshness warning", async () => {
     stubApi({ dataAsOf: new Date(Date.now() - 3 * 86_400_000).toISOString() });
     show("/teams?team=t1");
-    const warning = await screen.findByText(/Synced 3 days ago · may be out of date/);
+    const warning = await screen.findByText(
+      /Synced \d{1,2} [A-Z][a-z]{2} \d\d:\d\d · may be out of date/,
+    );
     expect(warning).toHaveClass("text-destructive");
   });
 

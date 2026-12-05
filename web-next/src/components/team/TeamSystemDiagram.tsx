@@ -90,7 +90,15 @@ function Stage({ s }: { s: StageReading }) {
   );
 }
 
-function Forecast({ date, remaining }: { date: string | null; remaining: number | null }) {
+function Forecast({
+  date,
+  remaining,
+  basisDays,
+}: {
+  date: string | null;
+  remaining: number | null;
+  basisDays: number | null;
+}) {
   let body: ReactNode;
   if (remaining === 0) body = <p className="text-sm text-muted-foreground">Nothing remaining</p>;
   else if (date === null) {
@@ -100,6 +108,7 @@ function Forecast({ date, remaining }: { date: string | null; remaining: number 
       <>
         <Figure>{date}</Figure>
         {remaining === null ? null : <Sub>{remaining} remaining</Sub>}
+        {basisDays === null ? null : <Sub>{basisDays}-day basis</Sub>}
       </>
     );
   }
@@ -107,7 +116,8 @@ function Forecast({ date, remaining }: { date: string | null; remaining: number 
 }
 
 export function TeamSystemDiagram({ system }: { system: TeamSystem }) {
-  const { loadWeeks, bugShare } = system;
+  const { loadWeeks, bugShare, wip } = system;
+  const placed = system.stages.reduce((sum, s) => sum + s.wip, 0);
   const forecastDate = system.forecastP85 === null ? null : formatForecast(system.forecastP85);
   return (
     <div className="flex flex-col gap-3">
@@ -134,8 +144,19 @@ export function TeamSystemDiagram({ system }: { system: TeamSystem }) {
             <Sub>{loadWeeks.toFixed(1)} weeks of work in flight</Sub>
           )}
         </Node>
-        <Forecast date={forecastDate} remaining={system.forecastRemaining} />
+        <Forecast
+          date={forecastDate}
+          remaining={system.forecastRemaining}
+          basisDays={system.forecastBasisDays}
+        />
       </ol>
+      {placed === wip ? null : (
+        // Queue counts replay each item's state events; an in-progress item with none can't be placed.
+        <p className="max-w-prose text-sm text-pretty text-muted-foreground">
+          The stages above place {placed} of the {wip} items in progress by the state their history
+          shows now; the rest can&rsquo;t be placed.
+        </p>
+      )}
       {bugShare === null ? null : (
         <p className="text-sm text-muted-foreground">
           {Math.round(bugShare * 100)}% of completed work was bugs

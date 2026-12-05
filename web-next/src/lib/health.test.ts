@@ -66,10 +66,29 @@ describe("componentHelp", () => {
 
 describe("plainReason", () => {
   it("health reasons say P85 in capitals", () => {
-    expect(plainReason(health.components[0].reason)).toMatch(/cycle P85 of the 90 days before/);
+    expect(plainReason(health.components[0].reason)).toMatch(/P85 cycle time/);
     expect(
       plainReason("0 of 3 items finished within 2d (cycle p95 of the 30 days before)"),
-    ).toMatch(/cycle P95/);
+    ).toMatch(/P95 cycle time/);
+  });
+
+  it("explains the service level in words, not as a cycle-percentile formula", () => {
+    expect(
+      plainReason(
+        "72% of 21 items finished within 4d of working time (cycle p85 of the 90 days before)",
+      ),
+    ).toBe(
+      "72% of 21 items finished within 4d of working time, the P85 cycle time of the 90 days before",
+    );
+  });
+
+  it("names the halves of the period instead of 'half-window'", () => {
+    expect(plainReason("completed 41 recently vs 31 in the prior half-window")).toBe(
+      "completed 41 in the recent half of the period vs 31 in the half before",
+    );
+    expect(plainReason("throughput grew from 0 to 5 in the recent half-window")).toBe(
+      "completed 5 in the recent half of the period, none in the half before",
+    );
   });
 
   it("says what the risk limit means instead of naming a percentile", () => {

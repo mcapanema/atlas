@@ -74,10 +74,11 @@ function Evidence({
   dataAsOf: string | null;
 }) {
   const synced = freshness(dataAsOf, new Date())?.label;
+  // The forecast replays its own history, not the page's period (which can be far shorter).
   const base =
     completions === null
-      ? `based on the last ${days} days`
-      : `based on ${completions} ${completions === 1 ? "completion" : "completions"} over ${days} days`;
+      ? `${days}-day basis`
+      : `${days}-day basis: ${completions} ${completions === 1 ? "completion" : "completions"}`;
   return (
     <p className="text-xs text-muted-foreground">
       {base}

@@ -71,6 +71,21 @@ export function DoraSection({ data, window }: { data: DoraMetrics; window: strin
   const lead = data.lead_time_median_seconds;
   const rate = data.change_failure_rate;
   const restore = data.restore_median_seconds;
+  if (data.codebases === 0) {
+    // Nothing to measure: one muted line, not a full-width card.
+    return (
+      <section aria-label="Delivery performance">
+        <p className="max-w-prose text-sm text-pretty text-muted-foreground">
+          No repositories are mapped to this team, so delivery performance (DORA) isn&rsquo;t
+          measured.{" "}
+          <Link to="/connectors" className="text-foreground underline underline-offset-4">
+            Map a repository to this team on the Connectors page
+          </Link>{" "}
+          to measure it.
+        </p>
+      </section>
+    );
+  }
   return (
     <section aria-label="Delivery performance">
       <Card>
@@ -78,67 +93,56 @@ export function DoraSection({ data, window }: { data: DoraMetrics; window: strin
           <h2 className="text-sm font-medium">
             <HelpLabel label={`Delivery performance (DORA, ${window})`} help={[SECTION_HELP]} />
           </h2>
-          {data.codebases === 0 ? (
-            <p className="max-w-prose text-sm text-muted-foreground">
-              No repositories are mapped to this team yet.{" "}
-              <Link to="/connectors" className="text-foreground underline underline-offset-4">
-                Map a repository to this team on the Connectors page
-              </Link>{" "}
-              to measure DORA.
-            </p>
-          ) : (
-            <dl className="flex flex-wrap gap-x-6 gap-y-4">
-              <Key
-                label="Deploy frequency"
-                help="Successful deployments to production per week over the selected window."
-                value={`${data.deploys_per_week.toFixed(1)} / week`}
-                band={data.deploy_frequency_band}
-                sample={data.deployments}
-                min={min}
-                tooFew="deployments"
-              >
-                {plural(data.deployments, "deployment")}
-              </Key>
-              <Key
-                label="Change lead time"
-                help="Median time from a change's first commit to its deployment."
-                value={lead === null || data.lead_time_changes === 0 ? "—" : formatSeconds(lead)}
-                band={data.lead_time_band}
-                sample={data.lead_time_changes}
-                min={min}
-                tooFew="changes"
-              >
-                {plural(data.lead_time_changes, "change")}
-              </Key>
-              <Key
-                label="Change failure rate"
-                help="Share of finished deployments that failed or were followed by an incident."
-                value={
-                  rate === null || data.finished_deployments === 0
-                    ? "—"
-                    : `${Math.round(rate * 100)}%`
-                }
-                band={data.change_failure_band}
-                sample={data.finished_deployments}
-                min={min}
-                tooFew="deployments"
-              >
-                {data.failed_deployments} of {plural(data.finished_deployments, "deployment")}{" "}
-                failed
-              </Key>
-              <Key
-                label="Time to restore"
-                help="Median time to recover: from an incident opening to its resolution, or from a failed deployment to the next successful one."
-                value={restore === null || data.restores === 0 ? "—" : formatSeconds(restore)}
-                band={data.restore_band}
-                sample={data.restores}
-                min={min}
-                tooFew="restores"
-              >
-                {plural(data.restores, "restore")}
-              </Key>
-            </dl>
-          )}
+          <dl className="flex flex-wrap gap-x-6 gap-y-4">
+            <Key
+              label="Deploy frequency"
+              help="Successful deployments to production per week over the selected window."
+              value={`${data.deploys_per_week.toFixed(1)} / week`}
+              band={data.deploy_frequency_band}
+              sample={data.deployments}
+              min={min}
+              tooFew="deployments"
+            >
+              {plural(data.deployments, "deployment")}
+            </Key>
+            <Key
+              label="Change lead time"
+              help="Median time from a change's first commit to its deployment."
+              value={lead === null || data.lead_time_changes === 0 ? "—" : formatSeconds(lead)}
+              band={data.lead_time_band}
+              sample={data.lead_time_changes}
+              min={min}
+              tooFew="changes"
+            >
+              {plural(data.lead_time_changes, "change")}
+            </Key>
+            <Key
+              label="Change failure rate"
+              help="Share of finished deployments that failed or were followed by an incident."
+              value={
+                rate === null || data.finished_deployments === 0
+                  ? "—"
+                  : `${Math.round(rate * 100)}%`
+              }
+              band={data.change_failure_band}
+              sample={data.finished_deployments}
+              min={min}
+              tooFew="deployments"
+            >
+              {data.failed_deployments} of {plural(data.finished_deployments, "deployment")} failed
+            </Key>
+            <Key
+              label="Time to restore"
+              help="Median time to recover: from an incident opening to its resolution, or from a failed deployment to the next successful one."
+              value={restore === null || data.restores === 0 ? "—" : formatSeconds(restore)}
+              band={data.restore_band}
+              sample={data.restores}
+              min={min}
+              tooFew="restores"
+            >
+              {plural(data.restores, "restore")}
+            </Key>
+          </dl>
         </CardContent>
       </Card>
     </section>
