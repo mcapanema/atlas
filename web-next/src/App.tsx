@@ -1,6 +1,9 @@
+import { Route, Routes } from "react-router-dom";
+
 import { useAuthStatus } from "@/api/auth";
+import { AppShell } from "@/components/shell/AppShell";
+import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import { SignInPage } from "@/pages/SignInPage";
-import { cn } from "@/lib/utils";
 
 // Signed out, the sign-in page renders in place of the app at the same URL.
 export default function App() {
@@ -17,8 +20,10 @@ export default function App() {
   }
   if (data.user === null) return <SignInPage setupRequired={data.setup_required} />;
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <h1 className={cn("text-2xl", "font-semibold tracking-tight")}>Atlas</h1>
-    </main>
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route path="*" element={<PlaceholderPage />} />
+      </Route>
+    </Routes>
   );
 }

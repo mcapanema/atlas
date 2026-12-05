@@ -2,6 +2,7 @@ import {
   ApartmentOutlined,
   ApiOutlined,
   BulbOutlined,
+  ExportOutlined,
   ControlOutlined,
   RobotOutlined,
   FundOutlined,
@@ -178,6 +179,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
           />
           <div className="app-sider-footer">
             <AccountMenu collapsed={collapsed} />
+            {/* Comparison link while the new UI is built; removed when classic is retired. */}
+            <Button
+              type="text"
+              block
+              href={`/next${location.pathname}${location.search}`}
+              aria-label="Open in new UI"
+              icon={<ExportOutlined />}
+            >
+              {collapsed ? null : "Open in new UI"}
+            </Button>
             <Tooltip title={dark ? "Switch to light mode" : "Switch to dark mode"}>
               <Button
                 type="text"

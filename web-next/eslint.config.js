@@ -32,7 +32,7 @@ export default defineConfig([
     // "disable the rule". Tests are exempt: a describe() block is long by
     // design and flat test bodies don't benefit from extraction.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/**/*.test.{ts,tsx}", "src/test/**"],
+    ignores: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/components/ui/**"],
     rules: {
       complexity: ["error", 12],
       "max-depth": ["error", 4],
@@ -71,7 +71,11 @@ export default defineConfig([
   {
     // shadcn CLI output exports variant helpers next to components.
     files: ["src/components/ui/**"],
-    rules: { "react-refresh/only-export-components": "off" },
+    // (and a hook that sets state in an effect, which the vendor file does).
+    rules: {
+      "react-refresh/only-export-components": "off",
+      "react-hooks/set-state-in-effect": "off",
+    },
   },
   {
     // fetch mocks are idiomatically `async (input) => jsonResponse(...)`.

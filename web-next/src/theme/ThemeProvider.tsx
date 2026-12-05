@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { readStored, writeStored } from "@/lib/safeStorage";
+
 type Mode = "light" | "dark";
 type ThemeValue = { mode: Mode; toggle: () => void };
 
@@ -7,7 +9,7 @@ const STORAGE_KEY = "atlas-theme";
 const ThemeContext = createContext<ThemeValue | null>(null);
 
 function initialMode(): Mode {
-  const stored = window.localStorage.getItem(STORAGE_KEY);
+  const stored = readStored(STORAGE_KEY);
   if (stored === "light" || stored === "dark") return stored;
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
@@ -24,7 +26,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       mode,
       toggle: () => {
         const next: Mode = mode === "dark" ? "light" : "dark";
-        window.localStorage.setItem(STORAGE_KEY, next);
+        writeStored(STORAGE_KEY, next);
         setMode(next);
       },
     }),

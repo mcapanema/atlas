@@ -32,6 +32,26 @@ describe("ThemeProvider", () => {
     expect(document.documentElement).toHaveClass("dark");
   });
 
+  it("still works when storage is blocked", () => {
+    stubScheme(false);
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    );
+
+    act(() => screen.getByRole("button").click());
+
+    expect(screen.getByRole("button")).toHaveTextContent("dark");
+    vi.restoreAllMocks();
+  });
+
   it("throws when used outside the provider", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 

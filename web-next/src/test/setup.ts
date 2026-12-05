@@ -44,3 +44,6 @@ class ResizeObserverStub {
   disconnect() {}
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
+
+// jsdom has no scrollIntoView; cmdk scrolls the highlighted item into view.
+Object.defineProperty(Element.prototype, "scrollIntoView", { value: () => {}, configurable: true });

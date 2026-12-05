@@ -33,4 +33,12 @@ describe("AppLayout", () => {
     await screen.findByRole("button", { name: /Account/ });
     expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
   });
+
+  it("links to /next with the same path", async () => {
+    renderLayout(authFixture());
+    expect(await screen.findByRole("link", { name: "Open in new UI" })).toHaveAttribute(
+      "href",
+      "/next/",
+    );
+  });
 });

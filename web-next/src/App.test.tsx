@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "@/App";
 import { authFixture, jsonResponse } from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
+import { ThemeProvider } from "@/theme/ThemeProvider";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -14,12 +15,18 @@ function session(body: unknown, status = 200) {
 }
 
 describe("App", () => {
-  it("renders the Atlas shell landmark when signed in", async () => {
+  it("renders the app shell with the page when signed in", async () => {
     session(authFixture());
-    renderWithClient(<App />);
+    renderWithClient(
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>,
+      "/teams",
+    );
 
     expect(await screen.findByRole("main")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Atlas" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Teams" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Atlas home" })).toBeInTheDocument();
   });
 
   it("shows the sign-in page when signed out", async () => {
