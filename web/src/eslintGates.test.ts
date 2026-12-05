@@ -17,8 +17,8 @@ const ERROR = 2;
 async function rulesFor(filePath: string): Promise<Partial<Linter.RulesRecord>> {
   // Default cwd is process.cwd(): web/, where every npm script runs vitest.
   const eslint = new ESLint();
-  const config = (await eslint.calculateConfigForFile(filePath)) as Linter.Config;
-  return config.rules ?? {};
+  const config = await eslint.calculateConfigForFile(filePath);
+  return config?.rules ?? {};
 }
 
 function severity(entry: Linter.RuleEntry | undefined): unknown {
