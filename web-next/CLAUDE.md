@@ -16,6 +16,11 @@ Base UI), served at `/next` beside the classic AntD app in `web/`.
   contracts live in `eslint.config.js`. A new contract goes there when a
   component needs one.
 
+The shadcn CLI writes `import { cn } from "cn"` (the `cn` package already in
+`dependencies`); `components.json` `aliases.utils` is `"cn"` to match, so there
+is no `src/lib/utils.ts`. Verified with a real `shadcn add badge`: the import
+resolves and typechecks.
+
 ## When lint says no
 
 Read the message: it names the allowed variant or size and the `ui/` file

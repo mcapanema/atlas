@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { apiFetch } from "@/api/client";
+
 type Tracker = "linear" | "jira";
 
 export interface Team {

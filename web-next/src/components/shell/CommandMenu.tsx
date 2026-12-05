@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useAuthStatus } from "@/api/auth";
@@ -19,8 +19,13 @@ import { navFor } from "@/lib/nav";
  * ⌘K / Ctrl+K palette: jump to a page or a team. It holds no people and no
  * work-item search (backend follow-up F4/F28).
  */
-export function CommandMenu() {
-  const [open, setOpen] = useState(false);
+export function CommandMenu({
+  open,
+  onOpenChange: setOpen,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const navigate = useNavigate();
   const isAdmin = useAuthStatus().data?.user?.is_admin === true;
   const teams = useTeams().data ?? [];
@@ -30,12 +35,12 @@ export function CommandMenu() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
-        setOpen((value) => !value);
+        setOpen(!open);
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [open, setOpen]);
 
   const go = (to: string) => {
     setOpen(false);
@@ -68,7 +73,8 @@ export function CommandMenu() {
               {teams.map((team) => (
                 <CommandItem
                   key={team.id}
-                  value={`team ${team.name}`}
+                  value={team.id}
+                  keywords={[team.name]}
                   onSelect={() => {
                     setLastTeam(team.id);
                     go(`/teams?team=${team.id}`);

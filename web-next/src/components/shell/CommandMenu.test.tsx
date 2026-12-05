@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react";
+import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -21,13 +22,18 @@ function Where() {
   return <output>{pathname + search}</output>;
 }
 
+function Harness() {
+  const [open, setOpen] = useState(false);
+  return <CommandMenu open={open} onOpenChange={setOpen} />;
+}
+
 function renderMenu() {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
     requestUrl(input).endsWith("/api/teams") ? jsonResponse(TEAMS) : jsonResponse({}, 404),
   );
   renderWithClient(
     <>
-      <CommandMenu />
+      <Harness />
       <Where />
     </>,
   );
@@ -77,6 +83,12 @@ describe("CommandMenu", () => {
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     await screen.findByText("Payments");
 
-    expect(screen.queryByText(/people|assignee|owner/i)).toBeNull();
+    const items = screen.getAllByRole("option").map((el) => el.textContent);
+    expect(items).toEqual([
+      ...["Executive", "Teams", "Projects", "Work Items", "Advisor", "Meetings"],
+      ...["Organizations", "Connectors", "Metric rules", "AI access"],
+      "Payments",
+      "Platform",
+    ]);
   });
 });
