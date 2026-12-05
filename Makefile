@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-# Serial even under `make -j`: `deps` (npm ci wipes web/node_modules) must
+# Serial even under `make -j`: `deps` (npm ci wipes web/ and web-next/ node_modules) must
 # finish before lint/test use it. `dev` parallelizes with shell `&`, not -j.
 .NOTPARALLEL:
 
@@ -16,6 +16,7 @@ help: ## Show this help
 install: ## Install backend and frontend dependencies
 	uv sync
 	cd web && npm ci
+	cd web-next && npm ci
 	test -f .env || cp .env.example .env
 
 hooks: ## Install git hooks: pre-commit (ruff, eslint, prettier) + pre-push (make check) + blame-ignore
@@ -30,38 +31,45 @@ reset-password: local-db-free ## Reset a user's password from the terminal (EMAI
 	@if [ -z "$(EMAIL)" ]; then echo "Usage: make reset-password EMAIL=you@example.com"; exit 1; fi
 	uv run python -m app.cli reset-password "$(EMAIL)"
 
-dev: local-db-free ## Run backend + frontend dev servers together (Ctrl+C stops both)
+dev: local-db-free ## Run backend + both frontend dev servers together (Ctrl+C stops all)
 	@trap 'kill 0' EXIT; \
 	uv run uvicorn app.main:app --reload --port 8000 --timeout-graceful-shutdown 5 & \
 	(cd web && npm run dev) & \
+	(cd web-next && npm run dev) & \
 	wait
 
 test: ## Run test suites (coverage floors + >=90% coverage of changed lines vs origin/main)
 	uv run pytest --cov -v
 	cd web && npm run test:coverage
+	cd web-next && npm run test:coverage
 	uv run diff-cover coverage.xml --compare-branch=$(DIFF_COVER_BASE) --fail-under=90
 	uv run diff-cover web/coverage/cobertura-coverage.xml --compare-branch=$(DIFF_COVER_BASE) --fail-under=90
+	uv run diff-cover web-next/coverage/cobertura-coverage.xml --compare-branch=$(DIFF_COVER_BASE) --fail-under=90
 
 lint: ## Lint, format-check, and dead-code-check backend and frontend
 	uv run ruff check .
 	uv run ruff format --check .
 	cd web && npm run lint && npm run format:check && npm run knip
+	cd web-next && npm run lint && npm run format:check && npm run knip
 
 format: ## Auto-format backend (ruff) and frontend (prettier)
 	uv run ruff format .
 	cd web && npm run format
+	cd web-next && npm run format
 
 typecheck: ## Type-check backend and frontend
 	uv run mypy
 	cd web && npm run typecheck
+	cd web-next && npm run typecheck
 
 security: ## Audit backend and frontend dependencies for known vulnerabilities
 	uv run --with pip-audit pip-audit
 	cd web && npm audit --audit-level=high
+	cd web-next && npm audit --audit-level=high
 
 check: deps fetch-base lint typecheck test build security docker-build ## Run the full CI gate locally: every ci.yml job (Docker must be running)
 
-deps: web/node_modules/.package-lock.json ## Sync deps to the lockfiles like CI (fails on a stale lockfile; warns on a Node mismatch)
+deps: web/node_modules/.package-lock.json web-next/node_modules/.package-lock.json ## Sync deps to the lockfiles like CI (fails on a stale lockfile; warns on a Node mismatch)
 	@# ponytail: warn, don't fail — no Node version manager is assumed. Upgrade
 	@# path: fail here once everyone runs web/.nvmrc's major (nvm/fnm/volta).
 	@want=$$(tr -d 'v \n' < web/.nvmrc | cut -d. -f1); have=$$(node -p 'process.versions.node.split(".")[0]'); \
@@ -72,6 +80,9 @@ deps: web/node_modules/.package-lock.json ## Sync deps to the lockfiles like CI 
 # lockfile changed since the last install, and it fails if the two disagree.
 web/node_modules/.package-lock.json: web/package.json web/package-lock.json
 	cd web && npm ci
+
+web-next/node_modules/.package-lock.json: web-next/package.json web-next/package-lock.json
+	cd web-next && npm ci
 
 fetch-base: # refresh the diff-coverage base so it measures only this branch's lines
 	git fetch --quiet origin
@@ -96,12 +107,13 @@ pre-push: ## Full CI gate on exactly the commit being pushed (run by the pre-pus
 
 build: ## Build the frontend for production (single-service mode)
 	cd web && npm run build
+	cd web-next && npm run build
 
 run: local-db-free build migrate ## Build the frontend and run the single-service production server
 	uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 5
 
 clean: ## Remove build artifacts and caches (never the database in data/)
-	rm -rf web/dist .pytest_cache .mypy_cache .ruff_cache
+	rm -rf web/dist web-next/dist .pytest_cache .mypy_cache .ruff_cache
 
 docker-build: ## Build the Docker image
 	docker compose build

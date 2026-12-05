@@ -46,6 +46,18 @@ repos:
         language: system
         files: ^web/
         exclude: ^web/(package-lock\.json|.*\.md|dist/.*|coverage/.*)$
+      - id: eslint-next
+        name: eslint (web-next)
+        entry: npm --prefix web-next run lint
+        language: system
+        files: ^web-next/.*\.(ts|tsx)$
+        pass_filenames: false
+      - id: prettier-next
+        name: prettier --check (web-next)
+        entry: web-next/node_modules/.bin/prettier --check --ignore-unknown
+        language: system
+        files: ^web-next/
+        exclude: ^web-next/(package-lock\.json|.*\.md|dist/.*|coverage/.*)$
       - id: pre-push-installed
         name: pre-push hook installed
         # Clones whose hooks predate the pre-push stage still run this file at

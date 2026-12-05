@@ -384,6 +384,11 @@ FastAPI serves the REST API and, in production, the compiled React app from `web
 (`app/infrastructure/static.py`). In development, Vite serves the frontend and proxies
 `/api` + `/health` to FastAPI.
 
+During the UI revamp two SPAs ship side by side: the classic app (`web/`) at `/` and the
+shadcn/Tailwind app (`web-next/`, Vite base `/next/`) at `/next`, both served by the same
+FastAPI process and built by `make build`. `web-next` runs every gate `web/` does, but its
+CI jobs (`frontend-next / <phase>`) are not required checks.
+
 ## Persistence
 
 Async SQLAlchemy 2.0 over SQLite (aiosqlite) today; portable to PostgreSQL because all
