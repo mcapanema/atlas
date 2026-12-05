@@ -15,6 +15,7 @@ import {
   useLeadTimeDistribution,
   useStateTimes,
 } from "./metrics";
+import { useForecastAccuracy, useMetricSnapshots } from "./snapshots";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -45,6 +46,8 @@ const cases: Array<[string, () => unknown, string]> = [
   ["useDeliveryHealth", () => useDeliveryHealth(team), "/api/metrics/health?"],
   ["useDora", () => useDora("t1"), "/api/metrics/dora?"],
   ["useBugMetrics", () => useBugMetrics("t1"), "/api/metrics/bugs?"],
+  ["useMetricSnapshots", () => useMetricSnapshots(team), "/api/metrics/snapshots?"],
+  ["useForecastAccuracy", () => useForecastAccuracy(team), "/api/forecasts/accuracy?"],
   [
     "useForecast",
     () => useForecast(team, { targetDate: "2026-12-20", remaining: 4 }),
