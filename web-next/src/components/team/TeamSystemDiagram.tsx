@@ -13,7 +13,16 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-const rate = (n: number) => `${n < 0 ? "−" : ""}${Math.abs(Math.round(n))}`;
+// One decimal below 10 so 0.4 doesn't read "0"; "−" only when the shown value isn't zero.
+function rate(n: number): string {
+  const shown = Math.abs(n) < 10 ? Math.abs(n).toFixed(1) : String(Math.round(Math.abs(n)));
+  return `${n < 0 && Number(shown) !== 0 ? "−" : ""}${shown}`;
+}
+
+function formatForecast(iso: string): string | null {
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime()) ? null : dateFormat.format(at);
+}
 
 function NotAvailable({ why }: { why: string }) {
   return (
@@ -46,11 +55,11 @@ function Node({
   children: ReactNode;
 }) {
   return (
-    <li className={`min-w-40 flex-1 rounded-xl ${bottleneck ? "ring-2 ring-primary" : ""}`}>
+    <li className={`min-w-0 flex-1 basis-40 rounded-xl ${bottleneck ? "ring-2 ring-primary" : ""}`}>
       <Card size="sm" className="h-full">
         <CardContent className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-xs break-words text-muted-foreground">{label}</span>
+            <span className="text-xs wrap-anywhere text-muted-foreground">{label}</span>
             {badge ? <Badge>{badge}</Badge> : null}
           </div>
           {children}
@@ -60,14 +69,14 @@ function Node({
   );
 }
 
-function Rate({ value, why }: { value: number | null; why: string }) {
+function Rate({ value, why, note }: { value: number | null; why: string; note: string }) {
   if (value === null) return <NotAvailable why={why} />;
   return (
     <>
       <Figure>
         {rate(value)} <span className="text-xs text-muted-foreground">/wk</span>
       </Figure>
-      {value < 0 ? <Sub>net of reopened work</Sub> : null}
+      {value < 0 ? <Sub>{note}</Sub> : null}
     </>
   );
 }
@@ -89,18 +98,27 @@ function Stage({ s }: { s: StageReading }) {
 }
 
 export function TeamSystemDiagram({ system }: { system: TeamSystem }) {
-  const { forecastP85, loadWeeks, bugShare } = system;
+  const { loadWeeks, bugShare } = system;
+  const forecastDate = system.forecastP85 === null ? null : formatForecast(system.forecastP85);
   return (
     <div className="flex flex-col gap-3">
-      <ol aria-label="How work moves through the team" className="flex flex-wrap gap-3">
+      <ol role="list" aria-label="How work moves through the team" className="flex flex-wrap gap-3">
         <Node label="Arrivals">
-          <Rate value={system.arrivalsPerWeek} why="Too few days of history in this window." />
+          <Rate
+            value={system.arrivalsPerWeek}
+            why="Too few days of history in this window."
+            note="net of reopened work"
+          />
         </Node>
         {system.stages.map((s) => (
           <Stage key={s.state} s={s} />
         ))}
         <Node label="Completions">
-          <Rate value={system.completionsPerWeek} why="Too few days of history in this window." />
+          <Rate
+            value={system.completionsPerWeek}
+            why="Too few days of history in this window."
+            note="more items left Done than entered it"
+          />
           {loadWeeks === null ? (
             <NotAvailable why="Load needs a positive completion rate." />
           ) : (
@@ -108,10 +126,10 @@ export function TeamSystemDiagram({ system }: { system: TeamSystem }) {
           )}
         </Node>
         <Node label="Forecast P85">
-          {forecastP85 === null ? (
+          {forecastDate === null ? (
             <NotAvailable why="No completion forecast has been run for this team." />
           ) : (
-            <Figure>{dateFormat.format(new Date(forecastP85))}</Figure>
+            <Figure>{forecastDate}</Figure>
           )}
         </Node>
       </ol>

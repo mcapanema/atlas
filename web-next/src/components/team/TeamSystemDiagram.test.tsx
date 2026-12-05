@@ -84,4 +84,41 @@ describe("TeamSystemDiagram", () => {
     rerender(<TeamSystemDiagram system={{ ...base, bugShare: null }} />);
     expect(screen.queryByText(/was bugs/)).not.toBeInTheDocument();
   });
+
+  it("wraps long unbreakable state names", () => {
+    const long = "Waiting-for-QA-sign-off-by-vendor-team";
+    render(<TeamSystemDiagram system={{ ...base, stages: [stage(long)], bottleneck: null }} />);
+    const label = screen.getByText(long);
+    expect(label.className).toContain("wrap-anywhere");
+    expect(label.closest("li")?.className).toContain("min-w-0");
+  });
+
+  it("shows small rates with one decimal and no negative zero", () => {
+    const { rerender } = render(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: 0.4 }} />);
+    expect(items()[0]?.textContent).toContain("0.4");
+    rerender(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: -0.3 }} />);
+    expect(items()[0]?.textContent).toContain("−0.3");
+    rerender(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: -0.01 }} />);
+    expect(items()[0]?.textContent).not.toContain("−");
+    rerender(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: 12.6 }} />);
+    expect(items()[0]?.textContent).toContain("13");
+  });
+
+  it("shows Not available for a malformed forecast date", () => {
+    render(<TeamSystemDiagram system={{ ...base, forecastP85: "not-a-date" }} />);
+    expect(screen.getByText("Not available")).toBeInTheDocument();
+  });
+
+  it("notes reopened work only on arrivals, with an honest note on negative completions", () => {
+    render(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: -3, completionsPerWeek: -2 }} />);
+    expect(items()[0]?.textContent).toContain("net of reopened work");
+    const done = items().find((li) => li.textContent?.includes("Completions"));
+    expect(done?.textContent).not.toContain("reopened");
+    expect(done?.textContent).toContain("more items left Done than entered it");
+  });
+
+  it("marks the list explicitly for assistive tech", () => {
+    render(<TeamSystemDiagram system={base} />);
+    expect(screen.getByRole("list", { name: /how work moves/i })).toHaveAttribute("role", "list");
+  });
 });
