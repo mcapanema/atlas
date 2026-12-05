@@ -199,7 +199,7 @@ export function BugsSection({
                   label="Bugs created and completed"
                   data={bugRows(data.buckets)}
                   bar={{ key: "completed", label: "Completed", token: 1 }}
-                  line={{ key: "created", label: "Created", token: 2 }}
+                  line={{ key: "created", label: "Created", token: 3 }}
                   domain={windowDomain(data.window_start, data.window_end)}
                   legend
                 />

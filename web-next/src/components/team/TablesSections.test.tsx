@@ -103,7 +103,8 @@ const times = (over: Partial<StateTimes> = {}): StateTimes => ({
 describe("StateTimeSection", () => {
   it("names the bottleneck and wait states in words", () => {
     render(<StateTimeSection data={times()} order={order} />);
-    expect(screen.getByText("Bottleneck")).toBeInTheDocument();
+    // Same accent badge as the diagram; red is reserved for breach.
+    expect(screen.getByText("Bottleneck")).toHaveClass("bg-primary");
     expect(screen.getByText("wait")).toBeInTheDocument();
     expect(screen.getByText("<1%")).toBeInTheDocument();
     expect(screen.getByText("50%")).toBeInTheDocument();

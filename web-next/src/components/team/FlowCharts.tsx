@@ -1,20 +1,61 @@
+import { useState } from "react";
+
 import type { FlowHistory } from "@/api/metrics";
 import { AreaStack } from "@/components/charts/AreaStack";
 import { BarSeries } from "@/components/charts/BarSeries";
 import { LineSeries } from "@/components/charts/LineSeries";
+import { Button } from "@/components/ui/button";
 import { cfdRows, throughputRows, throughputTitle, windowDomain, wipRows } from "@/lib/chartData";
 import { ChartCard, ChartEmpty } from "./ChartCard";
 
-const CFD_SERIES = [
-  { key: "done", label: "Done", token: 1 },
-  { key: "inProgress", label: "In progress", token: 2 },
-  { key: "todo", label: "To do", token: 3 },
-] as const;
+// Stacked bottom to top. In progress is the accent (the work that matters now),
+// sandwiched between two neutrals so no band reads as its neighbour.
+const DONE = { key: "done", label: "Done", token: 3 } as const;
+const IN_PROGRESS = { key: "inProgress", label: "In progress", token: 1 } as const;
+const TODO = { key: "todo", label: "To do", token: 4 } as const;
 
 const DAILY_HELP =
   "Work items completed on each day of the window. Windows of 21 days or fewer bucket per day.";
 const WEEKLY_HELP =
   "Work items completed in each trailing 7-day bucket, oldest first. Longer windows bucket per week to keep the shape readable; the oldest bucket is shorter when the window isn't a whole number of weeks.";
+
+/**
+ * The CFD. To do usually dwarfs everything else and would flatten In progress
+ * into a sliver (F11), so it is off until asked for.
+ */
+function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLabel: string }) {
+  const [withTodo, setWithTodo] = useState(false);
+  const title = `Cumulative flow (${chartLabel})`;
+  return (
+    <ChartCard
+      title={title}
+      help={[
+        "How many items sat in each state on each day of the window; Done starts at 0 on the first day. Widening bands mean work arriving faster than it leaves. To do is hidden by default because a long backlog flattens the other bands.",
+      ]}
+    >
+      {history.days.length === 0 ? (
+        <ChartEmpty>No daily history in this window.</ChartEmpty>
+      ) : (
+        <>
+          <AreaStack
+            label={title}
+            data={cfdRows(history.days)}
+            series={withTodo ? [DONE, IN_PROGRESS, TODO] : [DONE, IN_PROGRESS]}
+            domain={windowDomain(history.window_start, history.window_end)}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={withTodo}
+            onClick={() => setWithTodo(!withTodo)}
+          >
+            Show To do
+          </Button>
+        </>
+      )}
+    </ChartCard>
+  );
+}
 
 /**
  * Cumulative flow, throughput and WIP over time. Throughput and WIP draw on
@@ -25,23 +66,7 @@ export function FlowCharts({ history, chartLabel }: { history: FlowHistory; char
   const empty = history.days.length === 0;
   return (
     <>
-      <ChartCard
-        title={`Cumulative flow (${chartLabel})`}
-        help={[
-          "How many items sat in each state on each day of the window; Done starts at 0 on the first day. Widening bands mean work arriving faster than it leaves.",
-        ]}
-      >
-        {empty ? (
-          <ChartEmpty>No daily history in this window.</ChartEmpty>
-        ) : (
-          <AreaStack
-            label={`Cumulative flow (${chartLabel})`}
-            data={cfdRows(history.days)}
-            series={[...CFD_SERIES]}
-            domain={domain}
-          />
-        )}
-      </ChartCard>
+      <CumulativeFlow history={history} chartLabel={chartLabel} />
       {/* ponytail: one bucket restates the Throughput figure as a single bar, so it draws nothing. */}
       {history.buckets.length > 1 ? (
         <ChartCard

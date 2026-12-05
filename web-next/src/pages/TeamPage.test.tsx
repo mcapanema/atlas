@@ -100,6 +100,9 @@ interface Setup {
   dataAsOf?: string | null;
   failing?: string;
   hanging?: string;
+  forecast?: object;
+  /** Answers a forecast asked about a target date, as a second Monte Carlo run would. */
+  targeted?: object;
 }
 
 function stubApi({
@@ -107,6 +110,8 @@ function stubApi({
   dataAsOf = null,
   failing,
   hanging,
+  forecast = { completion: null },
+  targeted,
 }: Setup) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
@@ -125,7 +130,9 @@ function stubApi({
     if (url.startsWith("/api/metrics/aging-wip")) return jsonResponse(aging);
     if (url.startsWith("/api/metrics/snapshots")) return jsonResponse([]);
     if (url.startsWith("/api/forecasts/accuracy")) return jsonResponse({ evaluated: 0 });
-    if (url.startsWith("/api/forecasts")) return jsonResponse({ completion: null });
+    if (url.startsWith("/api/forecasts")) {
+      return jsonResponse(targeted && url.includes("target_date") ? targeted : forecast);
+    }
     return jsonResponse({}, 404);
   });
 }
@@ -317,6 +324,73 @@ describe("TeamPage", () => {
     expect(await screen.findByRole("region", { name: "Time in state" })).toBeInTheDocument();
     expect(await screen.findByRole("region", { name: "Aging work" })).toBeInTheDocument();
     expect(await screen.findByRole("region", { name: "Completion forecast" })).toBeInTheDocument();
+  });
+
+  it("shows one forecast: the diagram and the section share one fetch", async () => {
+    const forecast = {
+      window_start: "2026-09-06T00:00:00Z",
+      window_end: "2026-12-05T00:00:00Z",
+      remaining: 12,
+      iterations: [],
+      confidence: null,
+      last_completed_at: new Date().toISOString(),
+      completion: {
+        trials: 1000,
+        p50_date: "2027-01-02T00:00:00Z",
+        p75_date: "2027-01-06T00:00:00Z",
+        p85_date: "2027-01-10T00:00:00Z",
+        p95_date: "2027-01-20T00:00:00Z",
+        outcomes: [{ days: 30, trials: 10 }],
+      },
+    };
+    const fetchSpy = stubApi({ forecast });
+    show("/teams?team=t1");
+    await screen.findByRole("region", { name: "Completion forecast" });
+    const diagram = await screen.findByRole("list", { name: /how work moves/i });
+    expect(within(diagram).getByText("10 Jan 2027")).toBeInTheDocument();
+    const section = screen.getByRole("region", { name: "Completion forecast" });
+    expect(await within(section).findByText("10 Jan 2027")).toBeInTheDocument();
+    const forecastCalls = fetchSpy.mock.calls.filter(([input]) => {
+      const url = requestUrl(input);
+      return url.startsWith("/api/forecasts") && !url.startsWith("/api/forecasts/accuracy");
+    });
+    expect(forecastCalls).toHaveLength(1);
+  });
+
+  it("keeps the page's forecast dates when a target date is asked about", async () => {
+    const run = (p85: string, confidence: number | null) => ({
+      window_start: "2026-09-06T00:00:00Z",
+      window_end: "2026-12-05T00:00:00Z",
+      remaining: 12,
+      iterations: [],
+      confidence,
+      last_completed_at: new Date().toISOString(),
+      completion: {
+        trials: 1000,
+        p50_date: "2027-01-02T00:00:00Z",
+        p75_date: "2027-01-06T00:00:00Z",
+        p85_date: p85,
+        p95_date: "2027-01-20T00:00:00Z",
+        outcomes: [{ days: 30, trials: 10 }],
+      },
+    });
+    stubApi({
+      forecast: run("2027-01-10T00:00:00Z", null),
+      targeted: run("2027-01-11T00:00:00Z", 0.64),
+    });
+    show("/teams?team=t1");
+    const section = await screen.findByRole("region", { name: "Completion forecast" });
+    fireEvent.change(await within(section).findByLabelText("Confidence of finishing by"), {
+      target: { value: "2027-01-15" },
+    });
+    expect(
+      await within(section).findByText("64% of simulations finish by 15 Jan 2027"),
+    ).toBeInTheDocument();
+    // The second run answers only the odds; every date stays the one run the diagram shows.
+    expect(within(section).getByText("10 Jan 2027")).toBeInTheDocument();
+    expect(within(section).queryByText("11 Jan 2027")).not.toBeInTheDocument();
+    const diagram = screen.getByRole("list", { name: /how work moves/i });
+    expect(within(diagram).getByText("10 Jan 2027")).toBeInTheDocument();
   });
 
   it("switches team through the URL", async () => {

@@ -33,10 +33,19 @@ export interface ForecastOptions {
   targetDate?: string;
   /** Scenario override for the backlog size; omitted means "the real count". */
   remaining?: number;
+  /** False holds the query back (default true). */
+  enabled?: boolean;
+}
+
+function forecastSearch(params: string | null, targetDate?: string, remaining?: number) {
+  const search = new URLSearchParams(params ?? "");
+  if (targetDate) search.set("target_date", targetDate);
+  if (remaining !== undefined) search.set("remaining", String(remaining));
+  return search;
 }
 
 export function useForecast(scope: MetricsScope, options: ForecastOptions = {}) {
-  const { filters, targetDate, remaining } = options;
+  const { filters, targetDate, remaining, enabled = true } = options;
   // The page's period is deliberately NOT forwarded: window_end doubles as the
   // forecast origin, so a custom past range would turn "P85 finish" into a
   // backtest date instead of a prediction. Passing only the item-filter subset
@@ -45,9 +54,7 @@ export function useForecast(scope: MetricsScope, options: ForecastOptions = {}) 
     types: filters?.types,
     excludeStates: filters?.excludeStates,
   });
-  const search = new URLSearchParams(params ?? "");
-  if (targetDate) search.set("target_date", targetDate);
-  if (remaining !== undefined) search.set("remaining", String(remaining));
+  const search = forecastSearch(params, targetDate, remaining);
   return useQuery({
     queryKey: [
       "forecasts",
@@ -57,7 +64,7 @@ export function useForecast(scope: MetricsScope, options: ForecastOptions = {}) 
       targetDate ?? null,
       remaining ?? null,
     ],
-    enabled: params !== null,
+    enabled: enabled && params !== null,
     queryFn: () => apiFetch<Forecast>(`/api/forecasts?${search.toString()}`),
     // The `remaining` scenario override changes the query key on every
     // keystroke; without this, `data` goes undefined mid-refetch and

@@ -1,3 +1,6 @@
+import type { UseQueryResult } from "@tanstack/react-query";
+
+import type { Forecast } from "@/api/forecasts";
 import {
   useAgingWip,
   useBugMetrics,
@@ -26,11 +29,14 @@ export function TeamChartSections({
   scope,
   filters,
   order,
+  forecast,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
   filters: MetricsFilters;
   /** The team's workflow order, for badging states by kind. */
   order: string[];
+  /** The page's one forecast query, shared with the system diagram. */
+  forecast: UseQueryResult<Forecast>;
 }) {
   const history = useFlowHistory(scope, filters);
   const distribution = useLeadTimeDistribution(scope, filters);
@@ -67,7 +73,7 @@ export function TeamChartSections({
       <QuerySection title="Aging work" query={aging}>
         {(a) => (a.items.length > 0 ? <AgingWorkSection data={a} order={order} /> : null)}
       </QuerySection>
-      <ForecastSection scope={scope} filters={filters} />
+      <ForecastSection scope={scope} filters={filters} forecast={forecast} />
     </>
   );
 }

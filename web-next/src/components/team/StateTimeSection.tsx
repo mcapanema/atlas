@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { formatSeconds } from "@/lib/duration";
-import { BandWord } from "./BandWord";
 import { ChartCard } from "./ChartCard";
 import { StateBadge } from "./StateBadge";
 
@@ -34,7 +33,7 @@ function Row({ row, bottleneck, order }: { row: StateTime; bottleneck: boolean; 
       <TableCell variant="wrap">
         <span className="flex flex-wrap items-center gap-2">
           <StateBadge state={row.state} order={order} />
-          {bottleneck ? <BandWord tone="breach">Bottleneck</BandWord> : null}
+          {bottleneck ? <Badge>Bottleneck</Badge> : null}
           {row.wait_state ? <Badge variant="outline">wait</Badge> : null}
         </span>
       </TableCell>

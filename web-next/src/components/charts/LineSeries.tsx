@@ -34,7 +34,7 @@ export function LineSeries({
           <Line
             key={s.key}
             dataKey={s.key}
-            type="monotone"
+            type="linear"
             stroke={colorOf(s.key)}
             strokeWidth={2}
             strokeDasharray={i === 0 ? undefined : "5 4"}

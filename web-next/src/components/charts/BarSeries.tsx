@@ -47,7 +47,7 @@ export function BarSeries({
         {line ? (
           <Line
             dataKey={line.key}
-            type="monotone"
+            type="linear"
             stroke={colorOf(line.key)}
             strokeWidth={2}
             dot={{ r: 3, fill: colorOf(line.key) }}

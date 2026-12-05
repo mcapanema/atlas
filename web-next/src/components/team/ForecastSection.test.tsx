@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useForecast } from "@/api/forecasts";
 import { jsonResponse, requestUrl } from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
 import { ForecastSection } from "./ForecastSection";
@@ -37,6 +38,12 @@ const accuracy = (evaluated: number, hit: number | null = 1) => ({
   mean_abs_error_days: null,
 });
 
+// The page owns the one forecast query and hands it to the section.
+function Harness() {
+  const forecast = useForecast({ teamId: "t1" }, { filters: {} });
+  return <ForecastSection scope={{ teamId: "t1" }} filters={{}} forecast={forecast} />;
+}
+
 function show(f: object, acc: object) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
@@ -57,7 +64,7 @@ function show(f: object, acc: object) {
     }
     return jsonResponse({}, 404);
   });
-  return renderWithClient(<ForecastSection scope={{ teamId: "t1" }} filters={{}} />);
+  return renderWithClient(<Harness />);
 }
 
 afterEach(() => vi.restoreAllMocks());

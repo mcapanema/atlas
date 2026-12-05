@@ -1,3 +1,4 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useForecast, type Forecast } from "@/api/forecasts";
@@ -85,6 +86,42 @@ function Evidence({
   );
 }
 
+/**
+ * The odds of finishing by a picked date. That is a second simulation run, so it
+ * answers only the odds: every date on the page stays the one run the diagram shows.
+ */
+function TargetOdds({
+  scope,
+  filters,
+  target,
+  onTarget,
+}: {
+  scope: MetricsScope;
+  filters: MetricsFilters;
+  target: string | undefined;
+  onTarget: (value: string | undefined) => void;
+}) {
+  const asked = useForecast(scope, { filters, targetDate: target, enabled: target !== undefined });
+  const odds = asked.data?.confidence;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Label htmlFor="forecast-target">Confidence of finishing by</Label>
+      <Input
+        id="forecast-target"
+        type="date"
+        className="w-auto"
+        value={target ?? ""}
+        onChange={(e) => onTarget(e.target.value || undefined)}
+      />
+      <span aria-live="polite" className="text-sm">
+        {target && odds != null && !asked.isPlaceholderData
+          ? `${Math.round(odds * 100)}% of simulations finish by ${formatDay(target)}`
+          : null}
+      </span>
+    </div>
+  );
+}
+
 function Body({
   forecast,
   accuracy,
@@ -152,21 +189,7 @@ function Body({
         </p>
       ) : null}
       {accuracy ? <Accuracy accuracy={accuracy} trusted={confidence.level === "ok"} /> : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <Label htmlFor="forecast-target">Confidence of finishing by</Label>
-        <Input
-          id="forecast-target"
-          type="date"
-          className="w-auto"
-          value={target ?? ""}
-          onChange={(e) => onTarget(e.target.value || undefined)}
-        />
-        <span aria-live="polite" className="text-sm">
-          {forecast.confidence !== null && target
-            ? `${Math.round(forecast.confidence * 100)}% of simulations finish by ${formatDay(target)}`
-            : null}
-        </span>
-      </div>
+      <TargetOdds scope={scope} filters={filters} target={target} onTarget={onTarget} />
       <Distribution
         label="Forecast finish dates"
         rows={rows}
@@ -181,12 +204,14 @@ function Body({
 export function ForecastSection({
   scope,
   filters,
+  forecast,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
   filters: MetricsFilters;
+  /** The page's one forecast query (the diagram reads the same one). */
+  forecast: UseQueryResult<Forecast>;
 }) {
   const [target, setTarget] = useState<string>();
-  const forecast = useForecast(scope, { filters, targetDate: target });
   const accuracy = useForecastAccuracy(scope);
   return (
     <QuerySection title="Completion forecast" query={forecast}>

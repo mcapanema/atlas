@@ -52,7 +52,7 @@ export function LeadTimeCharts({
               data={points}
               series={[
                 { key: "p50", label: "P50 (days)", token: 1 },
-                { key: "p85", label: "P85 (days)", token: 2 },
+                { key: "p85", label: "P85 (days)", token: 3 },
               ]}
               domain={windowDomain(
                 new Date(points[0].t).toISOString(),

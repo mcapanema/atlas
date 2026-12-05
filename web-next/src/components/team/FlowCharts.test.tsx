@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { FlowHistory } from "@/api/metrics";
@@ -43,6 +43,26 @@ describe("FlowCharts", () => {
     render(<FlowCharts history={history([])} chartLabel="90d" />);
     expect(screen.getByText("In progress")).toBeInTheDocument();
     expect(screen.getByText("Done")).toBeInTheDocument();
+  });
+
+  it("leaves To do out of the flow chart until asked, so In progress stays legible", () => {
+    render(<FlowCharts history={history([])} chartLabel="90d" />);
+    expect(screen.queryByText("To do")).not.toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: "Show To do" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(toggle);
+    expect(screen.getByText("To do")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show To do" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("draws daily counts with straight segments, never smoothed curves", () => {
+    const { container } = render(<FlowCharts history={history([])} chartLabel="90d" />);
+    const path = container.querySelector(".recharts-line-curve")?.getAttribute("d") ?? "";
+    expect(path).toMatch(/^M/);
+    expect(path).not.toMatch(/C/);
   });
 
   it("draws no throughput chart for a single bucket", () => {

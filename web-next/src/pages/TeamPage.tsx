@@ -127,7 +127,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         <Skeleton className="h-32 w-full" />
       )}
       <TeamMetricSections scope={{ teamId: team.id }} filters={filters} health={health} />
-      <TeamChartSections scope={scope} filters={filters} order={stateOrder} />
+      <TeamChartSections scope={scope} filters={filters} order={stateOrder} forecast={forecast} />
     </div>
   );
 }
