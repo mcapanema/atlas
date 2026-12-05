@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -35,7 +35,10 @@ const history = (dataAsOf: string | null) => ({
   window_start: "2026-11-05T00:00:00Z",
   window_end: "2026-12-05T00:00:00Z",
   days: Array.from({ length: 8 }, (_, i) => day(i)),
-  buckets: [],
+  buckets: [
+    { start: "2026-11-05T00:00:00Z", end: "2026-11-06T00:00:00Z", completed: 1 },
+    { start: "2026-11-06T00:00:00Z", end: "2026-11-07T00:00:00Z", completed: 2 },
+  ],
   bucket_days: 1,
   data_as_of: dataAsOf,
 });
@@ -59,6 +62,35 @@ const stateTimes = {
       queue: 2,
       wait_state: false,
       team: null,
+    },
+  ],
+};
+
+const distribution = {
+  window_start: "2026-11-05T00:00:00Z",
+  window_end: "2026-12-05T00:00:00Z",
+  bins: [{ start_days: 0, end_days: 1, count: 2 }],
+  p50_seconds: 3_600,
+  p85_seconds: 7_200,
+};
+
+const aging = {
+  now: "2026-12-05T00:00:00Z",
+  cycle_time_percentile_seconds: 86_400,
+  cycle_time_median_seconds: 43_200,
+  percentile: 85,
+  history_days: 90,
+  items: [
+    {
+      work_item_id: "w1",
+      title: "Stuck thing",
+      state: "In Review",
+      age_seconds: 200_000,
+      over_percentile: true,
+      assignee: "Hidden Person",
+      blocked: false,
+      over_median: true,
+      type: "task",
     },
   ],
 };
@@ -89,6 +121,10 @@ function stubApi({
     if (url.startsWith("/api/metrics/bugs")) return jsonResponse({ state: "no_mapping" });
     if (url.startsWith("/api/metrics?")) return jsonResponse(metrics);
     if (url.startsWith("/api/work-items/states")) return jsonResponse(["To do", "In Review"]);
+    if (url.startsWith("/api/metrics/lead-time-distribution")) return jsonResponse(distribution);
+    if (url.startsWith("/api/metrics/aging-wip")) return jsonResponse(aging);
+    if (url.startsWith("/api/metrics/snapshots")) return jsonResponse([]);
+    if (url.startsWith("/api/forecasts/accuracy")) return jsonResponse({ evaluated: 0 });
     if (url.startsWith("/api/forecasts")) return jsonResponse({ completion: null });
     return jsonResponse({}, 404);
   });
@@ -163,7 +199,7 @@ describe("TeamPage", () => {
     await waitFor(() => expect(search()).toContain("end=2026-12-01"));
     expect(search()).toContain("start=2026-11-05");
     expect(search()).toContain("team=t1");
-    expect((await screen.findAllByText("5 Nov – 1 Dec 2026")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("5 Nov – 1 Dec 2026")).toBeInTheDocument();
   });
 
   it("ignores a half-typed custom date", async () => {
@@ -208,9 +244,9 @@ describe("TeamPage", () => {
     stubApi({});
     show("/teams?team=t1");
     expect(await screen.findByText(/In Review is the constraint/)).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: /how work moves/i })).toBeInTheDocument();
-    expect(screen.getByText("Bottleneck")).toBeInTheDocument();
-    expect(screen.getAllByText("Last 30 days · 5 Nov – 5 Dec 2026").length).toBeGreaterThan(0);
+    const diagram = screen.getByRole("list", { name: /how work moves/i });
+    expect(within(diagram).getByText("Bottleneck")).toBeInTheDocument();
+    expect(screen.getByText("Last 30 days · 5 Nov – 5 Dec 2026")).toBeInTheDocument();
   });
 
   it("keeps the header when the diagram's data fails, and retries", async () => {
@@ -219,7 +255,8 @@ describe("TeamPage", () => {
     expect(await screen.findByText(/System diagram couldn't load/)).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Team" })).toBeInTheDocument();
     const before = fetchSpy.mock.calls.length;
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    // The diagram reads the forecast too, so the Forecast section fails beside it.
+    fireEvent.click(screen.getAllByRole("button", { name: "Try again" })[0]);
     await waitFor(() => expect(fetchSpy.mock.calls.length).toBeGreaterThan(before));
   });
 
@@ -249,6 +286,37 @@ describe("TeamPage", () => {
       (await screen.findAllByText(new RegExp(`${title} couldn't load`))).length,
     ).toBeGreaterThan(0);
     expect(await screen.findByRole("region", { name: other })).toBeInTheDocument();
+  });
+
+  it("TeamPage renders sections in the classic order", async () => {
+    stubApi({});
+    show("/teams?team=t1");
+    await screen.findByRole("region", { name: "Completion forecast" });
+    const wanted = [
+      "Cumulative flow (90d)",
+      "Daily throughput (90d)",
+      "WIP over time (90d)",
+      "Lead time",
+      "Bugs (30d)",
+      "Time in state",
+      "Aging work",
+      "Completion forecast",
+    ];
+    const seen = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent ?? "")
+      .filter((t) => wanted.includes(t));
+    expect(seen).toEqual(wanted);
+    expect(screen.queryByText("Hidden Person")).not.toBeInTheDocument();
+  });
+
+  it("TeamPage keeps other sections when bug metrics fail", async () => {
+    stubApi({ failing: "/api/metrics/bugs" });
+    show("/teams?team=t1");
+    expect(await screen.findByText(/Bugs couldn't load/)).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Time in state" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Aging work" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Completion forecast" })).toBeInTheDocument();
   });
 
   it("switches team through the URL", async () => {

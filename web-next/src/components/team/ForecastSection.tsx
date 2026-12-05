@@ -1,0 +1,217 @@
+import { useState } from "react";
+
+import { useForecast, type Forecast } from "@/api/forecasts";
+import { useFlowHistory, type MetricsFilters, type MetricsScope } from "@/api/metrics";
+import { useForecastAccuracy, type ForecastAccuracy } from "@/api/snapshots";
+import { Distribution } from "@/components/charts/Distribution";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { forecastDistribution } from "@/lib/chartData";
+import { formatDay } from "@/lib/dates";
+import {
+  forecastConfidence,
+  freshness,
+  MIN_EVALUATED_FORECASTS,
+  STALE_THROUGHPUT_DAYS,
+  type ForecastConfidenceReason,
+} from "@/lib/readings";
+import { ChartCard, ChartEmpty } from "./ChartCard";
+import { QuerySection } from "./QuerySection";
+
+const DAY_MS = 86_400_000;
+
+const REASON: Record<ForecastConfidenceReason, string> = {
+  "few-evaluated": `fewer than ${MIN_EVALUATED_FORECASTS} past forecasts have been checked against what happened`,
+  "stale-throughput": `nothing was completed in the last ${STALE_THROUGHPUT_DAYS} days, and the forecast replays past throughput`,
+  "no-completions": "this scope has never completed an item",
+};
+
+function methodHelp(days: number, trials: number): string {
+  return `Runs ${trials.toLocaleString("en-US")} simulations of the remaining work. Each simulated day draws a completion count from this scope's actual daily throughput over its last ${days} days of history (the team's forecast history, set in Metric rules; shorter for a young scope), zero-throughput days included. Each bar is how many simulations finished on that date; the dashed lines mark P50 and P85.`;
+}
+
+function Date3({ label, help, iso }: { label: string; help: string; iso: string }) {
+  return (
+    <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
+      <dt className="text-xs text-muted-foreground" title={help}>
+        {label}
+      </dt>
+      <dd className="font-mono text-xl font-medium tabular-nums">{formatDay(iso)}</dd>
+    </div>
+  );
+}
+
+/** "1 forecast evaluated — too few to judge" says what a lone hit rate cannot; the rate shows only with trust. */
+function Accuracy({ accuracy, trusted }: { accuracy: ForecastAccuracy; trusted: boolean }) {
+  const n = accuracy.evaluated;
+  if (n === 0) return null;
+  if (n < MIN_EVALUATED_FORECASTS) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {n} {n === 1 ? "forecast" : "forecasts"} evaluated — too few to judge
+      </p>
+    );
+  }
+  if (!trusted || accuracy.p85_hit_rate === null) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      Past forecasts within P85:{" "}
+      <span className="font-mono tabular-nums">{Math.round(accuracy.p85_hit_rate * 100)}%</span>{" "}
+      across {n} evaluated
+    </p>
+  );
+}
+
+/** The evidence behind the dates: completions counted, over how many days, and how fresh. */
+function Evidence({
+  completions,
+  days,
+  dataAsOf,
+}: {
+  completions: number | null;
+  days: number;
+  dataAsOf: string | null;
+}) {
+  const synced = freshness(dataAsOf, new Date())?.label;
+  const base =
+    completions === null
+      ? `based on the last ${days} days`
+      : `based on ${completions} ${completions === 1 ? "completion" : "completions"} over ${days} days`;
+  return (
+    <p className="text-xs text-muted-foreground">
+      {base}
+      {synced ? ` · ${synced.charAt(0).toLowerCase()}${synced.slice(1)}` : ""}
+    </p>
+  );
+}
+
+function Body({
+  forecast,
+  accuracy,
+  scope,
+  filters,
+  target,
+  onTarget,
+}: {
+  forecast: Forecast;
+  accuracy: ForecastAccuracy | undefined;
+  scope: MetricsScope;
+  filters: MetricsFilters;
+  target: string | undefined;
+  onTarget: (value: string | undefined) => void;
+}) {
+  const days = Math.round(
+    (Date.parse(forecast.window_end) - Date.parse(forecast.window_start)) / DAY_MS,
+  );
+  const history = useFlowHistory(scope, {
+    types: filters.types,
+    excludeStates: filters.excludeStates,
+    windowDays: days,
+  });
+  const { completion } = forecast;
+  if (!completion) return <ChartEmpty>Not enough delivery history to forecast.</ChartEmpty>;
+  const confidence = forecastConfidence(forecast, accuracy, new Date());
+  const completions = history.data
+    ? history.data.buckets.reduce((sum, b) => sum + b.completed, 0)
+    : null;
+  const { rows, marks } = forecastDistribution(completion.outcomes, forecast.window_end, {
+    p50Date: completion.p50_date,
+    p85Date: completion.p85_date,
+    targetDate: target,
+  });
+  return (
+    <>
+      <dl className="flex flex-wrap gap-x-8 gap-y-4">
+        <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
+          <dt className="text-xs text-muted-foreground">Remaining</dt>
+          <dd className="font-mono text-xl font-medium tabular-nums">
+            {forecast.remaining}
+            <span className="font-sans text-xs text-muted-foreground"> remaining</span>
+          </dd>
+        </div>
+        <Date3
+          label="P50 finish"
+          help="Half the simulations finished by this date."
+          iso={completion.p50_date}
+        />
+        <Date3
+          label="P85 finish"
+          help="85% of simulations finished by then. The date to commit to."
+          iso={completion.p85_date}
+        />
+        <Date3
+          label="P95 finish"
+          help="95% of simulations finished by then."
+          iso={completion.p95_date}
+        />
+      </dl>
+      <Evidence completions={completions} days={days} dataAsOf={history.data?.data_as_of ?? null} />
+      {confidence.level === "low" ? (
+        <p role="note" className="text-sm font-medium">
+          Low confidence: {confidence.reasons.map((r) => REASON[r]).join("; and ")}.
+        </p>
+      ) : null}
+      {accuracy ? <Accuracy accuracy={accuracy} trusted={confidence.level === "ok"} /> : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <Label htmlFor="forecast-target">Confidence of finishing by</Label>
+        <Input
+          id="forecast-target"
+          type="date"
+          className="w-auto"
+          value={target ?? ""}
+          onChange={(e) => onTarget(e.target.value || undefined)}
+        />
+        <span aria-live="polite" className="text-sm">
+          {forecast.confidence !== null && target
+            ? `${Math.round(forecast.confidence * 100)}% of simulations finish by ${formatDay(target)}`
+            : null}
+        </span>
+      </div>
+      <Distribution
+        label="Forecast finish dates"
+        rows={rows}
+        marks={marks}
+        seriesLabel="Simulations"
+      />
+    </>
+  );
+}
+
+/** Completion forecast: when the remaining work finishes, and how far to trust it. */
+export function ForecastSection({
+  scope,
+  filters,
+}: {
+  scope: Required<Pick<MetricsScope, "teamId">>;
+  filters: MetricsFilters;
+}) {
+  const [target, setTarget] = useState<string>();
+  const forecast = useForecast(scope, { filters, targetDate: target });
+  const accuracy = useForecastAccuracy(scope);
+  return (
+    <QuerySection title="Completion forecast" query={forecast}>
+      {(f) => (
+        <ChartCard
+          title="Completion forecast"
+          help={[
+            f.completion
+              ? methodHelp(
+                  Math.round((Date.parse(f.window_end) - Date.parse(f.window_start)) / DAY_MS),
+                  f.completion.trials,
+                )
+              : "Simulates the remaining work against past throughput.",
+          ]}
+        >
+          <Body
+            forecast={f}
+            accuracy={accuracy.data}
+            scope={scope}
+            filters={filters}
+            target={target}
+            onTarget={setTarget}
+          />
+        </ChartCard>
+      )}
+    </QuerySection>
+  );
+}

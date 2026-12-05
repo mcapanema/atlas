@@ -78,6 +78,18 @@ export default defineConfig([
     },
   },
   {
+    // Vendor output of `shadcn add chart`: recharts' tooltip payloads are loosely typed
+    // (any), which the type-aware rules reject. The file is regenerated, not edited.
+    files: ["src/components/ui/chart.tsx"],
+    rules: {
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/restrict-template-expressions": "off",
+      "@typescript-eslint/no-unnecessary-type-assertion": "off",
+    },
+  },
+  {
     // fetch mocks are idiomatically `async (input) => jsonResponse(...)`.
     files: ["src/**/*.test.{ts,tsx}", "src/test/**"],
     rules: { "@typescript-eslint/require-await": "off" },

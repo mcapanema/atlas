@@ -39,7 +39,21 @@ if (!window.localStorage) {
 
 // jsdom has no ResizeObserver; charts and Radix primitives observe sizes.
 class ResizeObserverStub {
-  observe() {}
+  constructor(private readonly callback?: ResizeObserverCallback) {}
+  // Report a fixed box on observe so recharts draws (jsdom lays nothing out).
+  observe(target: Element) {
+    const contentRect = {
+      width: 800,
+      height: 256,
+      top: 0,
+      left: 0,
+      right: 800,
+      bottom: 256,
+      x: 0,
+      y: 0,
+    };
+    this.callback?.([{ target, contentRect } as unknown as ResizeObserverEntry], this);
+  }
   unobserve() {}
   disconnect() {}
 }

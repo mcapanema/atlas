@@ -14,12 +14,10 @@ export function TeamMetricSections({
   scope,
   filters,
   health,
-  period,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
   filters: MetricsFilters;
   health: UseQueryResult<DeliveryHealth>;
-  period: string | null;
 }) {
   const dora = useDora(scope.teamId, filters);
   const metrics = useFlowMetrics(scope, filters);
@@ -28,7 +26,7 @@ export function TeamMetricSections({
   return (
     <>
       <QuerySection title="Delivery health" query={health}>
-        {(h) => <HealthStrip health={h} period={period} />}
+        {(h) => <HealthStrip health={h} />}
       </QuerySection>
       <QuerySection title="Delivery performance" query={dora}>
         {(d) => <DoraSection data={d} window={windowText} />}

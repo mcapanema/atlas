@@ -1,0 +1,209 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it } from "vitest";
+
+import type { AgingItem, AgingWip, BugMetrics, StateTimes } from "@/api/metrics";
+import { AgingWorkSection } from "./AgingWorkSection";
+import { BugsSection } from "./BugsSection";
+import { StateBadge } from "./StateBadge";
+import { StateTimeSection } from "./StateTimeSection";
+
+const order = ["Backlog", "In Progress", "In Review", "Done"];
+
+const item = (over: Partial<AgingItem> = {}): AgingItem => ({
+  work_item_id: "w1",
+  title: "Fix the thing",
+  state: "In Review",
+  age_seconds: 5 * 86_400,
+  over_percentile: false,
+  assignee: "Someone Private",
+  blocked: false,
+  over_median: false,
+  type: "task",
+  ...over,
+});
+
+const aging = (items: AgingItem[], percentile = 85): AgingWip => ({
+  now: "2026-12-05T00:00:00Z",
+  cycle_time_percentile_seconds: 86_400,
+  cycle_time_median_seconds: 43_200,
+  items,
+  percentile,
+  history_days: 90,
+});
+
+const inRouter = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
+
+describe("AgingWorkSection", () => {
+  it("AgingWorkSection marks items past P85 with text", () => {
+    inRouter(
+      <AgingWorkSection
+        data={aging([
+          item({ over_percentile: true }),
+          item({ work_item_id: "w2", over_median: true, blocked: true, type: "bug" }),
+          item({ work_item_id: "w3" }),
+        ])}
+        order={order}
+      />,
+    );
+    expect(screen.getByText("Past P85")).toBeInTheDocument();
+    expect(screen.getByText("Past P50")).toBeInTheDocument();
+    expect(screen.getByText("Blocked")).toBeInTheDocument();
+    expect(screen.getByText("Bug")).toBeInTheDocument();
+  });
+
+  it("shows no assignee and links each item to its detail page", () => {
+    inRouter(<AgingWorkSection data={aging([item()])} order={order} />);
+    expect(screen.queryByText("Someone Private")).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /owner|assignee/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Fix the thing" })).toHaveAttribute(
+      "href",
+      "/work-items/w1",
+    );
+  });
+
+  it("explains a median-only flag for a P50 team percentile", () => {
+    inRouter(<AgingWorkSection data={aging([item()], 50)} order={order} />);
+    expect(screen.getByRole("heading", { name: "Aging work" })).toBeInTheDocument();
+  });
+});
+
+const times = (over: Partial<StateTimes> = {}): StateTimes => ({
+  window_start: "2026-11-05",
+  window_end: "2026-12-05",
+  measured: 20,
+  min_sample: 5,
+  bottleneck: "In Review",
+  bottleneck_team: null,
+  states: [
+    {
+      state: "In Review",
+      total_seconds: 172_800,
+      share: 0.004,
+      median_seconds: 86_400,
+      items: 5,
+      queue: 2,
+      wait_state: true,
+      team: null,
+    },
+    {
+      state: "In Progress",
+      total_seconds: 86_400,
+      share: 0.5,
+      median_seconds: 3_600,
+      items: 5,
+      queue: 0,
+      wait_state: false,
+      team: null,
+    },
+  ],
+  ...over,
+});
+
+describe("StateTimeSection", () => {
+  it("names the bottleneck and wait states in words", () => {
+    render(<StateTimeSection data={times()} order={order} />);
+    expect(screen.getByText("Bottleneck")).toBeInTheDocument();
+    expect(screen.getByText("wait")).toBeInTheDocument();
+    expect(screen.getByText("<1%")).toBeInTheDocument();
+    expect(screen.getByText("50%")).toBeInTheDocument();
+  });
+
+  it("explains a missing bottleneck", () => {
+    const { rerender } = render(
+      <StateTimeSection data={times({ bottleneck: null, measured: 2 })} order={order} />,
+    );
+    expect(
+      screen.getByText("No bottleneck yet: 2 of 5 completed items measured."),
+    ).toBeInTheDocument();
+    rerender(<StateTimeSection data={times({ bottleneck: null })} order={order} />);
+    expect(screen.getByText("No bottleneck yet: no in-cycle time measured.")).toBeInTheDocument();
+  });
+});
+
+describe("StateBadge", () => {
+  it("badges states by kind", () => {
+    render(
+      <>
+        {["Backlog", "In Progress", "Done", "Duplicate"].map((s) => (
+          <StateBadge key={s} state={s} order={order} />
+        ))}
+      </>,
+    );
+    expect(screen.getByText("Duplicate")).toHaveClass("line-through");
+    expect(screen.getByText("Backlog")).toHaveClass("border-dashed");
+  });
+});
+
+const priorities = (["urgent", "high", "medium", "low", "none"] as const).map((priority) => ({
+  priority,
+  fixed: 1,
+  median_seconds: 86_400,
+  open: 0,
+  oldest_open_seconds: null,
+}));
+
+const bugs = (over: Partial<BugMetrics> = {}): BugMetrics => ({
+  state: "ok",
+  bug_labels: ["Bug"],
+  window_start: "2026-11-05T00:00:00Z",
+  window_end: "2026-12-05T00:00:00Z",
+  bucket_days: 7,
+  buckets: [
+    { start: "2026-11-05T00:00:00Z", end: "2026-11-12T00:00:00Z", created: 2, completed: 1 },
+    { start: "2026-11-12T00:00:00Z", end: "2026-11-19T00:00:00Z", created: 1, completed: 3 },
+  ],
+  created: 3,
+  completed: 4,
+  non_bug_completed: 3,
+  all_completed: 7,
+  per_item: 1,
+  share: 0.57,
+  min_sample: 5,
+  all_bugs: { fixed: 4, median_seconds: 86_400, open: 1, oldest_open_seconds: 172_800 },
+  priorities,
+  unknown_priority: 2,
+  data_as_of: "2026-12-05T10:00:00Z",
+  ...over,
+});
+
+const showBugs = (data: BugMetrics, typeFiltered = false) =>
+  inRouter(<BugsSection data={data} teamId="t1" windowText="30d" typeFiltered={typeFiltered} />);
+
+describe("BugsSection", () => {
+  it("shows ratios, the flow chart and lead time by priority", () => {
+    showBugs(bugs(), true);
+    expect(screen.getByText("57%")).toBeInTheDocument();
+    expect(screen.getByText("3 bugs / 3 non-bug items")).toBeInTheDocument();
+    expect(screen.getByText("Too few non-bug items (3 of 5)")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Bugs created and completed" })).toBeInTheDocument();
+    expect(screen.getByText("No priority")).toBeInTheDocument();
+    expect(
+      screen.getByText("Priority unknown for 2 bugs (not synced yet, or not sent by the source)."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Counts as bug: Bug")).toBeInTheDocument();
+    expect(screen.getByText("The type filter does not apply to this section.")).toBeInTheDocument();
+  });
+
+  it("shows dashes when a ratio has no denominator", () => {
+    showBugs(
+      bugs({ per_item: null, share: null, buckets: [], bug_labels: [], unknown_priority: 0 }),
+    );
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/no trend to draw/)).toBeInTheDocument();
+  });
+
+  it("points to Metric rules when no label counts as a bug", () => {
+    showBugs(bugs({ state: "no_mapping" }));
+    expect(screen.getByText("No label counts as a bug for this team.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Map a bug label/ })).toHaveAttribute(
+      "href",
+      "/metric-rules?team=t1",
+    );
+  });
+
+  it("names the labels searched when none matched", () => {
+    showBugs(bugs({ state: "no_matches", data_as_of: null }));
+    expect(screen.getByText(/for the label\(s\) Bug/)).toBeInTheDocument();
+  });
+});

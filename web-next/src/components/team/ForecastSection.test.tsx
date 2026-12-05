@@ -1,0 +1,118 @@
+import { fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { jsonResponse, requestUrl } from "@/test/fixtures";
+import { renderWithClient } from "@/test/render";
+import { ForecastSection } from "./ForecastSection";
+
+const DAY = 86_400_000;
+const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
+
+const forecast = (lastCompleted: string | null, over: object = {}) => ({
+  window_start: "2026-09-06T00:00:00Z",
+  window_end: "2026-12-05T00:00:00Z",
+  remaining: 227,
+  iterations: [],
+  completion: {
+    trials: 1000,
+    p50_date: "2026-12-20T00:00:00Z",
+    p75_date: "2026-12-28T00:00:00Z",
+    p85_date: "2027-01-05T00:00:00Z",
+    p95_date: "2027-01-20T00:00:00Z",
+    outcomes: [
+      { days: 15, trials: 200 },
+      { days: 31, trials: 300 },
+    ],
+  },
+  confidence: 0.82,
+  last_completed_at: lastCompleted,
+  ...over,
+});
+
+const accuracy = (evaluated: number, hit: number | null = 1) => ({
+  evaluated,
+  pending: 0,
+  p50_hit_rate: hit,
+  p85_hit_rate: hit,
+  mean_abs_error_days: null,
+});
+
+function show(f: object, acc: object) {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const url = requestUrl(input);
+    if (url.startsWith("/api/forecasts/accuracy")) return jsonResponse(acc);
+    if (url.startsWith("/api/forecasts")) return jsonResponse(f);
+    if (url.startsWith("/api/metrics/history")) {
+      return jsonResponse({
+        window_start: "2026-09-06T00:00:00Z",
+        window_end: "2026-12-05T00:00:00Z",
+        days: [],
+        buckets: [
+          { start: "a", end: "2026-10-01T00:00:00Z", completed: 30 },
+          { start: "b", end: "2026-11-01T00:00:00Z", completed: 12 },
+        ],
+        bucket_days: 7,
+        data_as_of: ago(0),
+      });
+    }
+    return jsonResponse({}, 404);
+  });
+  return renderWithClient(<ForecastSection scope={{ teamId: "t1" }} filters={{}} />);
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("ForecastSection", () => {
+  it("shows dates, remaining count and evidence", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    expect(await screen.findByText("20 Dec 2026")).toBeInTheDocument();
+    expect(screen.getByText("5 Jan 2027")).toBeInTheDocument();
+    expect(screen.getByText("20 Jan 2027")).toBeInTheDocument();
+    expect(screen.getByText("remaining").closest("dd")).toHaveTextContent("227 remaining");
+    expect(
+      await screen.findByText(/based on 42 completions over 90 days · synced /),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Low confidence/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Past forecasts within P85/)).toHaveTextContent("82%");
+  });
+
+  it("ForecastSection shows low confidence when no completions in 21 days", async () => {
+    show(forecast(ago(40)), accuracy(12, 0.9));
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "Low confidence: nothing was completed in the last 21 days",
+    );
+    // Low confidence hides the accuracy figure.
+    expect(screen.queryByText(/Past forecasts within P85/)).not.toBeInTheDocument();
+  });
+
+  it("names a scope that never completed anything", async () => {
+    show(forecast(null), accuracy(12));
+    expect(await screen.findByRole("note")).toHaveTextContent("never completed an item");
+  });
+
+  it("ForecastSection hides accuracy percent below 5 evaluated forecasts", async () => {
+    show(forecast(ago(1)), accuracy(1, 1));
+    expect(await screen.findByText("1 forecast evaluated — too few to judge")).toBeInTheDocument();
+    expect(screen.queryByText("100%")).not.toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent("fewer than 5 past forecasts");
+  });
+
+  it("pluralises the evaluated count", async () => {
+    show(forecast(ago(1)), accuracy(3));
+    expect(await screen.findByText("3 forecasts evaluated — too few to judge")).toBeInTheDocument();
+  });
+
+  it("reads the odds of finishing by a picked date", async () => {
+    show(forecast(ago(1)), accuracy(0, null));
+    const input = await screen.findByLabelText("Confidence of finishing by");
+    fireEvent.change(input, { target: { value: "2026-12-20" } });
+    expect(await screen.findByText("82% of simulations finish by 20 Dec 2026")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "" } });
+    expect(screen.queryByText(/of simulations finish by/)).not.toBeInTheDocument();
+  });
+
+  it("says so when there is no history to forecast from", async () => {
+    show(forecast(null, { completion: null, confidence: null }), accuracy(0, null));
+    expect(await screen.findByText("Not enough delivery history to forecast.")).toBeInTheDocument();
+  });
+});

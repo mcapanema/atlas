@@ -1,0 +1,127 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import type { FlowHistory } from "@/api/metrics";
+import type { MetricSnapshot } from "@/api/snapshots";
+import { FlowCharts } from "./FlowCharts";
+import { LeadTimeCharts } from "./LeadTimeCharts";
+
+const days = Array.from({ length: 6 }, (_, i) => ({
+  day: `2026-11-${String(5 + i).padStart(2, "0")}`,
+  todo: 20 - i,
+  in_progress: 3,
+  done: 100 + i,
+}));
+
+const history = (buckets: FlowHistory["buckets"]): FlowHistory => ({
+  window_start: "2026-11-05T00:00:00Z",
+  window_end: "2026-11-10T00:00:00Z",
+  days,
+  buckets,
+  bucket_days: 1,
+  data_as_of: null,
+});
+
+const bucket = (i: number) => ({
+  start: `2026-11-0${i}T00:00:00Z`,
+  end: `2026-11-0${i + 1}T00:00:00Z`,
+  completed: i,
+});
+
+describe("FlowCharts", () => {
+  it("throughput and wip share the x domain", () => {
+    render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
+    const throughput = screen.getByRole("img", { name: "Daily throughput (90d)" });
+    const wip = screen.getByRole("img", { name: "WIP over time (90d)" });
+    const cfd = screen.getByRole("img", { name: "Cumulative flow (90d)" });
+    expect(throughput.dataset.xDomain).toBeTruthy();
+    expect(throughput.dataset.xDomain).toBe(wip.dataset.xDomain);
+    expect(cfd.dataset.xDomain).toBe(wip.dataset.xDomain);
+  });
+
+  it("names the In progress band in the legend so it is never tint alone", () => {
+    render(<FlowCharts history={history([])} chartLabel="90d" />);
+    expect(screen.getByText("In progress")).toBeInTheDocument();
+    expect(screen.getByText("Done")).toBeInTheDocument();
+  });
+
+  it("draws no throughput chart for a single bucket", () => {
+    render(<FlowCharts history={history([bucket(5)])} chartLabel="90d" />);
+    expect(screen.queryByRole("img", { name: /throughput/i })).not.toBeInTheDocument();
+  });
+
+  it("says so when the window has no daily history", () => {
+    render(<FlowCharts history={{ ...history([]), days: [] }} chartLabel="90d" />);
+    expect(screen.getAllByText("No daily history in this window.")).toHaveLength(2);
+  });
+
+  it("titles weekly throughput by its bucket", () => {
+    render(
+      <FlowCharts
+        history={{ ...history([bucket(5), bucket(6)]), bucket_days: 7 }}
+        chartLabel="90d"
+      />,
+    );
+    expect(screen.getByRole("img", { name: "Weekly throughput (90d)" })).toBeInTheDocument();
+  });
+});
+
+const dist = (p50: number | null, p85: number | null, count = 2) => ({
+  window_start: "2026-11-05T00:00:00Z",
+  window_end: "2026-12-05T00:00:00Z",
+  bins: [0, 1, 2, 3].map((d) => ({ start_days: d, end_days: d + 1, count })),
+  p50_seconds: p50 === null ? null : p50 * 86_400,
+  p85_seconds: p85 === null ? null : p85 * 86_400,
+});
+
+const snap = (day: number, lead: number | null): MetricSnapshot => ({
+  captured_on: `2026-11-${String(day).padStart(2, "0")}`,
+  window_days: 30,
+  completed: 1,
+  wip: 1,
+  lead_time_p50_seconds: lead === null ? null : lead * 86_400,
+  lead_time_p85_seconds: lead === null ? null : lead * 2 * 86_400,
+  cycle_time_p50_seconds: null,
+  cycle_time_p85_seconds: null,
+  blocked_seconds: 0,
+  flow_efficiency: null,
+});
+
+describe("LeadTimeCharts", () => {
+  it("lead time trend hides under three points", () => {
+    const { rerender } = render(
+      <LeadTimeCharts
+        distribution={dist(1, 2)}
+        snapshots={[snap(5, 2), snap(6, 3)]}
+        chartLabel="90d"
+      />,
+    );
+    expect(screen.getByText(/Not enough points/)).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Lead time trend" })).not.toBeInTheDocument();
+    rerender(
+      <LeadTimeCharts
+        distribution={dist(1, 2)}
+        snapshots={[snap(5, 2), snap(6, 3), snap(7, 3), snap(8, null)]}
+        chartLabel="90d"
+      />,
+    );
+    expect(screen.getByRole("img", { name: "Lead time trend" })).toBeInTheDocument();
+  });
+
+  it("equal P50 and P85 render one merged label", () => {
+    render(<LeadTimeCharts distribution={dist(1.2, 1.8)} snapshots={[]} chartLabel="90d" />);
+    expect(screen.getByText("P50 = P85")).toBeInTheDocument();
+    expect(screen.queryByText("P85")).not.toBeInTheDocument();
+  });
+
+  it("labels P50 and P85 apart when they differ", () => {
+    render(<LeadTimeCharts distribution={dist(0.5, 2.5)} snapshots={[]} chartLabel="90d" />);
+    expect(screen.getByText("P50")).toBeInTheDocument();
+    expect(screen.getByText("P85")).toBeInTheDocument();
+  });
+
+  it("says so when nothing completed", () => {
+    render(<LeadTimeCharts distribution={dist(null, null, 0)} snapshots={[]} chartLabel="90d" />);
+    expect(screen.getByText("No items completed in this window.")).toBeInTheDocument();
+  });
+});

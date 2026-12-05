@@ -1,0 +1,228 @@
+import { Link } from "react-router-dom";
+
+import type { BugMetrics, FixStats, PriorityFix } from "@/api/metrics";
+import { BarSeries } from "@/components/charts/BarSeries";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { bugRows, windowDomain } from "@/lib/chartData";
+import { formatDay } from "@/lib/dates";
+import { formatSeconds } from "@/lib/duration";
+import { sampleNoteText, showsFloorNote } from "@/lib/sampleNote";
+import { ChartCard } from "./ChartCard";
+import { HelpLabel } from "./HelpLabel";
+
+const PRIORITY: Record<PriorityFix["priority"], string> = {
+  urgent: "Urgent",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  none: "No priority",
+};
+
+const SECTION_HELP =
+  "Bugs are items the team's type rules (Metric rules) classify as bugs. A bug counts as created on its creation date, even when its label was added later, and a bug canceled before completion counts nowhere. One bug can count in both chart series. The numbers are a lower bound when bugs miss their label.";
+
+const PER_ITEM_HELP =
+  "New bugs ÷ items completed that are not bugs. Bugs are left out of the denominator, so a bug sprint does not lower it. 0.25 means about 1 new bug for every 4 non-bug items completed. Compare it with this team's earlier periods, not with other teams. It shows inflow, not cause.";
+const SHARE_HELP =
+  "Bugs completed ÷ all items completed in the window: the share of completed work that was bug fixes. A low share is good only when Bugs created also stays low: a team that leaves bugs open also has a low share.";
+const FIX_HELP =
+  "Lead time of the bugs completed in the window, from arrival to done, in working days on the team calendar (set in Metric rules). Rows group bugs by their current priority in its tracker; All bugs also counts bugs whose priority is unknown.";
+
+function Figure({
+  label,
+  help,
+  value,
+  detail,
+  floor,
+}: {
+  label: string;
+  help: string;
+  value: string;
+  detail: string;
+  floor: string | null;
+}) {
+  return (
+    <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
+      <dt className="text-xs text-muted-foreground">
+        <HelpLabel label={label} help={[help]} />
+      </dt>
+      <dd className="flex flex-col gap-1">
+        <span className="font-mono text-xl font-medium tabular-nums">{value}</span>
+        <span className="text-xs text-muted-foreground">{detail}</span>
+        {floor ? <span className="text-xs text-muted-foreground">{floor}</span> : null}
+      </dd>
+    </div>
+  );
+}
+
+const floorNote = (sample: number, min: number, noun: string) =>
+  showsFloorNote(sample, min) ? sampleNoteText(sample, min, noun) : null;
+
+function Ratios({ data }: { data: BugMetrics }) {
+  return (
+    <dl className="flex flex-wrap gap-x-8 gap-y-4">
+      <Figure
+        label="New bugs per non-bug item"
+        help={PER_ITEM_HELP}
+        value={data.per_item === null ? "—" : data.per_item.toFixed(2)}
+        detail={`${data.created} bugs / ${data.non_bug_completed} non-bug items`}
+        floor={floorNote(data.non_bug_completed, data.min_sample, "non-bug items")}
+      />
+      <Figure
+        label="Bug share"
+        help={SHARE_HELP}
+        value={data.share === null ? "—" : `${Math.round(data.share * 100)}%`}
+        detail={`${data.completed} of ${data.all_completed} completed`}
+        floor={floorNote(data.all_completed, data.min_sample, "completed items")}
+      />
+      <Figure
+        label="Bugs created"
+        help="Bugs created in the window, by creation date: the inflow."
+        value={String(data.created)}
+        detail="inflow"
+        floor={null}
+      />
+      <Figure
+        label="Bugs fixed"
+        help="Bugs completed in the window: the outflow. The same count as the Fixed column of All bugs."
+        value={String(data.completed)}
+        detail="outflow"
+        floor={null}
+      />
+    </dl>
+  );
+}
+
+const seconds = (s: number | null) => (s === null ? "—" : formatSeconds(s));
+
+function FixRow({ label, stats, min }: { label: string; stats: FixStats; min: number }) {
+  const floor = floorNote(stats.fixed, min, "fixed bugs");
+  return (
+    <TableRow>
+      <TableCell>{label}</TableCell>
+      <TableCell variant="figure">
+        {seconds(stats.median_seconds)}
+        {floor ? (
+          <span className="block font-sans text-xs text-muted-foreground">{floor}</span>
+        ) : null}
+      </TableCell>
+      <TableCell variant="figure">{stats.fixed}</TableCell>
+      <TableCell variant="figure">{stats.open}</TableCell>
+      <TableCell variant="figure">{seconds(stats.oldest_open_seconds)}</TableCell>
+    </TableRow>
+  );
+}
+
+function FixTable({ data }: { data: BugMetrics }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <h3 className="text-xs font-medium text-muted-foreground">
+        <HelpLabel label="Bug lead time by priority" help={[FIX_HELP]} />
+      </h3>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Priority</TableHead>
+            <TableHead className="text-right">Median</TableHead>
+            <TableHead className="text-right">Fixed</TableHead>
+            <TableHead className="text-right">Open</TableHead>
+            <TableHead className="text-right">Oldest open</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <FixRow label="All bugs" stats={data.all_bugs} min={data.min_sample} />
+          {data.priorities.map((p) => (
+            <FixRow key={p.priority} label={PRIORITY[p.priority]} stats={p} min={data.min_sample} />
+          ))}
+        </TableBody>
+      </Table>
+      {data.unknown_priority > 0 ? (
+        <p className="text-xs text-muted-foreground">
+          Priority unknown for {data.unknown_priority} bugs (not synced yet, or not sent by the
+          source).
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Setup({ data, teamId }: { data: BugMetrics; teamId: string }) {
+  const message =
+    data.state === "no_mapping"
+      ? "No label counts as a bug for this team."
+      : `No bug found up to the end of this period for the label(s) ${data.bug_labels.join(", ")}. If the team marks bugs with another label, map it in Metric rules.`;
+  return (
+    <Alert>
+      <AlertTitle>{message}</AlertTitle>
+      <AlertDescription>
+        <Link to={`/metric-rules?team=${teamId}`} className="underline underline-offset-4">
+          Map a bug label in Metric rules
+        </Link>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+/** The Bugs section (ADR-0030): ratios, created against completed, and lead time by priority. */
+export function BugsSection({
+  data,
+  teamId,
+  windowText,
+  typeFiltered,
+}: {
+  data: BugMetrics;
+  teamId: string;
+  windowText: string;
+  typeFiltered: boolean;
+}) {
+  const asOf = data.data_as_of ? ` Data as of ${formatDay(data.data_as_of)}.` : "";
+  return (
+    <ChartCard title={`Bugs (${windowText})`} help={[SECTION_HELP + asOf]}>
+      {data.state !== "ok" ? (
+        <Setup data={data} teamId={teamId} />
+      ) : (
+        <>
+          <Ratios data={data} />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-2">
+              <h3 className="text-xs font-medium text-muted-foreground">Created vs. completed</h3>
+              {data.buckets.length > 1 ? (
+                <BarSeries
+                  label="Bugs created and completed"
+                  data={bugRows(data.buckets)}
+                  bar={{ key: "completed", label: "Completed", token: 1 }}
+                  line={{ key: "created", label: "Created", token: 2 }}
+                  domain={windowDomain(data.window_start, data.window_end)}
+                  legend
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  One bucket in this window, so there is no trend to draw.
+                </p>
+              )}
+              {data.bug_labels.length > 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Counts as bug: {data.bug_labels.join(", ")}
+                </p>
+              ) : null}
+              {typeFiltered ? (
+                <p className="text-xs text-muted-foreground">
+                  The type filter does not apply to this section.
+                </p>
+              ) : null}
+            </div>
+            <FixTable data={data} />
+          </div>
+        </>
+      )}
+    </ChartCard>
+  );
+}

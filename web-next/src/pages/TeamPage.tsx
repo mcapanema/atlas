@@ -13,6 +13,7 @@ import {
 import { useTeams, type Team } from "@/api/teams";
 import { useWorkItemStates } from "@/api/workItems";
 import { SectionError } from "@/components/team/SectionError";
+import { TeamChartSections } from "@/components/team/TeamChartSections";
 import { TeamHeader } from "@/components/team/TeamHeader";
 import { TeamMetricSections } from "@/components/team/TeamMetricSections";
 import { TeamSystemDiagram } from "@/components/team/TeamSystemDiagram";
@@ -80,6 +81,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const stateTimes = useStateTimes(scope, filters);
   const states = useWorkItemStates(scope);
   const health = useDeliveryHealth(scope, filters);
+  const stateOrder = states.data ?? [];
   const bugs = useBugMetrics(team.id, filters);
   const forecast = useForecast(scope, { filters });
 
@@ -94,7 +96,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           history: history.data,
           metrics: metrics.data,
           stateTimes: stateTimes.data,
-          stateOrder: states.data ?? [],
+          stateOrder,
           bugs: bugs.data,
           forecast: forecast.data,
         })
@@ -106,7 +108,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         teams={teams}
         team={team}
         filters={filters}
-        states={states.data ?? []}
+        states={stateOrder}
         headline={system ? teamHeadline(system, health.data) : null}
         period={periodText(filters, history.data)}
         fresh={freshness(history.data?.data_as_of ?? null, new Date())}
@@ -124,12 +126,8 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
       ) : (
         <Skeleton className="h-32 w-full" />
       )}
-      <TeamMetricSections
-        scope={{ teamId: team.id }}
-        filters={filters}
-        health={health}
-        period={periodText(filters, history.data)}
-      />
+      <TeamMetricSections scope={{ teamId: team.id }} filters={filters} health={health} />
+      <TeamChartSections scope={scope} filters={filters} order={stateOrder} />
     </div>
   );
 }

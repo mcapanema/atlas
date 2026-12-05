@@ -29,3 +29,174 @@ export interface OutcomeBucket {
   days: number;
   trials: number;
 }
+
+const DAY_MS = 86_400_000;
+const DAY_SECONDS = 86_400;
+
+/** A line needs three points to be a trend (F12): two draw a slope that means nothing. */
+export const MIN_TREND_POINTS = 3;
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "5 Nov": an axis tick (the year lives in the section's period text). */
+export function tickDay(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}
+
+const dayStart = (iso: string) => Math.floor(Date.parse(iso) / DAY_MS) * DAY_MS;
+
+/** The x extent every time chart in a section shares, so their dates line up (F12). */
+export type XDomain = [number, number];
+
+export function windowDomain(windowStart: string, windowEnd: string): XDomain {
+  return [dayStart(windowStart), dayStart(windowEnd)];
+}
+
+/** About `count` evenly spaced whole-day ticks across the domain, ends included. */
+export function axisTicks([from, to]: XDomain, count = 5): number[] {
+  const days = Math.max(1, Math.round((to - from) / DAY_MS));
+  const steps = Math.min(count - 1, days);
+  return Array.from(
+    { length: steps + 1 },
+    (_, i) => from + Math.round((days * i) / steps) * DAY_MS,
+  );
+}
+
+export interface CfdRow {
+  t: number;
+  done: number;
+  inProgress: number;
+  todo: number;
+}
+
+/**
+ * Cumulative flow rebased so the window starts at 0 for Done (F11): the bands
+ * then show what the window did, not everything ever finished before it.
+ */
+export function cfdRows(days: DailyFlowCount[]): CfdRow[] {
+  const base = days.length > 0 ? days[0].done : 0;
+  return days.map((d) => ({
+    t: dayStart(d.day),
+    done: Math.max(0, d.done - base),
+    inProgress: d.in_progress,
+    todo: d.todo,
+  }));
+}
+
+export function wipRows(days: DailyFlowCount[]) {
+  return days.map((d) => ({ t: dayStart(d.day), wip: d.in_progress }));
+}
+
+/** "Daily throughput (7d)" / "Weekly throughput (90d)": name the bucket, not the window. */
+export function throughputTitle(bucketDays: number, windowLabel: string): string {
+  return `${bucketDays === 1 ? "Daily" : "Weekly"} throughput (${windowLabel})`;
+}
+
+export function throughputRows(buckets: ThroughputBucket[]) {
+  return buckets.map((b) => ({ t: dayStart(b.end), completed: b.completed, start: b.start }));
+}
+
+export function bugRows(buckets: BugBucket[]) {
+  return buckets.map((b) => ({
+    t: dayStart(b.end),
+    created: b.created,
+    completed: b.completed,
+    start: b.start,
+  }));
+}
+
+/** A lead-time histogram plus its window's exact percentiles (null when empty). */
+export interface LeadTimeHistogram {
+  bins: DurationBin[];
+  p50_seconds: number | null;
+  p85_seconds: number | null;
+}
+
+export interface DistributionRow {
+  label: string;
+  count: number;
+}
+
+export interface DistributionMark {
+  /** The bin label the line sits on. */
+  at: string;
+  text: string;
+}
+
+export function leadTimeRows(histogram: LeadTimeHistogram): DistributionRow[] {
+  return histogram.bins.map((b) => ({ label: `${b.start_days}d`, count: b.count }));
+}
+
+/** P50 and P85 on the bins holding them; one "P50 = P85" label when they share a bin (F13). */
+export function percentileMarks(histogram: LeadTimeHistogram): DistributionMark[] {
+  const labels = histogram.bins.map((b) => `${b.start_days}d`);
+  const at = (seconds: number | null) =>
+    seconds == null ? undefined : labels[Math.floor(seconds / DAY_SECONDS)];
+  const p50 = at(histogram.p50_seconds);
+  const p85 = at(histogram.p85_seconds);
+  if (p50 !== undefined && p50 === p85) return [{ at: p50, text: "P50 = P85" }];
+  return [
+    ...(p50 === undefined ? [] : [{ at: p50, text: "P50" }]),
+    ...(p85 === undefined ? [] : [{ at: p85, text: "P85" }]),
+  ];
+}
+
+export interface LeadTimeTrendPoint {
+  captured_on: string;
+  lead_time_p50_seconds: number | null;
+  lead_time_p85_seconds: number | null;
+}
+
+const toDays = (seconds: number | null) =>
+  seconds == null ? null : Math.round((seconds / DAY_SECONDS) * 10) / 10;
+
+/** Snapshots that carry a lead time, as day-valued rows; the trend needs MIN_TREND_POINTS of them. */
+export function trendRows(points: LeadTimeTrendPoint[]) {
+  return points
+    .filter((p) => p.lead_time_p50_seconds != null)
+    .map((p) => ({
+      t: dayStart(p.captured_on),
+      p50: toDays(p.lead_time_p50_seconds),
+      p85: toDays(p.lead_time_p85_seconds),
+    }));
+}
+
+/** Percentile finish dates, ISO, drawn on the histogram as reference lines. */
+export interface ForecastPercentiles {
+  p50Date: string;
+  p85Date: string;
+  /** The date the EM asked about (YYYY-MM-DD); drawn only when it falls on the chart. */
+  targetDate?: string;
+}
+
+/** Forecast bars labelled by finish date, plus the P50/P85/Target lines snapped onto them. */
+export function forecastDistribution(
+  outcomes: OutcomeBucket[],
+  windowEnd: string,
+  percentiles: ForecastPercentiles,
+): { rows: DistributionRow[]; marks: DistributionMark[] } {
+  const originDay = Date.parse(windowEnd.slice(0, 10));
+  const rows = outcomes.map((o) => ({
+    label: tickDay(originDay + o.days * DAY_MS),
+    count: o.trials,
+  }));
+  if (outcomes.length === 0) return { rows, marks: [] };
+  // Whole calendar days between UTC dates, as the backend counts them.
+  const offset = (iso: string) => Math.round((Date.parse(iso.slice(0, 10)) - originDay) / DAY_MS);
+  // Snap forward to the first bucket at or after the day: a percentile can fall
+  // between two occupied buckets, and a line keyed on an absent label draws nothing.
+  const markAt = (iso: string, text: string): DistributionMark => {
+    const index = outcomes.findIndex((o) => o.days >= offset(iso));
+    return { at: rows[index === -1 ? rows.length - 1 : index].label, text };
+  };
+  const marks = [markAt(percentiles.p50Date, "P50"), markAt(percentiles.p85Date, "P85")];
+  const target = percentiles.targetDate;
+  if (target !== undefined) {
+    const day = offset(target);
+    if (day >= outcomes[0].days && day <= outcomes[outcomes.length - 1].days) {
+      marks.push(markAt(target, "Target"));
+    }
+  }
+  return { rows, marks };
+}

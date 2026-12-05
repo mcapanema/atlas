@@ -29,8 +29,12 @@ function Component({ c }: { c: HealthComponent }) {
       </div>
       <ScoreBar score={c.score} tone={TONE[c.band]} />
       <p className="text-xs text-muted-foreground">
-        <BandWord tone={TONE[c.band]}>{WORD[c.band]}</BandWord>
-        {" · "}
+        {c.band === "healthy" ? null : (
+          <>
+            <BandWord tone={TONE[c.band]}>{WORD[c.band]}</BandWord>
+            {" · "}
+          </>
+        )}
         {plainReason(c.reason)}
       </p>
     </li>
@@ -41,12 +45,15 @@ function Component({ c }: { c: HealthComponent }) {
  * Delivery health: the overall score and band word, then each component as a
  * bar with its plain-language reason, so a weak one on a healthy team shows.
  */
-export function HealthStrip({ health, period }: { health: DeliveryHealth; period: string | null }) {
+export function HealthStrip({ health }: { health: DeliveryHealth }) {
   const { score, band } = health;
   return (
     <section aria-label="Delivery health">
       <Card>
         <CardContent className="flex flex-col gap-4">
+          <h2 className="text-sm font-medium">
+            <HelpLabel label="Health" help={[OVERALL_HELP]} />
+          </h2>
           {score == null || band == null ? (
             // The health floor (health_min_sample) leaves small or idle teams unscored.
             <p className="text-sm text-muted-foreground">
@@ -54,16 +61,10 @@ export function HealthStrip({ health, period }: { health: DeliveryHealth; period
             </p>
           ) : (
             <>
-              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <div role="group" aria-label="Overall health" className="flex items-baseline gap-2">
-                  <h2 className="text-sm font-medium">
-                    <HelpLabel label="Health" help={[OVERALL_HELP]} />
-                  </h2>
-                  <span className="font-mono text-2xl font-medium tabular-nums">{score}</span>
-                  <span className="text-xs text-muted-foreground">/100</span>
-                  <BandWord tone={TONE[band]}>{WORD[band]}</BandWord>
-                </div>
-                {period ? <span className="text-xs text-muted-foreground">{period}</span> : null}
+              <div role="group" aria-label="Overall health" className="flex items-baseline gap-2">
+                <span className="font-mono text-2xl font-medium tabular-nums">{score}</span>
+                <span className="text-xs text-muted-foreground">/100</span>
+                <BandWord tone={TONE[band]}>{WORD[band]}</BandWord>
               </div>
               <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-5">
                 {health.components.map((c) => (

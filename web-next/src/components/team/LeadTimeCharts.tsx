@@ -1,0 +1,76 @@
+import type { LeadTimeDistribution } from "@/api/metrics";
+import type { MetricSnapshot } from "@/api/snapshots";
+import { Distribution } from "@/components/charts/Distribution";
+import { LineSeries } from "@/components/charts/LineSeries";
+import {
+  leadTimeRows,
+  MIN_TREND_POINTS,
+  percentileMarks,
+  trendRows,
+  windowDomain,
+} from "@/lib/chartData";
+import { STATS_WINDOW_DAYS } from "@/lib/windows";
+import { ChartCard, ChartEmpty } from "./ChartCard";
+
+const DIST_HELP =
+  "How many completed items fell into each lead-time bucket. A long right tail means a few items took far longer than typical. The dashed lines mark the exact P50 and P85 over this chart's window, so they can differ from the figures above.";
+
+/** The lead-time histogram and the snapshot trend. The trend needs three points (F12). */
+export function LeadTimeCharts({
+  distribution,
+  snapshots,
+  chartLabel,
+}: {
+  distribution: LeadTimeDistribution;
+  snapshots: MetricSnapshot[];
+  chartLabel: string;
+}) {
+  const title = `Lead time distribution (${chartLabel})`;
+  const points = trendRows(snapshots);
+  const completed = distribution.bins.some((b) => b.count > 0);
+  return (
+    <ChartCard title="Lead time" help={[DIST_HELP]}>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-2">
+          <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+          {completed ? (
+            <Distribution
+              label={title}
+              rows={leadTimeRows(distribution)}
+              marks={percentileMarks(distribution)}
+              seriesLabel="Completed items"
+            />
+          ) : (
+            <ChartEmpty>No items completed in this window.</ChartEmpty>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-2">
+          <h3 className="text-xs font-medium text-muted-foreground">Lead time trend</h3>
+          {points.length >= MIN_TREND_POINTS ? (
+            <LineSeries
+              label="Lead time trend"
+              data={points}
+              series={[
+                { key: "p50", label: "P50 (days)", token: 1 },
+                { key: "p85", label: "P85 (days)", token: 2 },
+              ]}
+              domain={windowDomain(
+                new Date(points[0].t).toISOString(),
+                new Date(points[points.length - 1].t).toISOString(),
+              )}
+              legend
+            />
+          ) : (
+            <ChartEmpty>
+              Not enough points: the trend starts once three daily snapshots have a completed item.
+            </ChartEmpty>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Daily snapshots, always the unfiltered {STATS_WINDOW_DAYS}-day baseline, so the filters
+            above don&apos;t move it.
+          </p>
+        </div>
+      </div>
+    </ChartCard>
+  );
+}

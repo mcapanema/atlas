@@ -15,6 +15,11 @@ const badgeVariants = cva(
         outline: "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost: "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // Workflow state kinds (F5): each differs in form, not only tint.
+        todo: "border-dashed border-border text-muted-foreground",
+        started: "bg-primary/10 text-accent-strong",
+        done: "bg-secondary text-secondary-foreground",
+        canceled: "border-border text-muted-foreground line-through",
       },
     },
     defaultVariants: {
