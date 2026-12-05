@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Team } from "@/api/teams";
 import TeamPage from "@/pages/TeamPage";
-import { jsonResponse, requestUrl } from "@/test/fixtures";
+import {
+  doraFixture,
+  flowMetricsFixture,
+  healthFixture,
+  jsonResponse,
+  requestUrl,
+} from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
 
 const team = (id: string, name: string, source: Team["source"] = null): Team => ({
@@ -34,7 +40,7 @@ const history = (dataAsOf: string | null) => ({
   data_as_of: dataAsOf,
 });
 
-const metrics = { window_start: "2026-11-05", window_end: "2026-12-05", completed: 7, wip: 3 };
+const metrics = { ...flowMetricsFixture, completed: 7, wip: 3 };
 
 const stateTimes = {
   window_start: "2026-11-05",
@@ -77,7 +83,9 @@ function stubApi({
     if (url.startsWith("/api/teams")) return jsonResponse(teams);
     if (url.startsWith("/api/metrics/history")) return jsonResponse(history(dataAsOf));
     if (url.startsWith("/api/metrics/state-times")) return jsonResponse(stateTimes);
-    if (url.startsWith("/api/metrics/health")) return jsonResponse({ score: null, band: null });
+    if (url.startsWith("/api/metrics/health"))
+      return jsonResponse({ ...healthFixture, band: "warning" });
+    if (url.startsWith("/api/metrics/dora")) return jsonResponse(doraFixture);
     if (url.startsWith("/api/metrics/bugs")) return jsonResponse({ state: "no_mapping" });
     if (url.startsWith("/api/metrics?")) return jsonResponse(metrics);
     if (url.startsWith("/api/work-items/states")) return jsonResponse(["To do", "In Review"]);
@@ -155,7 +163,7 @@ describe("TeamPage", () => {
     await waitFor(() => expect(search()).toContain("end=2026-12-01"));
     expect(search()).toContain("start=2026-11-05");
     expect(search()).toContain("team=t1");
-    expect(await screen.findByText("5 Nov – 1 Dec 2026")).toBeInTheDocument();
+    expect((await screen.findAllByText("5 Nov – 1 Dec 2026")).length).toBeGreaterThan(0);
   });
 
   it("ignores a half-typed custom date", async () => {
@@ -202,17 +210,45 @@ describe("TeamPage", () => {
     expect(await screen.findByText(/In Review is the constraint/)).toBeInTheDocument();
     expect(screen.getByRole("list", { name: /how work moves/i })).toBeInTheDocument();
     expect(screen.getByText("Bottleneck")).toBeInTheDocument();
-    expect(screen.getByText("Last 30 days · 5 Nov – 5 Dec 2026")).toBeInTheDocument();
+    expect(screen.getAllByText("Last 30 days · 5 Nov – 5 Dec 2026").length).toBeGreaterThan(0);
   });
 
   it("keeps the header when the diagram's data fails, and retries", async () => {
-    const fetchSpy = stubApi({ failing: "/api/metrics/state-times" });
+    const fetchSpy = stubApi({ failing: "/api/forecasts" });
     show("/teams?team=t1");
     expect(await screen.findByText(/System diagram couldn't load/)).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Team" })).toBeInTheDocument();
     const before = fetchSpy.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(fetchSpy.mock.calls.length).toBeGreaterThan(before));
+  });
+
+  it("shows health, delivery performance and flow figures after the diagram", async () => {
+    stubApi({});
+    show("/teams?team=t1");
+    const diagram = await screen.findByRole("list", { name: /how work moves/i });
+    const health = await screen.findByRole("region", { name: "Delivery health" });
+    const dora = await screen.findByRole("region", { name: "Delivery performance" });
+    const flow = await screen.findByRole("region", { name: "Flow figures" });
+    const follows = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(diagram, health)).toBe(true);
+    expect(follows(health, dora)).toBe(true);
+    expect(follows(dora, flow)).toBe(true);
+  });
+
+  it.each([
+    ["/api/metrics/health", "Delivery health", "Delivery performance"],
+    ["/api/metrics/dora", "Delivery performance", "Delivery health"],
+    ["/api/metrics?", "Flow figures", "Delivery health"],
+    ["/api/metrics/state-times", "Flow figures", "Delivery health"],
+  ])("keeps the other sections when %s fails", async (failing, title, other) => {
+    stubApi({ failing });
+    show("/teams?team=t1");
+    expect(
+      (await screen.findAllByText(new RegExp(`${title} couldn't load`))).length,
+    ).toBeGreaterThan(0);
+    expect(await screen.findByRole("region", { name: other })).toBeInTheDocument();
   });
 
   it("switches team through the URL", async () => {

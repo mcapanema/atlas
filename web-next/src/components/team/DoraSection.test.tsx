@@ -1,0 +1,46 @@
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { doraFixture } from "@/test/fixtures";
+import { renderWithClient } from "@/test/render";
+import { DoraSection } from "./DoraSection";
+
+describe("DoraSection", () => {
+  it("links the connectors page when no repositories are mapped", () => {
+    renderWithClient(<DoraSection data={{ ...doraFixture, codebases: 0 }} window="30d" />);
+    expect(screen.getByRole("link", { name: /Connectors/ })).toHaveAttribute("href", "/connectors");
+  });
+
+  it("shows each key with its figure, band word and sample", () => {
+    renderWithClient(<DoraSection data={doraFixture} window="30d" />);
+    expect(screen.getByText("Delivery performance (DORA, 30d)")).toBeInTheDocument();
+    expect(screen.getByText("1.4 / week")).toBeInTheDocument();
+    expect(screen.getByText("18h")).toBeInTheDocument();
+    expect(screen.getByText("25%")).toBeInTheDocument();
+    expect(screen.getByText("2h")).toBeInTheDocument();
+    expect(screen.getAllByText("High")).toHaveLength(2);
+    expect(screen.getByText("Low")).toBeInTheDocument();
+    expect(screen.getByText(/2 of 8 deployments failed/)).toBeInTheDocument();
+    expect(screen.getByText("Too few restores (3 of 5)")).toBeInTheDocument();
+  });
+
+  it("dashes values without a sample and names every band", () => {
+    renderWithClient(
+      <DoraSection
+        data={{
+          ...doraFixture,
+          deploy_frequency_band: "elite",
+          lead_time_band: "medium",
+          lead_time_median_seconds: null,
+          change_failure_rate: null,
+          restore_median_seconds: null,
+          restores: 0,
+        }}
+        window="30d"
+      />,
+    );
+    expect(screen.getByText("Elite")).toBeInTheDocument();
+    expect(screen.getByText("Medium")).toBeInTheDocument();
+    expect(screen.getAllByText("—")).toHaveLength(3);
+  });
+});

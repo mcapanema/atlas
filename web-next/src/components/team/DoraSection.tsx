@@ -1,0 +1,146 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+
+import type { DoraBand, DoraMetrics } from "@/api/metrics";
+import { Card, CardContent } from "@/components/ui/card";
+import { formatSeconds } from "@/lib/duration";
+import { BandWord, type Tone } from "./BandWord";
+import { HelpLabel } from "./HelpLabel";
+
+const WORD: Record<DoraBand, string> = {
+  elite: "Elite",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+};
+const TONE: Record<DoraBand, Tone> = {
+  elite: "healthy",
+  high: "healthy",
+  medium: "watch",
+  low: "breach",
+};
+
+const SECTION_HELP =
+  "DORA's four keys from the team's mapped repositories over the selected window. Failed changes include deployments that errored and incidents (issues with an incident label).";
+
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
+function Key({
+  label,
+  help,
+  value,
+  band,
+  sample,
+  min,
+  tooFew,
+  children,
+}: {
+  label: string;
+  help: string;
+  value: string;
+  band: DoraBand | null;
+  sample: number;
+  min: number;
+  tooFew: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
+      <dt className="text-xs text-muted-foreground">
+        <HelpLabel label={label} help={[help]} />
+      </dt>
+      <dd className="flex flex-col gap-1">
+        <span className="font-mono text-xl font-medium tabular-nums">{value}</span>
+        <span className="text-xs text-muted-foreground">
+          {band === null ? (
+            `Too few ${tooFew} (${sample} of ${min})`
+          ) : (
+            <>
+              <BandWord tone={TONE[band]}>{WORD[band]}</BandWord> · {children}
+            </>
+          )}
+        </span>
+      </dd>
+    </div>
+  );
+}
+
+/** Delivery performance (DORA): four keys, each a value, its band word and its sample. */
+export function DoraSection({ data, window }: { data: DoraMetrics; window: string }) {
+  const min = data.min_sample;
+  const lead = data.lead_time_median_seconds;
+  const rate = data.change_failure_rate;
+  const restore = data.restore_median_seconds;
+  return (
+    <section aria-label="Delivery performance">
+      <Card>
+        <CardContent className="flex flex-col gap-4">
+          <h2 className="text-sm font-medium">
+            <HelpLabel label={`Delivery performance (DORA, ${window})`} help={[SECTION_HELP]} />
+          </h2>
+          {data.codebases === 0 ? (
+            <p className="max-w-prose text-sm text-muted-foreground">
+              No repositories are mapped to this team yet.{" "}
+              <Link to="/connectors" className="text-foreground underline underline-offset-4">
+                Map a repository to this team on the Connectors page
+              </Link>{" "}
+              to measure DORA.
+            </p>
+          ) : (
+            <dl className="flex flex-wrap gap-x-6 gap-y-4">
+              <Key
+                label="Deploy frequency"
+                help="Successful deployments to production per week over the selected window."
+                value={`${data.deploys_per_week.toFixed(1)} / week`}
+                band={data.deploy_frequency_band}
+                sample={data.deployments}
+                min={min}
+                tooFew="deployments"
+              >
+                {plural(data.deployments, "deployment")}
+              </Key>
+              <Key
+                label="Change lead time"
+                help="Median time from a change's first commit to its deployment."
+                value={lead === null || data.lead_time_changes === 0 ? "—" : formatSeconds(lead)}
+                band={data.lead_time_band}
+                sample={data.lead_time_changes}
+                min={min}
+                tooFew="changes"
+              >
+                {plural(data.lead_time_changes, "change")}
+              </Key>
+              <Key
+                label="Change failure rate"
+                help="Share of finished deployments that failed or were followed by an incident."
+                value={
+                  rate === null || data.finished_deployments === 0
+                    ? "—"
+                    : `${Math.round(rate * 100)}%`
+                }
+                band={data.change_failure_band}
+                sample={data.finished_deployments}
+                min={min}
+                tooFew="deployments"
+              >
+                {data.failed_deployments} of {plural(data.finished_deployments, "deployment")}{" "}
+                failed
+              </Key>
+              <Key
+                label="Time to restore"
+                help="Median time to recover: from an incident opening to its resolution, or from a failed deployment to the next successful one."
+                value={restore === null || data.restores === 0 ? "—" : formatSeconds(restore)}
+                band={data.restore_band}
+                sample={data.restores}
+                min={min}
+                tooFew="restores"
+              >
+                {plural(data.restores, "restore")}
+              </Key>
+            </dl>
+          )}
+        </CardContent>
+      </Card>
+    </section>
+  );
+}

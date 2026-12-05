@@ -1,0 +1,59 @@
+/**
+ * Delivery-health reading shared by the Executive and Team dashboards.
+ * Pure — no React.
+ */
+
+import type { DeliveryHealth, HealthComponent } from "@/api/metrics";
+
+/** Warning and critical need an EM's attention; healthy and unscored don't. */
+export function isAtRisk(health: DeliveryHealth | undefined): boolean {
+  return health?.band === "critical" || health?.band === "warning";
+}
+
+/** The `count` lowest-scoring components — why a team scores where it does. */
+export function weakestComponents(health: DeliveryHealth, count: number): HealthComponent[] {
+  return [...health.components].sort((a, b) => a.score - b.score).slice(0, count);
+}
+
+// How each component is scored. These mirror app/domain/metrics/health.py;
+// the scales and weights they name are the team's Metric rules.
+const COMPONENT_HELP = new Map<string, string>([
+  [
+    "predictability",
+    "Share of the window's completed items that finished within the service level: the aging percentile of cycle times over the aging history before the window. Meeting it at that percentile's own rate scores 100; at the floor in Metric rules it scores 0.",
+  ],
+  [
+    "efficiency",
+    "Flow efficiency of the items completed in the window: the share of their in-progress time that was not blocked and not in a waiting state.",
+  ],
+  [
+    "flow",
+    "Throughput trend: items completed in the recent half of the window against the half before it. Holding steady or growing scores 100.",
+  ],
+  [
+    "stability",
+    "Work in progress measured in weeks of throughput. At or under the best weeks in Metric rules scores 100; at or over the worst scores 0.",
+  ],
+  [
+    "risk",
+    "Share of in-progress items that are blocked, or in progress longer than the team's aging percentile of cycle times over its aging history (longer than the whole history, when nothing completed in it). None at risk scores 100.",
+  ],
+]);
+
+/**
+ * The backend's reason in plain words (F10): the aging limit says what it
+ * means, and any remaining percentile is written P85, never p85.
+ */
+export function plainReason(reason: string): string {
+  return reason
+    .replace(
+      /(\d+ of \d+ in-progress items) blocked or aging past cycle p(\d+)/,
+      "$1 are blocked or older than $2% of recent cycle times",
+    )
+    .replace(/\bp(\d+)\b/g, "P$1");
+}
+
+/** A component's hover definition; undefined for a name this build doesn't know. */
+export function componentHelp(name: string): string | undefined {
+  return COMPONENT_HELP.get(name);
+}

@@ -1,9 +1,21 @@
 import type { MetricsFilters } from "../api/metrics";
-import { formatRange } from "./dates";
+import { formatDay, formatRange } from "./dates";
 import { STATS_WINDOW_DAYS } from "./windows";
 
 /** URL keys, same as classic: window, start, end, types (comma-joined), xstates (comma-joined). */
 const KEYS = ["window", "start", "end", "types", "xstates"] as const;
+
+/** "30d" for a preset, "5 Nov 2026 – 5 Dec 2026" for a custom range. */
+export function windowLabel(filters: MetricsFilters, defaultDays: number): string {
+  if (filters.start && filters.end) {
+    return `${formatDay(filters.start)} – ${formatDay(filters.end)}`;
+  }
+  return `${filters.windowDays ?? defaultDays}d`;
+}
+
+export function isRanged(filters: MetricsFilters): boolean {
+  return Boolean(filters.start && filters.end);
+}
 
 export function filtersFromSearchParams(params: URLSearchParams): MetricsFilters {
   const filters: MetricsFilters = {};

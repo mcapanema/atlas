@@ -14,6 +14,7 @@ import { useTeams, type Team } from "@/api/teams";
 import { useWorkItemStates } from "@/api/workItems";
 import { SectionError } from "@/components/team/SectionError";
 import { TeamHeader } from "@/components/team/TeamHeader";
+import { TeamMetricSections } from "@/components/team/TeamMetricSections";
 import { TeamSystemDiagram } from "@/components/team/TeamSystemDiagram";
 import { Skeleton } from "@/components/ui/skeleton";
 import { teamHeadline } from "@/lib/headline";
@@ -123,6 +124,12 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
       ) : (
         <Skeleton className="h-32 w-full" />
       )}
+      <TeamMetricSections
+        scope={{ teamId: team.id }}
+        filters={filters}
+        health={health}
+        period={periodText(filters, history.data)}
+      />
     </div>
   );
 }

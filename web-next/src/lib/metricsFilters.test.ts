@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { applyFiltersToSearchParams, filtersFromSearchParams, periodText } from "./metricsFilters";
+import {
+  applyFiltersToSearchParams,
+  filtersFromSearchParams,
+  isRanged,
+  periodText,
+  windowLabel,
+} from "./metricsFilters";
 
 describe("filtersFromSearchParams", () => {
   it("reads window, types and excluded states", () => {
@@ -55,5 +61,20 @@ describe("periodText", () => {
 
   it("is null for a preset until the window is known", () => {
     expect(periodText({}, undefined)).toBeNull();
+  });
+});
+
+describe("windowLabel / isRanged", () => {
+  it("labels a preset in days and a range by its dates", () => {
+    expect(windowLabel({ windowDays: 90 }, 30)).toBe("90d");
+    expect(windowLabel({}, 30)).toBe("30d");
+    expect(windowLabel({ start: "2026-11-05", end: "2026-12-05" }, 30)).toBe(
+      "5 Nov 2026 – 5 Dec 2026",
+    );
+  });
+
+  it("is ranged only with both ends", () => {
+    expect(isRanged({ start: "2026-11-05", end: "2026-12-05" })).toBe(true);
+    expect(isRanged({ start: "2026-11-05" })).toBe(false);
   });
 });
