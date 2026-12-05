@@ -1,6 +1,7 @@
 // Canary for the complexity ceilings CI's lint job enforces (eslint.config.js).
 // If the ceilings block is deleted or its `files` glob stops matching product
 // code, `eslint .` stays green and the gate vanishes silently; this fails.
+import { readFileSync } from "node:fs";
 import { ESLint, type Linter } from "eslint";
 
 // Resolved configs normalise severity "error" to 2.
@@ -44,6 +45,30 @@ describe("lint gates", () => {
     ]) {
       const config = rules[`shadcn/${id}`] as unknown[] | undefined;
       expect(config?.[0], id).toBe(2);
+    }
+  });
+
+  it("tokens define both modes", () => {
+    const css = readFileSync("src/index.css", "utf8");
+    const block = (selector: string) => css.split(`\n${selector} {`)[1]?.split("\n}")[0] ?? "";
+    const tokens = [
+      ...["background", "foreground", "card", "card-foreground", "popover"],
+      ...["popover-foreground", "primary", "primary-foreground", "secondary"],
+      ...["secondary-foreground", "muted", "muted-foreground", "accent", "accent-foreground"],
+      ...["destructive", "border", "input", "ring", "chart-1", "chart-2", "chart-3", "chart-4"],
+      ...["chart-5", "sidebar", "sidebar-foreground", "sidebar-primary"],
+      ...["sidebar-primary-foreground", "sidebar-accent", "sidebar-accent-foreground"],
+      ...["sidebar-border", "sidebar-ring", "accent-strong"],
+      ...["status-healthy", "status-watch", "status-breach"],
+    ];
+
+    for (const selector of [":root", ".dark"]) {
+      for (const token of tokens) {
+        expect(block(selector), `${selector} ${token}`).toContain(`--${token}:`);
+      }
+    }
+    for (const token of ["font-sans", "font-mono"]) {
+      expect(css).toContain(`--${token}:`);
     }
   });
 
