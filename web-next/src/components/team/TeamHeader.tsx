@@ -57,8 +57,8 @@ export function TeamHeader({
     onFiltersChange({ ...filters, [key]: next.length ? next : undefined });
   return (
     <header className="flex flex-col gap-3">
-      <h1 className="sr-only">Team</h1>
-      <div className="min-h-8 max-w-prose text-xl font-medium text-balance">{headline}</div>
+      <h1 className="text-2xl font-semibold tracking-tight">{team.name}</h1>
+      <p className="min-h-6 max-w-prose text-lg text-balance text-muted-foreground">{headline}</p>
       <div className="flex flex-wrap items-center gap-2">
         <Select value={team.id} onValueChange={(id) => id && onTeamChange(id)} items={teamItems}>
           <SelectTrigger aria-label="Team" className="w-52">

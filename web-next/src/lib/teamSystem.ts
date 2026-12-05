@@ -18,6 +18,8 @@ export interface TeamSystem {
   stages: StageReading[];
   bottleneck: string | null;
   forecastP85: string | null;
+  /** Items the forecast counts; 0 means nothing is left to forecast. Null without a forecast. */
+  forecastRemaining: number | null;
 }
 
 interface Input {
@@ -84,5 +86,6 @@ export function deriveTeamSystem(i: Input): TeamSystem {
     stages: orderedStages(i.stateTimes, i.stateOrder),
     bottleneck: i.stateTimes.bottleneck,
     forecastP85: i.forecast?.completion?.p85_date ?? null,
+    forecastRemaining: i.forecast?.remaining ?? null,
   };
 }

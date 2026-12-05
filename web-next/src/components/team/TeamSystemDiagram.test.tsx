@@ -22,6 +22,7 @@ const base: TeamSystem = {
   stages: [stage("To do", { isWait: true }), stage("In Review", { isBottleneck: true })],
   bottleneck: "In Review",
   forecastP85: "2027-02-02",
+  forecastRemaining: 227,
 };
 
 const items = () =>
@@ -120,5 +121,22 @@ describe("TeamSystemDiagram", () => {
   it("marks the list explicitly for assistive tech", () => {
     render(<TeamSystemDiagram system={base} />);
     expect(screen.getByRole("list", { name: /how work moves/i })).toHaveAttribute("role", "list");
+  });
+
+  it("shows how many items the forecast counts", () => {
+    render(<TeamSystemDiagram system={base} />);
+    expect(screen.getByText("227 remaining")).toBeInTheDocument();
+  });
+
+  it("says nothing remains instead of showing a date", () => {
+    render(<TeamSystemDiagram system={{ ...base, forecastRemaining: 0 }} />);
+    const node = items().find((li) => li.textContent?.includes("Forecast P85"));
+    expect(node?.textContent).toContain("Nothing remaining");
+    expect(node?.textContent).not.toContain("2027");
+  });
+
+  it("gives an honest reason when the forecast failed to load", () => {
+    render(<TeamSystemDiagram system={{ ...base, forecastP85: null, forecastRemaining: null }} />);
+    expect(screen.getByText("Not available")).toBeInTheDocument();
   });
 });

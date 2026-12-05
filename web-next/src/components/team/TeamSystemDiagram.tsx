@@ -90,6 +90,22 @@ function Stage({ s }: { s: StageReading }) {
   );
 }
 
+function Forecast({ date, remaining }: { date: string | null; remaining: number | null }) {
+  let body: ReactNode;
+  if (remaining === 0) body = <p className="text-sm text-muted-foreground">Nothing remaining</p>;
+  else if (date === null) {
+    body = <NotAvailable why="No completion forecast has been run for this team." />;
+  } else {
+    body = (
+      <>
+        <Figure>{date}</Figure>
+        {remaining === null ? null : <Sub>{remaining} remaining</Sub>}
+      </>
+    );
+  }
+  return <Node label="Forecast P85">{body}</Node>;
+}
+
 export function TeamSystemDiagram({ system }: { system: TeamSystem }) {
   const { loadWeeks, bugShare } = system;
   const forecastDate = system.forecastP85 === null ? null : formatForecast(system.forecastP85);
@@ -118,13 +134,7 @@ export function TeamSystemDiagram({ system }: { system: TeamSystem }) {
             <Sub>{loadWeeks.toFixed(1)} weeks of work in flight</Sub>
           )}
         </Node>
-        <Node label="Forecast P85">
-          {forecastDate === null ? (
-            <NotAvailable why="No completion forecast has been run for this team." />
-          ) : (
-            <Figure>{forecastDate}</Figure>
-          )}
-        </Node>
+        <Forecast date={forecastDate} remaining={system.forecastRemaining} />
       </ol>
       {bugShare === null ? null : (
         <p className="text-sm text-muted-foreground">

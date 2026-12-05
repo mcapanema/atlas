@@ -61,15 +61,18 @@ interface Setup {
   teams?: Team[];
   dataAsOf?: string | null;
   failing?: string;
+  hanging?: string;
 }
 
 function stubApi({
   teams = [team("t1", "Alpha"), team("t2", "Beta")],
   dataAsOf = null,
   failing,
+  hanging,
 }: Setup) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
+    if (hanging && url.includes(hanging)) return new Promise<Response>(() => {});
     if (failing && url.includes(failing)) return jsonResponse({ detail: "boom" }, 500);
     if (url.startsWith("/api/teams")) return jsonResponse(teams);
     if (url.startsWith("/api/metrics/history")) return jsonResponse(history(dataAsOf));
@@ -238,5 +241,69 @@ describe("TeamPage", () => {
     stubApi({ failing: "/api/teams" });
     show("/teams");
     expect(await screen.findByText(/Teams couldn't load/)).toBeInTheDocument();
+  });
+
+  it.each(["/api/forecasts", "/api/metrics/bugs", "/api/work-items/states"])(
+    "reports a failed %s on the diagram instead of a false reading",
+    async (failing) => {
+      stubApi({ failing });
+      show("/teams?team=t1");
+      expect(await screen.findByText(/System diagram couldn't load/)).toBeInTheDocument();
+      expect(screen.queryByRole("list", { name: /how work moves/i })).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["/api/forecasts", "/api/metrics/bugs", "/api/work-items/states"])(
+    "holds the diagram back while %s is loading",
+    async (hanging) => {
+      stubApi({ hanging });
+      show("/teams?team=t1");
+      await screen.findByRole("combobox", { name: "Team" });
+      await new Promise((r) => setTimeout(r, 100));
+      expect(screen.queryByRole("list", { name: /how work moves/i })).not.toBeInTheDocument();
+      expect(screen.queryByText(/is the constraint/)).not.toBeInTheDocument();
+    },
+  );
+
+  it("shows Sync for a team as the API returns it, with an external id and no tracker", async () => {
+    const real: Team = {
+      ...team("t1", "Alpha"),
+      external_id: "d5c9e0a1-0000-4000-8000-000000000001",
+      created_at: "2026-10-01T00:00:00.000000Z",
+    };
+    stubApi({ teams: [real] });
+    show("/teams?team=t1");
+    expect(await screen.findByRole("button", { name: "Sync" })).toBeInTheDocument();
+  });
+
+  it("titles the page with the team name and leads with the headline", async () => {
+    stubApi({});
+    show("/teams?team=t2");
+    expect(await screen.findByRole("heading", { level: 1, name: "Beta" })).toBeVisible();
+    expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();
+  });
+
+  it("rejects a range whose start passes its end", async () => {
+    stubApi({});
+    show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
+    fireEvent.change(await screen.findByLabelText("Range start"), {
+      target: { value: "2026-12-20" },
+    });
+    fireEvent.change(screen.getByLabelText("Range end"), { target: { value: "2026-11-01" } });
+    expect(search()).toContain("start=2026-11-05");
+    expect(search()).toContain("end=2026-12-05");
+  });
+
+  it("drops excluded states when the team changes", async () => {
+    stubApi({});
+    show("/teams?team=t1&window=14&xstates=Done");
+    fireEvent.click(await screen.findByRole("combobox", { name: "Team" }));
+    const option = await screen.findByRole("option", { name: "Beta" });
+    fireEvent.pointerDown(option);
+    fireEvent.mouseUp(option);
+    fireEvent.click(option);
+    await waitFor(() => expect(search()).toContain("team=t2"));
+    expect(search()).toContain("window=14");
+    expect(search()).not.toContain("xstates");
   });
 });

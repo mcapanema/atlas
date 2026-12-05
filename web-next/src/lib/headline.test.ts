@@ -12,6 +12,7 @@ const sys = (o: Partial<TeamSystem>): TeamSystem => ({
   stages: [],
   bottleneck: null,
   forecastP85: null,
+  forecastRemaining: null,
   ...o,
 });
 const healthy = { band: "healthy", score: 96.8 } as DeliveryHealth;

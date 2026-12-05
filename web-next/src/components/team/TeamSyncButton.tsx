@@ -5,9 +5,14 @@ import type { Team } from "@/api/teams";
 import { Button } from "@/components/ui/button";
 import { syncOutcome } from "@/lib/syncOutcome";
 
-/** Pulls one team's latest issues from its tracker. Nothing for a team made in Atlas. */
+/**
+ * Pulls one team's latest issues from its tracker. Nothing for a team made in
+ * Atlas. A team with an external id but no recorded tracker predates the
+ * tracker column and was synced from Linear (the migration's own backfill).
+ */
 export function TeamSyncButton({ team }: { team: Team }) {
-  return team.source ? <TrackerTeamSync team={team} tracker={team.source} /> : null;
+  const tracker = team.source ?? (team.external_id ? "linear" : null);
+  return tracker ? <TrackerTeamSync team={team} tracker={tracker} /> : null;
 }
 
 function TrackerTeamSync({ team, tracker }: { team: Team; tracker: "linear" | "jira" }) {

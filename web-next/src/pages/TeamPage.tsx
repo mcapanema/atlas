@@ -82,8 +82,13 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const bugs = useBugMetrics(team.id, filters);
   const forecast = useForecast(scope, { filters });
 
+  // The diagram reads all five; until each settles it must not show a reading
+  // that is really "not loaded yet" (or "failed"), so they gate it together.
+  const parts = [history, metrics, stateTimes, states, bugs, forecast];
+  const failed = parts.filter((q) => q.isError);
+  const settled = parts.every((q) => q.isSuccess);
   const system =
-    history.data && metrics.data && stateTimes.data
+    settled && history.data && metrics.data && stateTimes.data
       ? deriveTeamSystem({
           history: history.data,
           metrics: metrics.data,
@@ -93,7 +98,6 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           forecast: forecast.data,
         })
       : null;
-  const failed = [history, metrics, stateTimes].filter((q) => q.isError);
 
   return (
     <div className="flex flex-col gap-6">
@@ -105,7 +109,8 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         headline={system ? teamHeadline(system, health.data) : null}
         period={periodText(filters, history.data)}
         fresh={freshness(history.data?.data_as_of ?? null, new Date())}
-        onTeamChange={(id) => update(filters, id)}
+        // State options belong to the team, so its excluded states don't carry over.
+        onTeamChange={(id) => update({ ...filters, excludeStates: undefined }, id)}
         onFiltersChange={update}
       />
       {failed.length > 0 ? (

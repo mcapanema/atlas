@@ -143,6 +143,12 @@ describe("deriveTeamSystem", () => {
     ]);
   });
 
+  it("carries the forecast's remaining count, null without a forecast", () => {
+    expect(deriveTeamSystem(base).forecastRemaining).toBeNull();
+    const forecast = { remaining: 227, completion: null } as Forecast;
+    expect(deriveTeamSystem({ ...base, forecast }).forecastRemaining).toBe(227);
+  });
+
   it("forecastP85 is null without a forecast", () => {
     expect(deriveTeamSystem(base).forecastP85).toBeNull();
     expect(

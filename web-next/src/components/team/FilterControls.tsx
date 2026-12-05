@@ -47,7 +47,10 @@ export function PeriodControl({
     onChange({ ...itemFilters, start: isoDay(from), end: isoDay(today) });
   };
   const setBound = (bound: "start" | "end", next: string) => {
-    if (ISO_DAY.test(next) && start && end) onChange({ ...itemFilters, start, end, [bound]: next });
+    if (!ISO_DAY.test(next) || !start || !end) return;
+    const range = { start, end, [bound]: next };
+    // A range that runs backwards is not written to the URL.
+    if (range.start <= range.end) onChange({ ...itemFilters, ...range });
   };
   return (
     <>
