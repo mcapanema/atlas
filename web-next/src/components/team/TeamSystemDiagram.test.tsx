@@ -1,0 +1,87 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import type { StageReading, TeamSystem } from "../../lib/teamSystem";
+import { TeamSystemDiagram } from "./TeamSystemDiagram";
+
+const stage = (state: string, over: Partial<StageReading> = {}): StageReading => ({
+  state,
+  wip: 3,
+  medianSeconds: 93_600,
+  share: 0.25,
+  isWait: false,
+  isBottleneck: false,
+  ...over,
+});
+
+const base: TeamSystem = {
+  arrivalsPerWeek: 70,
+  completionsPerWeek: 72,
+  loadWeeks: 1.5,
+  bugShare: 0.19,
+  stages: [stage("To do", { isWait: true }), stage("In Review", { isBottleneck: true })],
+  bottleneck: "In Review",
+  forecastP85: "2027-02-02",
+};
+
+const items = () =>
+  within(screen.getByRole("list", { name: /how work moves/i })).getAllByRole("listitem");
+
+describe("TeamSystemDiagram", () => {
+  it("lists arrivals, every stage, completions and forecast in order", () => {
+    render(<TeamSystemDiagram system={base} />);
+    const text = items().map((li) => li.textContent ?? "");
+    expect(text).toHaveLength(5);
+    expect(text[0]).toContain("Arrivals");
+    expect(text[0]).toContain("70");
+    expect(text[1]).toContain("To do");
+    expect(text[2]).toContain("In Review");
+    expect(text[3]).toContain("Completions");
+    expect(text[4]).toContain("Forecast P85");
+    expect(text[4]).toContain("2 Feb 2027");
+  });
+
+  it("marks the bottleneck with text", () => {
+    render(<TeamSystemDiagram system={base} />);
+    const marked = items().filter((li) => li.textContent?.includes("Bottleneck"));
+    expect(marked).toHaveLength(1);
+    expect(marked[0]?.textContent).toContain("In Review");
+  });
+
+  it("shows Not available for null load", () => {
+    render(<TeamSystemDiagram system={{ ...base, loadWeeks: null }} />);
+    expect(screen.getByText("Not available")).toBeInTheDocument();
+  });
+
+  it("shows Not available for a null forecast and null arrivals", () => {
+    render(<TeamSystemDiagram system={{ ...base, forecastP85: null, arrivalsPerWeek: null }} />);
+    expect(screen.getAllByText("Not available")).toHaveLength(2);
+  });
+
+  it("renders a negative arrival rate honestly", () => {
+    render(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: -3 }} />);
+    expect(items()[0]?.textContent).toContain("−3");
+  });
+
+  it("TeamSystemDiagram renders every state for a 9-state workflow", () => {
+    const names = Array.from(
+      { length: 9 },
+      (_, i) => `Waiting for a very long stage name ${i + 1}`,
+    );
+    render(
+      <TeamSystemDiagram
+        system={{ ...base, stages: names.map((n) => stage(n)), bottleneck: null }}
+      />,
+    );
+    expect(items()).toHaveLength(9 + 3);
+    for (const n of names) expect(screen.getByText(n)).toBeInTheDocument();
+    expect(screen.queryByText("Bottleneck")).not.toBeInTheDocument();
+  });
+
+  it("shows the bug share caption only when bugShare is not null", () => {
+    const { rerender } = render(<TeamSystemDiagram system={base} />);
+    expect(screen.getByText("19% of completed work was bugs")).toBeInTheDocument();
+    rerender(<TeamSystemDiagram system={{ ...base, bugShare: null }} />);
+    expect(screen.queryByText(/was bugs/)).not.toBeInTheDocument();
+  });
+});
