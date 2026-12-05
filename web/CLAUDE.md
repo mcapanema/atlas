@@ -60,6 +60,9 @@ Node's major version lives in `.nvmrc` (CI reads it); the root
   justification.
 - `knip`: no unused files, dependencies, or exports — delete dead code
   rather than ignoring it.
+  Sole exception: `playwright`, which no source imports — the global design
+  skills' browser-QA scripts (impeccable/jury/taste) resolve it from `web/`.
+  Its browser is a one-time `npx playwright install chromium` per machine.
 
 ## Tests
 
