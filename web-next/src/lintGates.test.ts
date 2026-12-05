@@ -30,4 +30,28 @@ describe("lint gates", () => {
 
     expect(rules["complexity"]).toBeUndefined();
   });
+
+  it("product code enforces the shadcn design-system rules", async () => {
+    const rules = await rulesFor("src/App.tsx");
+
+    for (const id of [
+      "no-restyle",
+      "no-raw-colors",
+      "no-arbitrary-values",
+      "no-inline-styles",
+      "no-unknown-classes",
+      "require-static-classes",
+    ]) {
+      const config = rules[`shadcn/${id}`] as unknown[] | undefined;
+      expect(config?.[0], id).toBe(2);
+    }
+  });
+
+  it("a raw colour class is rejected", async () => {
+    const [result] = await new ESLint().lintText('<div className="bg-pink-500" />', {
+      filePath: "src/App.tsx",
+    });
+
+    expect(result?.messages.map((m) => m.ruleId)).toContain("shadcn/no-raw-colors");
+  });
 });

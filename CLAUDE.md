@@ -88,6 +88,7 @@ and Dependabot are summarized in `CONTRIBUTING.md`.
 | `app/cli.py` | terminal entry point (`reset-password`); a second composition root |
 | `app/config.py` | all runtime config (`ATLAS_`-prefixed `Settings`) |
 | `web/` | React frontend (design brief: `PRODUCT.md`) |
+| `web-next/` | new shadcn/ui frontend, served at `/next` during the revamp (`web-next/CLAUDE.md`) |
 | `migrations/` | Alembic migrations |
 | `data/` | the SQLite database (gitignored), shared by local runs and Docker |
 | `tests/` | mirrors `app/`, one subtree per layer |

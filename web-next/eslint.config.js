@@ -1,4 +1,5 @@
 import js from "@eslint/js";
+import { plugin as shadcn } from "@shadcn/lint";
 import { defineConfig } from "eslint/config";
 import reactHooks from "eslint-plugin-react-hooks";
 import { reactRefresh } from "eslint-plugin-react-refresh";
@@ -39,6 +40,32 @@ export default defineConfig([
       "max-nested-callbacks": ["error", 3],
       "max-lines-per-function": ["error", { max: 120, skipBlankLines: true, skipComments: true }],
       "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
+    // Design-system rules: product code composes src/components/ui and the
+    // tokens in src/index.css; it never restyles. Fix by adding a variant in
+    // the ui/ file, not by disabling a rule.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/components/ui/**"],
+    plugins: { shadcn },
+    rules: {
+      "shadcn/no-restyle": [
+        "error",
+        {
+          allow: ["layout"],
+          contracts: [
+            { pattern: "^Button$", allow: ["w-full", "mt-*", "mb-*"] },
+            { pattern: "^CardTitle$", allow: ["layout", "typography"], deny: ["font-*"] },
+            { pattern: "^CardContent$", allow: ["layout", "spacing"] },
+          ],
+        },
+      ],
+      "shadcn/no-raw-colors": "error",
+      "shadcn/no-arbitrary-values": "error",
+      "shadcn/no-inline-styles": "error",
+      "shadcn/no-unknown-classes": "error",
+      "shadcn/require-static-classes": "error",
     },
   },
   {
