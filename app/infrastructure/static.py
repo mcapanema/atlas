@@ -5,6 +5,21 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
+NEXT_DIST = Path(__file__).resolve().parents[2] / "web-next" / "dist"
+
+
+def mount_next_spa(app: FastAPI) -> None:
+    """Serve the web-next app at /next. Must be called before mount_spa, whose
+    catch-all would otherwise swallow /next/*. No-op when it isn't built."""
+    if not NEXT_DIST.exists():
+        return
+
+    app.mount("/next/assets", StaticFiles(directory=NEXT_DIST / "assets"), name="next-assets")
+
+    @app.get("/next", include_in_schema=False)
+    @app.get("/next/{full_path:path}", include_in_schema=False)
+    async def serve_next_spa(full_path: str = "") -> FileResponse:
+        return FileResponse(NEXT_DIST / "index.html")
 
 
 def mount_spa(app: FastAPI) -> None:
