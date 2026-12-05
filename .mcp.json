@@ -3,7 +3,7 @@
     "shadcn": {
       "command": "npx",
       "args": [
-        "shadcn@latest",
+        "shadcn@4.24.1",
         "mcp"
       ]
     }

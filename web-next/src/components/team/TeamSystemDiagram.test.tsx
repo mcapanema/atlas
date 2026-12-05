@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
@@ -91,6 +91,21 @@ describe("TeamSystemDiagram", () => {
     expect(screen.getByText(/place 6 of the 17 items in progress/)).toBeInTheDocument();
     rerender(<TeamSystemDiagram system={base} />);
     expect(screen.queryByText(/items in progress/)).not.toBeInTheDocument();
+  });
+
+  it("does not claim a mismatch when stages place more than the work in progress, or none exist", () => {
+    const { rerender } = render(<TeamSystemDiagram system={{ ...base, wip: 5 }} />);
+    expect(screen.queryByText(/items in progress/)).not.toBeInTheDocument();
+    rerender(<TeamSystemDiagram system={{ ...base, stages: [], wip: 17 }} />);
+    expect(screen.queryByText(/items in progress/)).not.toBeInTheDocument();
+  });
+
+  it("explains an unforecastable team with the forecast section's wording", async () => {
+    render(<TeamSystemDiagram system={{ ...base, forecastP85: null, forecastRemaining: 4 }} />);
+    fireEvent.focus(screen.getByText("Not available"));
+    await waitFor(() =>
+      expect(screen.getByText("Not enough delivery history to forecast.")).toBeInTheDocument(),
+    );
   });
 
   it("shows the bug share caption only when bugShare is not null", () => {

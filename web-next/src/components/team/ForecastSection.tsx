@@ -16,10 +16,9 @@ import {
   STALE_THROUGHPUT_DAYS,
   type ForecastConfidenceReason,
 } from "@/lib/readings";
+import { basisDays } from "@/lib/teamSystem";
 import { ChartCard, ChartEmpty } from "./ChartCard";
 import { QuerySection } from "./QuerySection";
-
-const DAY_MS = 86_400_000;
 
 const REASON: Record<ForecastConfidenceReason, string> = {
   "few-evaluated": `fewer than ${MIN_EVALUATED_FORECASTS} past forecasts have been checked against what happened`,
@@ -138,9 +137,7 @@ function Body({
   target: string | undefined;
   onTarget: (value: string | undefined) => void;
 }) {
-  const days = Math.round(
-    (Date.parse(forecast.window_end) - Date.parse(forecast.window_start)) / DAY_MS,
-  );
+  const days = basisDays(forecast);
   const history = useFlowHistory(scope, {
     types: filters.types,
     excludeStates: filters.excludeStates,
@@ -162,10 +159,7 @@ function Body({
       <dl className="flex flex-wrap gap-x-8 gap-y-4">
         <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
           <dt className="text-xs text-muted-foreground">Remaining</dt>
-          <dd className="font-mono text-xl font-medium tabular-nums">
-            {forecast.remaining}
-            <span className="font-sans text-xs text-muted-foreground"> remaining</span>
-          </dd>
+          <dd className="font-mono text-xl font-medium tabular-nums">{forecast.remaining}</dd>
         </div>
         <Date3
           label="P50 finish"
@@ -221,10 +215,7 @@ export function ForecastSection({
           title="Completion forecast"
           help={[
             f.completion
-              ? methodHelp(
-                  Math.round((Date.parse(f.window_end) - Date.parse(f.window_start)) / DAY_MS),
-                  f.completion.trials,
-                )
+              ? methodHelp(basisDays(f), f.completion.trials)
               : "Simulates the remaining work against past throughput.",
           ]}
         >

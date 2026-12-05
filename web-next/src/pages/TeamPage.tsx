@@ -26,6 +26,7 @@ import {
   periodText,
 } from "@/lib/metricsFilters";
 import { freshness } from "@/lib/readings";
+import { STATS_WINDOW_DAYS } from "@/lib/windows";
 import { deriveTeamSystem } from "@/lib/teamSystem";
 
 /** The team the URL names, else the last one viewed, else the first: never a blank picker (F7). */
@@ -76,7 +77,11 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   };
 
   const scope = { teamId: team.id };
-  const history = useFlowHistory(scope, filters);
+  // The diagram's rates read the same period the stats do (history defaults to 90 days).
+  const history = useFlowHistory(scope, {
+    ...filters,
+    windowDays: filters.windowDays ?? STATS_WINDOW_DAYS,
+  });
   const metrics = useFlowMetrics(scope, filters);
   const stateTimes = useStateTimes(scope, filters);
   const states = useWorkItemStates(scope);
@@ -85,7 +90,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const bugs = useBugMetrics(team.id, filters);
   const forecast = useForecast(scope, { filters });
 
-  // The diagram reads all five; until each settles it must not show a reading
+  // The diagram reads all six; until each settles it must not show a reading
   // that is really "not loaded yet" (or "failed"), so they gate it together.
   const parts = [history, metrics, stateTimes, states, bugs, forecast];
   const failed = parts.filter((q) => q.isError);
@@ -110,7 +115,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         filters={filters}
         states={stateOrder}
         headline={system ? teamHeadline(system, health.data) : null}
-        period={periodText(filters, history.data)}
+        period={periodText(filters, metrics.data)}
         fresh={freshness(history.data?.data_as_of ?? null, new Date())}
         // State options belong to the team, so its excluded states don't carry over.
         onTeamChange={(id) => update({ ...filters, excludeStates: undefined }, id)}

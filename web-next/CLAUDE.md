@@ -10,8 +10,8 @@ Base UI), served at `/next` beside the classic AntD app in `web/`.
   (`.mcp.json`) can search and preview components.
 - Colours, spacing and radius come only from the tokens in `src/index.css`.
   No raw palette colours, arbitrary values (`p-[13px]`) or inline styles.
-- Restyling a component is replaced by adding a variant (or size) in its
-  `ui/` file, then using it by name.
+- Restyle a component by adding a variant (or size) in its `ui/` file and use
+  it by name.
 - `@shadcn/lint` enforces this; the rules and per-component `no-restyle`
   contracts live in `eslint.config.js`. A new contract goes there when a
   component needs one.
@@ -32,6 +32,9 @@ needs a line-level `eslint-disable-next-line` with an em-dash reason.
 Same conventions as `web/`: `src/api/` for the HTTP client and DTO types,
 `src/pages/` for routed screens, `src/lib/` for pure helpers, each with a
 co-located test. Never import from `web/`; copy a module with its test.
+
+Cross-UI links ("Open in classic UI" / "Open in new UI") only work on the
+single-origin server (:8000, `make run`), not on the Vite dev ports.
 
 ## Copy rules
 

@@ -80,7 +80,7 @@ describe("ForecastSection", () => {
     expect(await screen.findByText("20 Dec 2026")).toBeInTheDocument();
     expect(screen.getByText("5 Jan 2027")).toBeInTheDocument();
     expect(screen.getByText("20 Jan 2027")).toBeInTheDocument();
-    expect(screen.getByText("remaining").closest("dd")).toHaveTextContent("227 remaining");
+    expect(screen.getByText("Remaining").closest("div")).toHaveTextContent("227");
     expect(await screen.findByText(/90-day basis: 42 completions · synced /)).toBeInTheDocument();
     expect(screen.queryByText(/Low confidence/)).not.toBeInTheDocument();
     expect(screen.getByText(/Past forecasts within P85/)).toHaveTextContent("82%");

@@ -31,8 +31,12 @@ const day = (i: number) => ({
   done: i,
 });
 
-const history = (dataAsOf: string | null) => ({
-  window_start: "2026-11-05T00:00:00Z",
+/** The API's history window: 90 days (CHART_WINDOW_DAYS) unless the request names one. */
+const historyStart = (days: number) =>
+  new Date(Date.parse("2026-12-05T00:00:00Z") - days * 86_400_000).toISOString();
+
+const history = (dataAsOf: string | null, days = 90) => ({
+  window_start: historyStart(days),
   window_end: "2026-12-05T00:00:00Z",
   days: Array.from({ length: 8 }, (_, i) => day(i)),
   buckets: [
@@ -118,7 +122,10 @@ function stubApi({
     if (hanging && url.includes(hanging)) return new Promise<Response>(() => {});
     if (failing && url.includes(failing)) return jsonResponse({ detail: "boom" }, 500);
     if (url.startsWith("/api/teams")) return jsonResponse(teams);
-    if (url.startsWith("/api/metrics/history")) return jsonResponse(history(dataAsOf));
+    if (url.startsWith("/api/metrics/history")) {
+      const days = new URL(url, "http://x").searchParams.get("window_days");
+      return jsonResponse(history(dataAsOf, days ? Number(days) : 90));
+    }
     if (url.startsWith("/api/metrics/state-times")) return jsonResponse(stateTimes);
     if (url.startsWith("/api/metrics/health"))
       return jsonResponse({ ...healthFixture, band: "warning" });
@@ -281,6 +288,13 @@ describe("TeamPage", () => {
     const diagram = screen.getByRole("list", { name: /how work moves/i });
     expect(within(diagram).getByText("Bottleneck")).toBeInTheDocument();
     expect(screen.getByText("Last 30 days · 5 Nov – 5 Dec 2026")).toBeInTheDocument();
+  });
+
+  it("labels the default view's range with the window it names", async () => {
+    stubApi({});
+    show("/teams?team=t1");
+    // History defaults to 90 days server-side; the label and range must still agree (30 days).
+    expect(await screen.findByText("Last 30 days · 5 Nov – 5 Dec 2026")).toBeInTheDocument();
   });
 
   it("keeps the header when the diagram's data fails, and retries", async () => {

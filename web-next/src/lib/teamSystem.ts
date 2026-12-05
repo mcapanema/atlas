@@ -80,8 +80,8 @@ function orderedStages(stateTimes: StateTimes, stateOrder: string[]): StageReadi
 
 const DAY_MS = 86_400_000;
 
-function basisDays(forecast: Forecast | undefined): number | null {
-  if (!forecast) return null;
+/** Days of history the forecast replays. */
+export function basisDays(forecast: Pick<Forecast, "window_start" | "window_end">): number {
   return Math.round((Date.parse(forecast.window_end) - Date.parse(forecast.window_start)) / DAY_MS);
 }
 
@@ -99,6 +99,6 @@ export function deriveTeamSystem(i: Input): TeamSystem {
     forecastP85: i.forecast?.completion?.p85_date ?? null,
     forecastRemaining: i.forecast?.remaining ?? null,
     wip: i.metrics.wip,
-    forecastBasisDays: basisDays(i.forecast),
+    forecastBasisDays: i.forecast ? basisDays(i.forecast) : null,
   };
 }

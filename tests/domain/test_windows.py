@@ -10,9 +10,12 @@ def test_default_windows() -> None:
 
 def test_the_frontend_mirrors_the_backend_windows() -> None:
     # The SPA can't import Python; this pins its one copy to the source.
-    windows_ts = Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "windows.ts"
-    source = windows_ts.read_text()
+    root = Path(__file__).resolve().parents[2]
+    for app in ("web", "web-next"):
+        _assert_mirrors((root / app / "src" / "lib" / "windows.ts").read_text())
 
+
+def _assert_mirrors(source: str) -> None:
     assert re.search(
         rf"^export const STATS_WINDOW_DAYS = {STATS_WINDOW_DAYS};$", source, re.MULTILINE
     )
