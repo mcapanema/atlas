@@ -11,7 +11,7 @@ import type {
 import { Sparkline } from "@/components/charts/Sparkline";
 import { formatDay, formatRange } from "@/lib/dates";
 import { compareToPrevious } from "@/lib/deltas";
-import type { Better } from "@/lib/deltas";
+import type { Better, Delta } from "@/lib/deltas";
 import { formatSeconds } from "@/lib/duration";
 import { percentileMeaning, throughputSentence } from "@/lib/meaning";
 import { isRanged, periodDays } from "@/lib/metricsFilters";
@@ -25,7 +25,8 @@ type Compare = (
   pick: (m: FlowMetrics) => number | null,
   better: Better,
   unit?: "percent" | "points",
-) => ReturnType<typeof compareToPrevious> | undefined;
+  of?: "period" | "instant",
+) => Delta | undefined;
 
 const p50 = (stats: DurationStats | null) => stats?.p50_seconds ?? null;
 const dur = (seconds: number | null) => (seconds === null ? "—" : formatSeconds(seconds));
@@ -156,11 +157,13 @@ export function FlowFigures({
 }) {
   const days = periodDays(view);
   const ranged = isRanged(view);
-  // No row while the previous period is missing, nor when this period has no figure to compare.
-  const compare: Compare = (pick, better, unit) =>
-    previous && pick(metrics) !== null
-      ? compareToPrevious(pick(metrics), pick(previous), better, days, unit)
-      : undefined;
+  // No row while the previous period is missing, nor when this period has no figure to compare;
+  // a previous period with no completions (a new team) has nothing to compare against.
+  const compare: Compare = (pick, better, unit, of) => {
+    if (!previous || pick(metrics) === null) return undefined;
+    if (previous.completed === 0) return { kind: "none" };
+    return compareToPrevious(pick(metrics), pick(previous), better, days, unit, of);
+  };
   const meta = { metrics, compare };
   return (
     <section aria-label="Flow figures" className="flex flex-col gap-4">
@@ -212,7 +215,7 @@ export function FlowFigures({
                 : "Work items in progress right now: started, and not yet completed, moved back, or canceled. Not an average over the window.",
             ]}
             value={metrics.wip}
-            delta={compare((m) => m.wip, "neither")}
+            delta={compare((m) => m.wip, "neither", "percent", "instant")}
             trend={wipTrend(history)}
           />
         </Question>

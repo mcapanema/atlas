@@ -259,4 +259,29 @@ describe("FlowFigures", () => {
     });
     expect(tile("Lead time P50")).not.toHaveTextContent(/vs previous|About the same|No earlier/);
   });
+
+  it("a previous period with no completions has nothing to compare", () => {
+    show(true, false, flowMetricsFixture, "in the last 30 days", {
+      previous: {
+        ...flowMetricsFixture,
+        completed: 0,
+        lead_time: null,
+        cycle_time: null,
+        queue_time: null,
+        touch_time: null,
+        blocked_seconds: 0,
+        wip: 0,
+        flow_efficiency: null,
+      },
+    });
+    expect(screen.getAllByText("No earlier data to compare")).toHaveLength(8);
+    expect(screen.queryAllByText(/from 0/)).toHaveLength(0);
+  });
+
+  it("WIP compares two instants", () => {
+    show(true, false, { ...flowMetricsFixture, wip: 4 }, "in the last 30 days", {
+      previous: { ...flowMetricsFixture, wip: 3 },
+    });
+    expect(tile("WIP")).toHaveTextContent("↑ 33% vs 30 days earlier");
+  });
 });

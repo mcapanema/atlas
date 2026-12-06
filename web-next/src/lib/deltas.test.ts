@@ -68,4 +68,23 @@ describe("compareToPrevious", () => {
     });
     expect(compareToPrevious(3, 0, "neither", 30)).toMatchObject({ tone: "neutral" });
   });
+  it("an instant compares to N days earlier", () => {
+    expect(compareToPrevious(4, 3, "neither", 30, "percent", "instant")).toMatchObject({
+      text: "↑ 33% vs 30 days earlier",
+    });
+    expect(compareToPrevious(2, 3, "neither", 30, "percent", "instant")).toMatchObject({
+      text: "↓ 33% vs 30 days earlier",
+    });
+    expect(compareToPrevious(3, 3, "neither", 30, "percent", "instant")).toEqual({
+      kind: "same",
+      text: "About the same as 30 days earlier",
+    });
+    expect(compareToPrevious(3, 3, "neither", 1, "percent", "instant")).toEqual({
+      kind: "same",
+      text: "About the same as 1 day earlier",
+    });
+    expect(compareToPrevious(4, 3, "neither", 1, "percent", "instant")).toMatchObject({
+      text: "↑ 33% vs 1 day earlier",
+    });
+  });
 });

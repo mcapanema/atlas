@@ -37,6 +37,16 @@ describe("StatTile", () => {
     expect(screen.getByText("+2 vs previous")).toHaveClass(cls);
   });
 
+  it("spells the verdict for screen readers on better and worse only", () => {
+    show({ kind: "change", text: "+2 vs previous", tone: "better" });
+    expect(screen.getByText("+2 vs previous")).toHaveTextContent("+2 vs previous (better)");
+  });
+
+  it("adds no verdict to a neutral change", () => {
+    show({ kind: "change", text: "+2 vs previous", tone: "neutral" });
+    expect(screen.getByText("+2 vs previous")).not.toHaveTextContent(/better|worse/);
+  });
+
   it("mutes a same delta", () => {
     show({ kind: "same", text: "About the same" });
     expect(screen.getByText("About the same")).toHaveClass("text-muted-foreground");
