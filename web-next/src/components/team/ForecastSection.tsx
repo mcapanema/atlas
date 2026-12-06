@@ -96,13 +96,20 @@ function TargetOdds({
   filters,
   target,
   onTarget,
+  remaining,
 }: {
   scope: MetricsScope;
   filters: MetricsFilters;
+  remaining: number | undefined;
   target: string | undefined;
   onTarget: (value: string | undefined) => void;
 }) {
-  const asked = useForecast(scope, { filters, targetDate: target, enabled: target !== undefined });
+  const asked = useForecast(scope, {
+    filters,
+    targetDate: target,
+    remaining,
+    enabled: target !== undefined,
+  });
   const odds = asked.data?.confidence;
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -134,8 +141,12 @@ function AssumeRemaining({
   real,
   draft,
   onDraft,
+  assumed,
+  busy,
 }: {
   real: number;
+  assumed: number | undefined;
+  busy: boolean;
   draft: string;
   onDraft: (value: string) => void;
 }) {
@@ -152,6 +163,11 @@ function AssumeRemaining({
         value={draft}
         onChange={(e) => onDraft(e.target.value)}
       />
+      {assumed !== undefined && (
+        <p aria-live="polite" className="text-sm text-muted-foreground">
+          {busy ? "Updating…" : `Assuming ${assumed} remaining items instead of ${real}.`}
+        </p>
+      )}
     </div>
   );
 }
@@ -159,6 +175,8 @@ function AssumeRemaining({
 function Body({
   forecast,
   real,
+  assumed,
+  busy,
   draft,
   onDraft,
   accuracy,
@@ -170,6 +188,8 @@ function Body({
   forecast: Forecast;
   /** The real backlog size, shown as the what-if input's placeholder. */
   real: number;
+  assumed: number | undefined;
+  busy: boolean;
   draft: string;
   onDraft: (value: string) => void;
   accuracy: ForecastAccuracy | undefined;
@@ -228,8 +248,14 @@ function Body({
         </p>
       ) : null}
       {accuracy ? <Accuracy accuracy={accuracy} trusted={confidence.level === "ok"} /> : null}
-      <AssumeRemaining real={real} draft={draft} onDraft={onDraft} />
-      <TargetOdds scope={scope} filters={filters} target={target} onTarget={onTarget} />
+      <AssumeRemaining real={real} draft={draft} onDraft={onDraft} assumed={assumed} busy={busy} />
+      <TargetOdds
+        scope={scope}
+        filters={filters}
+        remaining={assumed}
+        target={target}
+        onTarget={onTarget}
+      />
       <Distribution
         label="Forecast finish dates"
         rows={rows}
@@ -279,6 +305,8 @@ export function ForecastSection({
             <Body
               forecast={assumed !== undefined && whatIf.data ? whatIf.data : f}
               real={f.remaining}
+              assumed={assumed}
+              busy={whatIf.isFetching}
               draft={draft}
               onDraft={setDraft}
               accuracy={accuracy.data}

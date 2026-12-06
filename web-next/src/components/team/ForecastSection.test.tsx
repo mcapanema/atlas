@@ -166,6 +166,24 @@ describe("ForecastSection", () => {
       expect(screen.queryByText("100")).not.toBeInTheDocument();
     });
 
+    it("carries the what-if into the target odds and says it is assumed", async () => {
+      show(forecast(ago(1)), accuracy(0, null));
+      fireEvent.change(await screen.findByLabelText("Confidence of finishing by"), {
+        target: { value: "2026-12-20" },
+      });
+      fireEvent.change(screen.getByLabelText("Assume remaining items"), {
+        target: { value: "100" },
+      });
+      expect(
+        await screen.findByText("Assuming 100 remaining items instead of 227."),
+      ).toBeInTheDocument();
+      expect(
+        forecastCalls().some(
+          (u) => u.includes("target_date=2026-12-20") && u.includes("remaining=100"),
+        ),
+      ).toBe(true);
+    });
+
     it("ignores negative and fractional values", async () => {
       show(forecast(ago(1)), accuracy(0, null));
       const input = await screen.findByLabelText("Assume remaining items");
