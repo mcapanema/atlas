@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useForecast } from "@/api/forecasts";
@@ -48,7 +48,10 @@ function show(f: object, acc: object) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
     if (url.startsWith("/api/forecasts/accuracy")) return jsonResponse(acc);
-    if (url.startsWith("/api/forecasts")) return jsonResponse(f);
+    if (url.startsWith("/api/forecasts")) {
+      const asked = new URL(url, "http://x").searchParams.get("remaining");
+      return jsonResponse(asked === null ? f : { ...f, remaining: Number(asked) });
+    }
     if (url.startsWith("/api/metrics/history")) {
       return jsonResponse({
         window_start: "2026-09-06T00:00:00Z",
@@ -133,5 +136,44 @@ describe("ForecastSection", () => {
   it("says so when there is no history to forecast from", async () => {
     show(forecast(null, { completion: null, confidence: null }), accuracy(0, null));
     expect(await screen.findByText("Not enough delivery history to forecast.")).toBeInTheDocument();
+  });
+
+  describe("assume remaining items", () => {
+    const forecastCalls = () =>
+      vi
+        .mocked(globalThis.fetch)
+        .mock.calls.map(([u]) => requestUrl(u))
+        .filter((u) => u.startsWith("/api/forecasts?"));
+
+    afterEach(() => vi.useRealTimers());
+
+    it("sends remaining after 400 ms, then drops it when cleared", async () => {
+      show(forecast(ago(1)), accuracy(0, null));
+      const input = await screen.findByLabelText("Assume remaining items");
+      expect(input).toHaveAttribute("placeholder", "227");
+      vi.useFakeTimers();
+      fireEvent.change(input, { target: { value: "100" } });
+      await act(() => vi.advanceTimersByTimeAsync(399));
+      expect(forecastCalls().some((u) => u.includes("remaining=100"))).toBe(false);
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(forecastCalls().some((u) => u.includes("remaining=100"))).toBe(true);
+      await act(() => vi.advanceTimersByTimeAsync(50)); // let react-query notify
+      vi.useRealTimers();
+      expect(await screen.findByText("100")).toBeInTheDocument();
+      fireEvent.change(input, { target: { value: "" } });
+      await act(() => new Promise((r) => setTimeout(r, 450)));
+      expect(await screen.findByText("227")).toBeInTheDocument();
+      expect(screen.queryByText("100")).not.toBeInTheDocument();
+    });
+
+    it("ignores negative and fractional values", async () => {
+      show(forecast(ago(1)), accuracy(0, null));
+      const input = await screen.findByLabelText("Assume remaining items");
+      for (const v of ["-3", "2.5"]) {
+        fireEvent.change(input, { target: { value: v } });
+        await act(() => new Promise((r) => setTimeout(r, 450)));
+      }
+      expect(forecastCalls().some((u) => u.includes("remaining="))).toBe(false);
+    });
   });
 });

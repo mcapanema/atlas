@@ -1,5 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useForecast, type Forecast } from "@/api/forecasts";
 import { useFlowHistory, type MetricsFilters, type MetricsScope } from "@/api/metrics";
@@ -123,8 +123,44 @@ function TargetOdds({
   );
 }
 
+const REMAINING_DEBOUNCE_MS = 400;
+
+/** A what-if backlog size: only a non-negative whole number counts; anything else is "no override". */
+function parseRemaining(draft: string): number | undefined {
+  return /^\d+$/.test(draft) ? Number(draft) : undefined;
+}
+
+function AssumeRemaining({
+  real,
+  draft,
+  onDraft,
+}: {
+  real: number;
+  draft: string;
+  onDraft: (value: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Label htmlFor="forecast-remaining">Assume remaining items</Label>
+      <Input
+        id="forecast-remaining"
+        type="number"
+        min={0}
+        step={1}
+        className="w-28"
+        placeholder={String(real)}
+        value={draft}
+        onChange={(e) => onDraft(e.target.value)}
+      />
+    </div>
+  );
+}
+
 function Body({
   forecast,
+  real,
+  draft,
+  onDraft,
   accuracy,
   scope,
   filters,
@@ -132,6 +168,10 @@ function Body({
   onTarget,
 }: {
   forecast: Forecast;
+  /** The real backlog size, shown as the what-if input's placeholder. */
+  real: number;
+  draft: string;
+  onDraft: (value: string) => void;
   accuracy: ForecastAccuracy | undefined;
   scope: MetricsScope;
   filters: MetricsFilters;
@@ -188,6 +228,7 @@ function Body({
         </p>
       ) : null}
       {accuracy ? <Accuracy accuracy={accuracy} trusted={confidence.level === "ok"} /> : null}
+      <AssumeRemaining real={real} draft={draft} onDraft={onDraft} />
       <TargetOdds scope={scope} filters={filters} target={target} onTarget={onTarget} />
       <Distribution
         label="Forecast finish dates"
@@ -214,6 +255,18 @@ export function ForecastSection({
   forecast: UseQueryResult<Forecast>;
 }) {
   const [target, setTarget] = useState<string>();
+  const [draft, setDraft] = useState("");
+  const [assumed, setAssumed] = useState<number>();
+  useEffect(() => {
+    const timer = setTimeout(() => setAssumed(parseRemaining(draft)), REMAINING_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [draft]);
+  // The what-if runs its own query so the diagram, which shares `forecast`, stays on the real backlog.
+  const whatIf = useForecast(scope, {
+    filters,
+    remaining: assumed,
+    enabled: assumed !== undefined,
+  });
   const accuracy = useForecastAccuracy(scope);
   return (
     <QuerySection title="Completion forecast" query={forecast}>
@@ -224,7 +277,10 @@ export function ForecastSection({
         return (
           <ChartCard title="Completion forecast" help={[help]} description={firstSentence(help)}>
             <Body
-              forecast={f}
+              forecast={assumed !== undefined && whatIf.data ? whatIf.data : f}
+              real={f.remaining}
+              draft={draft}
+              onDraft={setDraft}
               accuracy={accuracy.data}
               scope={scope}
               filters={filters}
