@@ -21,4 +21,12 @@ describe("Sparkline", () => {
     );
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("strokes the line with the configured series colour", () => {
+    const { container } = render(<Sparkline points={pts} label="Trend" describe={() => ""} />);
+    expect(container.querySelector(".recharts-line-curve")).toHaveAttribute(
+      "stroke",
+      "var(--color-value)",
+    );
+  });
 });

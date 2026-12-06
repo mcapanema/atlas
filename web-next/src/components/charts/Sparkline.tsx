@@ -1,7 +1,7 @@
 import { Line, LineChart, ReferenceDot } from "recharts";
 
 import { ChartContainer } from "@/components/ui/chart";
-import { sentenceTooltip } from "./parts";
+import { colorOf, sentenceTooltip } from "./parts";
 
 export interface SparkPoint {
   t: number;
@@ -28,7 +28,14 @@ export function Sparkline({
       className="aspect-auto h-10 w-full"
     >
       <LineChart data={points} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
-        <Line type="linear" dataKey="value" strokeWidth={2} dot={false} isAnimationActive={false} />
+        <Line
+          type="linear"
+          dataKey="value"
+          stroke={colorOf("value")}
+          strokeWidth={2}
+          dot={false}
+          isAnimationActive={false}
+        />
         <ReferenceDot x={last.t} y={last.value} r={3} fill="var(--chart-1)" stroke="none" />
         {sentenceTooltip(describe)}
       </LineChart>
