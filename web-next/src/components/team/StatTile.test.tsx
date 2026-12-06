@@ -1,0 +1,54 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import type { Delta } from "@/lib/deltas";
+import { StatTile } from "./StatTile";
+
+function show(delta?: Delta) {
+  return render(
+    <StatTile
+      label="Throughput"
+      help={["Items finished."]}
+      value="12"
+      secondary="per week"
+      delta={delta}
+      meaning="How much finishes."
+      trend={<div>trend slot</div>}
+    />,
+  );
+}
+
+describe("StatTile", () => {
+  it("shows label, value, secondary, meaning and trend in a labelled article", () => {
+    show();
+    const tile = screen.getByRole("article", { name: "Throughput" });
+    expect(tile).toHaveTextContent("12");
+    expect(screen.getByText("per week")).toBeInTheDocument();
+    expect(screen.getByText("How much finishes.")).toBeInTheDocument();
+    expect(screen.getByText("trend slot")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["better", "text-status-healthy"],
+    ["worse", "text-status-watch"],
+    ["neutral", "text-muted-foreground"],
+  ] as const)("tints a %s change", (tone, cls) => {
+    show({ kind: "change", text: "+2 vs previous", tone });
+    expect(screen.getByText("+2 vs previous")).toHaveClass(cls);
+  });
+
+  it("mutes a same delta", () => {
+    show({ kind: "same", text: "About the same" });
+    expect(screen.getByText("About the same")).toHaveClass("text-muted-foreground");
+  });
+
+  it("says when there is nothing earlier", () => {
+    show({ kind: "none" });
+    expect(screen.getByText("No earlier data to compare")).toBeInTheDocument();
+  });
+
+  it("renders no delta row without a delta", () => {
+    show();
+    expect(screen.queryByText(/vs previous|About the same|No earlier/)).toBeNull();
+  });
+});
