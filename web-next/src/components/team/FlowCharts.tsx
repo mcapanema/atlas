@@ -4,32 +4,41 @@ import type { FlowHistory } from "@/api/metrics";
 import { AreaStack } from "@/components/charts/AreaStack";
 import { BarSeries } from "@/components/charts/BarSeries";
 import { LineSeries } from "@/components/charts/LineSeries";
+import { swatchOf, type Series } from "@/components/charts/parts";
 import { Button } from "@/components/ui/button";
 import { cfdRows, throughputRows, throughputTitle, windowDomain, wipRows } from "@/lib/chartData";
 import { firstSentence } from "@/lib/firstSentence";
 import { ChartCard, ChartEmpty, ChartGroup } from "./ChartCard";
 
-// Stacked bottom to top. In progress is the accent (the work that matters now),
-// on a slate Done and under a teal To do, so no band reads as its neighbour.
-const DONE = { key: "done", label: "Done", token: 4 } as const;
-const IN_PROGRESS = { key: "inProgress", label: "In progress", token: 1 } as const;
-const TODO = { key: "todo", label: "To do", token: 2 } as const;
+// Stacked bottom to top, each phase its own hue: sage Done, cobalt In progress
+// (the accent, the work that matters now), sand To do.
+const PHASES = [
+  { key: "done", label: "Done", token: 6 },
+  { key: "inProgress", label: "In progress", token: 1 },
+  { key: "todo", label: "To do", token: 7 },
+] as const satisfies readonly Series[];
 
 const DAILY_HELP =
   "Work items completed on each day of the window. Windows of 21 days or fewer bucket per day.";
 const CFD_HELP =
-  "How many items sat in each state on each day of the window; Done starts at 0 on the first day. Widening bands mean work arriving faster than it leaves. To do is hidden by default because a long backlog flattens the other bands.";
+  "How many items sat in each state on each day of the window; Done starts at 0 on the first day. Widening bands mean work arriving faster than it leaves. Turn a state off to read the others at a larger scale.";
 const WIP_HELP =
   "Items in progress at the end of each day. A rising line means work is being started faster than it is finished.";
 const WEEKLY_HELP =
   "Work items completed in each trailing 7-day bucket, oldest first. Longer windows bucket per week to keep the shape readable; the oldest bucket is shorter when the window isn't a whole number of weeks.";
 
 /**
- * The CFD. To do usually dwarfs everything else and would flatten In progress
- * into a sliver (F11), so it is off until asked for.
+ * The CFD, with a toggle per phase. All start on; To do can dwarf the others (F11),
+ * so turning it off rescales the rest. The last phase on cannot be turned off.
  */
 function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLabel: string }) {
-  const [withTodo, setWithTodo] = useState(false);
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const shown = PHASES.filter((p) => !hidden.has(p.key));
+  const toggle = (key: string) => {
+    const next = new Set(hidden);
+    if (!next.delete(key)) next.add(key);
+    setHidden(next);
+  };
   const title = `Cumulative flow (${chartLabel})`;
   return (
     <ChartCard title={title} help={[CFD_HELP]} description={firstSentence(CFD_HELP)} level={3}>
@@ -37,24 +46,35 @@ function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLa
         <ChartEmpty>No daily history in this window.</ChartEmpty>
       ) : (
         <>
+          <div className="flex flex-wrap justify-end gap-2" role="group" aria-label="States shown">
+            {[...PHASES].reverse().map((p) => {
+              const on = !hidden.has(p.key);
+              return (
+                <Button
+                  key={p.key}
+                  variant={on ? "outline" : "ghost"}
+                  size="xs"
+                  aria-pressed={on}
+                  disabled={on && shown.length === 1}
+                  onClick={() => toggle(p.key)}
+                >
+                  <span
+                    aria-hidden
+                    className={`size-2.5 rounded-xs ${on ? swatchOf(p) : "ring-1 ring-muted-foreground ring-inset"}`}
+                  />
+                  {p.label}
+                </Button>
+              );
+            })}
+          </div>
           <AreaStack
             label={title}
             data={cfdRows(history.days)}
-            series={withTodo ? [DONE, IN_PROGRESS, TODO] : [DONE, IN_PROGRESS]}
+            series={shown}
             domain={windowDomain(history.window_start, history.window_end)}
             yTitle="Items"
+            legend={false}
           />
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="xs"
-              aria-pressed={withTodo}
-              onClick={() => setWithTodo(!withTodo)}
-            >
-              {withTodo ? "Hide To do" : "Show To do"}
-            </Button>
-            {withTodo ? null : <span className="text-xs text-muted-foreground">To do hidden</span>}
-          </div>
         </>
       )}
     </ChartCard>

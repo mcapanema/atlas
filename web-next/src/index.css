@@ -20,6 +20,8 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-chart-7: var(--chart-7);
+  --color-chart-6: var(--chart-6);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -76,6 +78,9 @@
   --chart-3: #b45309;
   --chart-4: #64748b;
   --chart-5: #7c3aed;
+  /* Cumulative flow phases: sage Done, sand To do (In progress is --chart-1). */
+  --chart-6: #3f8a5c;
+  --chart-7: #b0802a;
   --radius: 0.625rem;
   --sidebar: #f6f6f8;
   --sidebar-foreground: #17181c;
@@ -115,6 +120,8 @@
   --chart-3: #f59e0b;
   --chart-4: #94a3b8;
   --chart-5: #a78bfa;
+  --chart-6: #4fae75;
+  --chart-7: #bd8c30;
   --sidebar: #16171b;
   --sidebar-foreground: #ecedf0;
   --sidebar-primary: #6f8cff;

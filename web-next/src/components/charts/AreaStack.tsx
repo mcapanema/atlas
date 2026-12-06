@@ -15,23 +15,28 @@ export function AreaStack({
   series,
   domain,
   yTitle,
+  legend = true,
 }: {
   label: string;
   data: object[];
   series: Series[];
   domain: XDomain;
   yTitle: string;
+  /** Off when the caller draws its own legend, such as toggle chips. */
+  legend?: boolean;
 }) {
   return (
     <Frame label={label} config={configOf(series)} xKind="time" domain={domain}>
       <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         {timeAxes(domain, yTitle)}
         {unitTooltip(series, "item", dayLabel)}
-        <ChartLegend
-          verticalAlign="top"
-          align="right"
-          content={<ChartLegendContent verticalAlign="top" className="justify-end" />}
-        />
+        {legend ? (
+          <ChartLegend
+            verticalAlign="top"
+            align="right"
+            content={<ChartLegendContent verticalAlign="top" className="justify-end" />}
+          />
+        ) : null}
         {series.map((s) => (
           <Area
             key={s.key}

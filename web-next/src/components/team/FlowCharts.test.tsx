@@ -56,25 +56,19 @@ describe("FlowCharts", () => {
     expect(cfd.dataset.xDomain).toBe(wip.dataset.xDomain);
   });
 
-  it("names the In progress band in the legend so it is never tint alone", () => {
+  it("toggles each state on its own, all on at first, keeping the last one on", () => {
     render(<FlowCharts history={history([])} chartLabel="90d" />);
-    expect(screen.getByText("In progress")).toBeInTheDocument();
-    expect(screen.getByText("Done")).toBeInTheDocument();
-  });
-
-  it("leaves To do out of the flow chart until asked, so In progress stays legible", () => {
-    render(<FlowCharts history={history([])} chartLabel="90d" />);
-    expect(screen.queryByText("To do")).not.toBeInTheDocument();
-    const toggle = screen.getByRole("button", { name: "Show To do" });
-    expect(toggle).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByText("To do hidden")).toBeInTheDocument();
-    fireEvent.click(toggle);
-    expect(screen.getByText("To do")).toBeInTheDocument();
-    expect(screen.queryByText("To do hidden")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Hide To do" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const chip = (name: string) => screen.getByRole("button", { name });
+    for (const name of ["To do", "In progress", "Done"]) {
+      expect(chip(name)).toHaveAttribute("aria-pressed", "true");
+    }
+    fireEvent.click(chip("To do"));
+    expect(chip("To do")).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(chip("Done"));
+    expect(chip("In progress")).toBeDisabled();
+    fireEvent.click(chip("To do"));
+    expect(chip("To do")).toHaveAttribute("aria-pressed", "true");
+    expect(chip("In progress")).toBeEnabled();
   });
 
   it("draws WIP as a smooth line", () => {

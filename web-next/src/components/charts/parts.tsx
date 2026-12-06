@@ -9,7 +9,7 @@ import { formatDay } from "@/lib/dates";
 export interface Series {
   key: string;
   label: string;
-  token: 1 | 2 | 3 | 4 | 5;
+  token: 1 | 2 | 3 | 4 | 5 | 6 | 7;
 }
 
 export function configOf(series: Series[]): ChartConfig {
@@ -38,7 +38,18 @@ export function dayLabel(_label: unknown, payload: readonly { payload?: { t?: un
 }
 
 // Static class names per token, so Tailwind sees them.
-const SWATCH = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"];
+const SWATCH = [
+  "bg-chart-1",
+  "bg-chart-2",
+  "bg-chart-3",
+  "bg-chart-4",
+  "bg-chart-5",
+  "bg-chart-6",
+  "bg-chart-7",
+];
+
+/** The background class that paints a series' swatch. */
+export const swatchOf = (s: Series) => SWATCH[s.token - 1];
 
 /**
  * The shared tooltip: a heading (`dayLabel` for dated points, else the x label), then
@@ -50,7 +61,7 @@ export function unitTooltip(series: Series[], unit: Unit, heading?: typeof dayLa
     if (!s) return null;
     return (
       <>
-        <div className={`size-2.5 shrink-0 rounded-xs ${SWATCH[s.token - 1]}`} />
+        <div className={`size-2.5 shrink-0 rounded-xs ${swatchOf(s)}`} />
         <div className="flex flex-1 items-center justify-between gap-4 leading-none">
           <span className="text-muted-foreground">{s.label}</span>
           <span className="font-mono font-medium text-foreground tabular-nums">
