@@ -19,8 +19,14 @@ export function configOf(series: Series[]): ChartConfig {
 
 export const colorOf = (key: string) => `var(--color-${key})`;
 
-/** The tooltip heading for a time point: the full date, year included. */
-export const dayLabel = (t: unknown) => formatDay(new Date(Number(t)).toISOString());
+/**
+ * The tooltip heading for a time point: the full date, year included. Read from the
+ * hovered point: shadcn's ChartTooltipContent passes the series label, not the x value.
+ */
+export function dayLabel(_label: unknown, payload: readonly { payload?: { t?: unknown } }[]) {
+  const t = Number(payload[0]?.payload?.t);
+  return Number.isFinite(t) ? formatDay(new Date(t).toISOString()) : null;
+}
 
 /** Grid plus the shared date x axis and a plain value y axis. */
 export function timeAxes(domain: XDomain, yWidth = 36) {
