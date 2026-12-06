@@ -177,6 +177,9 @@ function Body({
           iso={completion.p95_date}
         />
       </dl>
+      <p className="text-xs text-muted-foreground">
+        Based on completions in the last {days} days, whatever period is selected above.
+      </p>
       <Evidence completions={completions} days={days} dataAsOf={history.data?.data_as_of ?? null} />
       {confidence.level === "low" ? (
         <p role="note" className="text-sm font-medium">

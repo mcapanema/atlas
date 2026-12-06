@@ -9,11 +9,12 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { formatSeconds } from "@/lib/duration";
+import { CHART_WINDOW_DAYS } from "@/lib/windows";
 import { ChartCard } from "./ChartCard";
 import { StateBadge } from "./StateBadge";
 
 const HELP =
-  "Working time that items completed in the window spent in each state, from start to done. The state with the most total time is the bottleneck. Wait marks the team's wait states; Queue counts items in that state now. In a project that spans teams, each team's states get their own rows.";
+  "Working time that items completed in the window spent in each state, from start to done. The state with the most total time is the bottleneck. Wait marks the team's wait states; In this state now counts items in that state today. In a project that spans teams, each team's states get their own rows.";
 
 /** "<1%" for a share that rounds to zero but isn't: a few days still count. */
 function formatShare(share: number): string {
@@ -49,6 +50,10 @@ function Row({ row, bottleneck, order }: { row: StateTime; bottleneck: boolean; 
 export function StateTimeSection({ data, order }: { data: StateTimes; order: string[] }) {
   return (
     <ChartCard title="Time in state" help={[HELP]}>
+      <p className="text-xs text-muted-foreground">
+        Where work spent its time over the last {CHART_WINDOW_DAYS} days, whatever period is
+        selected above.
+      </p>
       {data.bottleneck === null ? (
         <p className="text-sm text-muted-foreground">{noBottleneck(data)}</p>
       ) : null}
@@ -59,7 +64,7 @@ export function StateTimeSection({ data, order }: { data: StateTimes; order: str
             <TableHead className="text-right">Share</TableHead>
             <TableHead className="text-right">Total</TableHead>
             <TableHead className="text-right">Median</TableHead>
-            <TableHead className="text-right">Queue</TableHead>
+            <TableHead className="text-right">In this state now</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

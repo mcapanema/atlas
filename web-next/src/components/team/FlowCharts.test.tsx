@@ -118,7 +118,7 @@ describe("LeadTimeCharts", () => {
         chartLabel="90d"
       />,
     );
-    expect(screen.getByText(/Not enough points/)).toBeInTheDocument();
+    expect(screen.getByText(/Not enough daily snapshots/)).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: "Lead time trend" })).not.toBeInTheDocument();
     rerender(
       <LeadTimeCharts
@@ -128,6 +128,31 @@ describe("LeadTimeCharts", () => {
       />,
     );
     expect(screen.getByRole("img", { name: "Lead time trend" })).toBeInTheDocument();
+  });
+
+  it("draws only snapshots inside the distribution's window", () => {
+    const inside = [snap(6, 2), snap(7, 3), snap(8, 3)];
+    render(
+      <LeadTimeCharts
+        distribution={{ ...dist(1, 2), window_start: "2026-11-06T00:00:00Z" }}
+        snapshots={[snap(5, 2), snap(4, 2), ...inside.slice(0, 2)]}
+        chartLabel="30d"
+      />,
+    );
+    // Only the 6th and 7th fall inside: two points is too few to draw.
+    expect(
+      screen.getByText("Not enough daily snapshots in this period to draw a trend."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Lead time trend" })).not.toBeInTheDocument();
+  });
+
+  it("captions the trend as daily snapshots the filters don't touch", () => {
+    render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={[]} chartLabel="30d" />);
+    expect(
+      screen.getByText(
+        "One point per day from saved snapshots; type and state filters don't apply.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("equal P50 and P85 render one merged label", () => {

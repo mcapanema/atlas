@@ -22,11 +22,12 @@ import { teamHeadline } from "@/lib/headline";
 import { useLastTeam } from "@/lib/lastTeam";
 import {
   applyFiltersToSearchParams,
+  effectiveFilters,
   filtersFromSearchParams,
+  itemFilters,
   periodText,
 } from "@/lib/metricsFilters";
 import { freshness } from "@/lib/readings";
-import { STATS_WINDOW_DAYS } from "@/lib/windows";
 import { deriveTeamSystem } from "@/lib/teamSystem";
 
 /** The team the URL names, else the last one viewed, else the first: never a blank picker (F7). */
@@ -77,18 +78,16 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   };
 
   const scope = { teamId: team.id };
-  // The diagram's rates read the same period the stats do (history defaults to 90 days).
-  const history = useFlowHistory(scope, {
-    ...filters,
-    windowDays: filters.windowDays ?? STATS_WINDOW_DAYS,
-  });
-  const metrics = useFlowMetrics(scope, filters);
-  const stateTimes = useStateTimes(scope, filters);
+  // One period for the whole page, named explicitly: the API's own defaults differ per endpoint.
+  const view = effectiveFilters(filters);
+  const history = useFlowHistory(scope, view);
+  const metrics = useFlowMetrics(scope, view);
+  const stateTimes = useStateTimes(scope, view);
   const states = useWorkItemStates(scope);
-  const health = useDeliveryHealth(scope, filters);
+  const health = useDeliveryHealth(scope, view);
   const stateOrder = states.data ?? [];
-  const bugs = useBugMetrics(team.id, filters);
-  const forecast = useForecast(scope, { filters });
+  const bugs = useBugMetrics(team.id, view);
+  const forecast = useForecast(scope, { filters: itemFilters(filters) });
 
   // The diagram reads all six; until each settles it must not show a reading
   // that is really "not loaded yet" (or "failed"), so they gate it together.
@@ -131,8 +130,8 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
       ) : (
         <Skeleton className="h-32 w-full" />
       )}
-      <TeamMetricSections scope={{ teamId: team.id }} filters={filters} health={health} />
-      <TeamChartSections scope={scope} filters={filters} order={stateOrder} forecast={forecast} />
+      <TeamMetricSections scope={scope} view={view} health={health} />
+      <TeamChartSections scope={scope} view={view} order={stateOrder} forecast={forecast} />
     </div>
   );
 }

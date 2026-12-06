@@ -63,7 +63,10 @@ function Row({ item, data, order }: { item: AgingItem; data: AgingWip; order: st
 /** Items in progress, oldest first. No assignee column: aging is about the work, not a person. */
 export function AgingWorkSection({ data, order }: { data: AgingWip; order: string[] }) {
   return (
-    <ChartCard title="Aging work" help={help(data)}>
+    <ChartCard title="In progress now" help={help(data)}>
+      <p className="text-xs text-muted-foreground">
+        Everything started and not finished today, whatever period is selected above.
+      </p>
       <Table>
         <TableHeader>
           <TableRow>

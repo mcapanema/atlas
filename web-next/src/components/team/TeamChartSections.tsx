@@ -17,8 +17,8 @@ import { ForecastSection } from "@/components/team/ForecastSection";
 import { LeadTimeCharts } from "@/components/team/LeadTimeCharts";
 import { QuerySection } from "@/components/team/QuerySection";
 import { StateTimeSection } from "@/components/team/StateTimeSection";
-import { windowLabel } from "@/lib/metricsFilters";
-import { CHART_WINDOW_DAYS, STATS_WINDOW_DAYS } from "@/lib/windows";
+import { itemFilters, windowLabel } from "@/lib/metricsFilters";
+import { CHART_WINDOW_DAYS } from "@/lib/windows";
 
 /**
  * Everything below the flow figures, in the classic order: cumulative flow,
@@ -27,24 +27,27 @@ import { CHART_WINDOW_DAYS, STATS_WINDOW_DAYS } from "@/lib/windows";
  */
 export function TeamChartSections({
   scope,
-  filters,
+  view,
   order,
   forecast,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
-  filters: MetricsFilters;
+  /** The page's period, named explicitly (see effectiveFilters). */
+  view: MetricsFilters;
   /** The team's workflow order, for badging states by kind. */
   order: string[];
   /** The page's one forecast query, shared with the system diagram. */
   forecast: UseQueryResult<Forecast>;
 }) {
-  const history = useFlowHistory(scope, filters);
-  const distribution = useLeadTimeDistribution(scope, filters);
-  const snapshots = useMetricSnapshots(scope); // the persisted trend is deliberately unfiltered
-  const bugs = useBugMetrics(scope.teamId, filters);
-  const stateTimes = useStateTimes(scope, filters);
-  const aging = useAgingWip(scope, filters);
-  const chartLabel = windowLabel(filters, CHART_WINDOW_DAYS);
+  const history = useFlowHistory(scope, view);
+  const distribution = useLeadTimeDistribution(scope, view);
+  const snapshots = useMetricSnapshots(scope); // type/state filters can't apply to saved snapshots
+  const bugs = useBugMetrics(scope.teamId, view);
+  // These two don't follow the period: item filters only, and time in state keeps its 90 days.
+  const items = itemFilters(view);
+  const stateTimes = useStateTimes(scope, { ...items, windowDays: CHART_WINDOW_DAYS });
+  const aging = useAgingWip(scope, items);
+  const chartLabel = windowLabel(view);
   return (
     <>
       <QuerySection title="Flow charts" query={history}>
@@ -62,18 +65,18 @@ export function TeamChartSections({
           <BugsSection
             data={b}
             teamId={scope.teamId}
-            windowText={windowLabel(filters, STATS_WINDOW_DAYS)}
-            typeFiltered={(filters.types?.length ?? 0) > 0}
+            windowText={chartLabel}
+            typeFiltered={(view.types?.length ?? 0) > 0}
           />
         )}
       </QuerySection>
       <QuerySection title="Time in state" query={stateTimes}>
         {(st) => (st.states.length > 0 ? <StateTimeSection data={st} order={order} /> : null)}
       </QuerySection>
-      <QuerySection title="Aging work" query={aging}>
+      <QuerySection title="In progress now" query={aging}>
         {(a) => (a.items.length > 0 ? <AgingWorkSection data={a} order={order} /> : null)}
       </QuerySection>
-      <ForecastSection scope={scope} filters={filters} forecast={forecast} />
+      <ForecastSection scope={scope} filters={items} forecast={forecast} />
     </>
   );
 }

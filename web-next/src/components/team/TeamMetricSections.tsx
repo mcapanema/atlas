@@ -7,22 +7,22 @@ import { FlowFigures } from "@/components/team/FlowFigures";
 import { HealthStrip } from "@/components/team/HealthStrip";
 import { QuerySection } from "@/components/team/QuerySection";
 import { isRanged, windowLabel } from "@/lib/metricsFilters";
-import { STATS_WINDOW_DAYS } from "@/lib/windows";
 
 /** Health, delivery performance and flow figures: each on its own query and its own error. */
 export function TeamMetricSections({
   scope,
-  filters,
+  view,
   health,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
-  filters: MetricsFilters;
+  /** The page's period, named explicitly (see effectiveFilters). */
+  view: MetricsFilters;
   health: UseQueryResult<DeliveryHealth>;
 }) {
-  const dora = useDora(scope.teamId, filters);
-  const metrics = useFlowMetrics(scope, filters);
-  const stateTimes = useStateTimes(scope, filters);
-  const windowText = windowLabel(filters, STATS_WINDOW_DAYS);
+  const dora = useDora(scope.teamId, view);
+  const metrics = useFlowMetrics(scope, view);
+  const stateTimes = useStateTimes(scope, view);
+  const windowText = windowLabel(view);
   return (
     <>
       <QuerySection title="Delivery health" query={health}>
@@ -39,7 +39,7 @@ export function TeamMetricSections({
                 metrics={m}
                 stateTimes={st}
                 windowText={windowText}
-                ranged={isRanged(filters)}
+                ranged={isRanged(view)}
               />
             )}
           </QuerySection>

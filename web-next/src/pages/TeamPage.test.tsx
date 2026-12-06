@@ -341,13 +341,13 @@ describe("TeamPage", () => {
     show("/teams?team=t1");
     await screen.findByRole("region", { name: "Completion forecast" });
     const wanted = [
-      "Cumulative flow (90d)",
-      "Daily throughput (90d)",
-      "WIP over time (90d)",
+      "Cumulative flow (30d)",
+      "Daily throughput (30d)",
+      "WIP over time (30d)",
       "Lead time",
       "Bugs (30d)",
       "Time in state",
-      "Aging work",
+      "In progress now",
       "Completion forecast",
     ];
     const seen = screen
@@ -363,7 +363,7 @@ describe("TeamPage", () => {
     show("/teams?team=t1");
     expect(await screen.findByText(/Bugs couldn't load/)).toBeInTheDocument();
     expect(await screen.findByRole("region", { name: "Time in state" })).toBeInTheDocument();
-    expect(await screen.findByRole("region", { name: "Aging work" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "In progress now" })).toBeInTheDocument();
     expect(await screen.findByRole("region", { name: "Completion forecast" })).toBeInTheDocument();
   });
 

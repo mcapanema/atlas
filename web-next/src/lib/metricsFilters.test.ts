@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyFiltersToSearchParams,
+  effectiveFilters,
   filtersFromSearchParams,
   hasActiveFilters,
+  itemFilters,
   isRanged,
   periodText,
   windowLabel,
@@ -18,6 +20,17 @@ describe("filtersFromSearchParams", () => {
       windowDays: 90,
       types: ["story", "bug"],
       excludeStates: ["canceled", "duplicate"],
+    });
+  });
+
+  it.each(["abc", "0", "9999", "7.5", "-3", "366"])("ignores window=%s", (value) => {
+    expect(filtersFromSearchParams(new URLSearchParams(`window=${value}`))).toEqual({});
+  });
+
+  it("reads an integer window from 1 to 365", () => {
+    expect(filtersFromSearchParams(new URLSearchParams("window=14"))).toEqual({ windowDays: 14 });
+    expect(filtersFromSearchParams(new URLSearchParams("window=365"))).toEqual({
+      windowDays: 365,
     });
   });
 
@@ -67,11 +80,9 @@ describe("periodText", () => {
 
 describe("windowLabel / isRanged", () => {
   it("labels a preset in days and a range by its dates", () => {
-    expect(windowLabel({ windowDays: 90 }, 30)).toBe("90d");
-    expect(windowLabel({}, 30)).toBe("30d");
-    expect(windowLabel({ start: "2026-11-05", end: "2026-12-05" }, 30)).toBe(
-      "5 Nov 2026 – 5 Dec 2026",
-    );
+    expect(windowLabel({ windowDays: 90 })).toBe("90d");
+    expect(windowLabel({})).toBe("30d");
+    expect(windowLabel({ start: "2026-11-05", end: "2026-12-05" })).toBe("5 Nov 2026 – 5 Dec 2026");
   });
 
   it("is ranged only with both ends", () => {
@@ -92,5 +103,29 @@ describe("hasActiveFilters", () => {
     expect(hasActiveFilters({ start: "2026-11-05", end: "2026-12-05" })).toBe(true);
     expect(hasActiveFilters({ types: ["bug"] })).toBe(true);
     expect(hasActiveFilters({ excludeStates: ["Done"] })).toBe(true);
+  });
+});
+
+describe("effectiveFilters", () => {
+  it("names the default window when none is chosen", () => {
+    expect(effectiveFilters({})).toEqual({ windowDays: 30 });
+    expect(effectiveFilters({ windowDays: 7, types: ["Bug"] })).toEqual({
+      windowDays: 7,
+      types: ["Bug"],
+    });
+  });
+
+  it("passes a custom range through unchanged", () => {
+    const ranged = { start: "2026-11-05", end: "2026-12-05", types: ["Bug"] };
+    expect(effectiveFilters(ranged)).toBe(ranged);
+  });
+});
+
+describe("itemFilters", () => {
+  it("keeps only the item filters, never a window or range", () => {
+    expect(itemFilters({ windowDays: 7, types: ["Bug"], start: "a", end: "b" })).toStrictEqual({
+      types: ["Bug"],
+      excludeStates: undefined,
+    });
   });
 });

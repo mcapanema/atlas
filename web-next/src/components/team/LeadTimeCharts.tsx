@@ -9,7 +9,6 @@ import {
   trendRows,
   windowDomain,
 } from "@/lib/chartData";
-import { STATS_WINDOW_DAYS } from "@/lib/windows";
 import { ChartCard, ChartEmpty } from "./ChartCard";
 
 const DIST_HELP =
@@ -26,7 +25,10 @@ export function LeadTimeCharts({
   chartLabel: string;
 }) {
   const title = `Lead time distribution (${chartLabel})`;
-  const points = trendRows(snapshots);
+  // Saved snapshots span every day we've kept; draw only those inside this chart's period.
+  const from = distribution.window_start.slice(0, 10);
+  const to = distribution.window_end.slice(0, 10);
+  const points = trendRows(snapshots.filter((s) => s.captured_on >= from && s.captured_on <= to));
   const completed = distribution.bins.some((b) => b.count > 0);
   return (
     <ChartCard title="Lead time" help={[DIST_HELP]}>
@@ -61,13 +63,10 @@ export function LeadTimeCharts({
               legend
             />
           ) : (
-            <ChartEmpty>
-              Not enough points: the trend starts once three daily snapshots have a completed item.
-            </ChartEmpty>
+            <ChartEmpty>Not enough daily snapshots in this period to draw a trend.</ChartEmpty>
           )}
           <p className="text-xs text-muted-foreground">
-            Daily snapshots, always the unfiltered {STATS_WINDOW_DAYS}-day baseline, so the filters
-            above don&apos;t move it.
+            One point per day from saved snapshots; type and state filters don&apos;t apply.
           </p>
         </div>
       </div>

@@ -6,11 +6,26 @@ import { STATS_WINDOW_DAYS } from "./windows";
 const KEYS = ["window", "start", "end", "types", "xstates"] as const;
 
 /** "30d" for a preset, "5 Nov 2026 – 5 Dec 2026" for a custom range. */
-export function windowLabel(filters: MetricsFilters, defaultDays: number): string {
+export function windowLabel(filters: MetricsFilters): string {
   if (filters.start && filters.end) {
     return `${formatDay(filters.start)} – ${formatDay(filters.end)}`;
   }
-  return `${filters.windowDays ?? defaultDays}d`;
+  return `${filters.windowDays ?? STATS_WINDOW_DAYS}d`;
+}
+
+/**
+ * The filters with the period named: a custom range as is, otherwise the
+ * window (the default when none is chosen). The API's own defaults differ per
+ * endpoint (30 or 90 days), so the page always sends this explicitly.
+ */
+export function effectiveFilters(filters: MetricsFilters): MetricsFilters {
+  if (isRanged(filters)) return filters;
+  return { ...filters, windowDays: filters.windowDays ?? STATS_WINDOW_DAYS };
+}
+
+/** Only the item filters, for sections that don't follow the selected period. */
+export function itemFilters(filters: MetricsFilters): MetricsFilters {
+  return { types: filters.types, excludeStates: filters.excludeStates };
 }
 
 export function isRanged(filters: MetricsFilters): boolean {
@@ -30,7 +45,8 @@ export function hasActiveFilters(filters: MetricsFilters): boolean {
 export function filtersFromSearchParams(params: URLSearchParams): MetricsFilters {
   const filters: MetricsFilters = {};
   const window = params.get("window");
-  if (window) filters.windowDays = Number(window);
+  const days = Number(window);
+  if (window && Number.isInteger(days) && days >= 1 && days <= 365) filters.windowDays = days;
   const start = params.get("start");
   const end = params.get("end");
   if (start && end) {
