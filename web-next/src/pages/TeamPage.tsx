@@ -29,6 +29,7 @@ import {
   applyFiltersToSearchParams,
   effectiveFilters,
   filtersFromSearchParams,
+  isRanged,
   itemFilters,
   periodText,
 } from "@/lib/metricsFilters";
@@ -155,6 +156,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
       ) : system ? (
         <TeamSystemDiagram
           system={system}
+          ranged={isRanged(filters)}
           onRetryBugs={bugs.isError ? () => void bugs.refetch() : undefined}
           onRetryForecast={forecast.isError ? () => void forecast.refetch() : undefined}
         />

@@ -79,6 +79,10 @@ describe("loadMeaning", () => {
     expect(loadMeaning(3)).toBe("About 3 weeks of work in progress at this pace.");
   });
 
+  it("says there is none when nothing is in progress", () => {
+    expect(loadMeaning(0)).toBe("No work in progress.");
+  });
+
   it("is a dash without a load", () => {
     expect(loadMeaning(null)).toBe("—");
   });
@@ -96,6 +100,12 @@ describe("stageMeaning", () => {
   it("says wait for a waiting state", () => {
     expect(stageMeaning({ ...stage, isWait: true, isBottleneck: false })).toBe(
       "Typical wait here · 8 here now · 53% of in-progress time",
+    );
+  });
+
+  it("counts at the range end under a custom range", () => {
+    expect(stageMeaning({ ...stage, isWait: false, isBottleneck: false }, true)).toBe(
+      "Typical time here · 8 here at range end · 53% of in-progress time",
     );
   });
 });

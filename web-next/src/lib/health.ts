@@ -47,25 +47,33 @@ const COMPONENT_HELP = new Map<string, string>([
  * means, and any remaining percentile is written P85, never p85.
  */
 export function plainReason(reason: string): string {
-  return reason
-    .replace(
-      /(\d+ of \d+ in-progress items) blocked or aging past cycle p(\d+)/,
-      "$1 are blocked or older than $2% of recent cycle times",
-    )
-    .replace(
-      / \(cycle p(\d+) of the (\d+) days before\)/,
-      ", the P$1 cycle time of the $2 days before",
-    )
-    .replace(
-      /completed (\d+) recently vs (\d+) in the prior half-window/,
-      "finished $1 in the second half of the period, $2 in the first half",
-    )
-    .replace(
-      /throughput grew from 0 to (\d+) in the recent half-window/,
-      "finished $1 in the second half of the period, none in the first half",
-    )
-    .replace(/WIP equals ([\d.]+) weeks of throughput/, (_, weeks) => loadPhrase(Number(weeks)))
-    .replace(/\bp(\d+)\b/g, "P$1");
+  return (
+    reason
+      .replace(
+        /(\d+ of \d+ in-progress items) blocked or aging past cycle p(\d+)/,
+        "$1 are blocked or older than $2% of recent cycle times",
+      )
+      .replace(
+        / \(cycle p(\d+) of the (\d+) days before\)/,
+        ", the P$1 cycle time of the $2 days before",
+      )
+      .replace(
+        /completed (\d+) recently vs (\d+) in the prior half-window/,
+        "finished $1 in the second half of the period, $2 in the first half",
+      )
+      .replace(
+        /throughput grew from 0 to (\d+) in the recent half-window/,
+        "finished $1 in the second half of the period, none in the first half",
+      )
+      // Health's pace is completions over the period's tracked days, not the diagram's net Done
+      // growth, so it names its basis; a zero load has no pace to name.
+      .replace(/WIP equals ([\d.]+) weeks of throughput/, (_, weeks: string) =>
+        Number(weeks) === 0
+          ? loadPhrase(0)
+          : `${loadPhrase(Number(weeks))} (completions per day over the period)`,
+      )
+      .replace(/\bp(\d+)\b/g, "P$1")
+  );
 }
 
 /** A component's hover definition; undefined for a name this build doesn't know. */

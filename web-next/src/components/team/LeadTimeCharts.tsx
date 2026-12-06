@@ -10,12 +10,13 @@ import {
   windowDomain,
 } from "@/lib/chartData";
 import { firstSentence } from "@/lib/firstSentence";
+import { STATS_WINDOW_DAYS } from "@/lib/windows";
 import { ChartCard, ChartEmpty, ChartGroup } from "./ChartCard";
 
 const TREND_HELP = "The P50 and P85 lead time on each day, from saved snapshots.";
 
 const DIST_HELP =
-  "How many completed items fell into each lead-time bucket. A long right tail means a few items took far longer than typical. The dashed lines mark the exact P50 and P85 over this chart's window, so they can differ from the figures above.";
+  "How many completed items fell into each lead-time bucket. A long right tail means a few items took far longer than typical. The dashed lines mark the exact P50 and P85 over this chart's window.";
 
 /** The lead-time histogram and the snapshot trend. The trend needs three points (F12). */
 export function LeadTimeCharts({
@@ -76,12 +77,15 @@ export function LeadTimeCharts({
               yTitle="Days"
               unit="day"
               legend
+              points
             />
           ) : (
             <ChartEmpty>Not enough daily snapshots in this period to draw a trend.</ChartEmpty>
           )}
           <p className="text-xs text-muted-foreground">
-            Type and state filters don&apos;t apply to snapshots.
+            {points.length >= MIN_TREND_POINTS
+              ? `${points.length} saved snapshots; each point covers the ${STATS_WINDOW_DAYS} days before it. Type and state filters don't apply.`
+              : "Type and state filters don't apply to snapshots."}
           </p>
         </ChartCard>
       </div>

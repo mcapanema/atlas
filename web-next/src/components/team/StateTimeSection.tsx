@@ -14,7 +14,7 @@ import { ChartCard } from "./ChartCard";
 import { StateBadge } from "./StateBadge";
 
 const HELP =
-  "Working time that items completed in the window spent in each state, from start to done. The state with the most total time is the bottleneck. Wait marks the team's wait states; In this state now counts items in that state today. In a project that spans teams, each team's states get their own rows.";
+  "Working time that items completed in the last 90 days spent in each state, from start to done. The state with the most total time is the bottleneck. Wait marks the team's wait states; In this state now counts items in that state today. In a project that spans teams, each team's states get their own rows.";
 
 /** "<1%" for a share that rounds to zero but isn't: a few days still count. */
 function formatShare(share: number): string {
@@ -28,13 +28,19 @@ function noBottleneck(data: StateTimes): string {
     : "No bottleneck yet: no in-cycle time measured.";
 }
 
+/** The diagram's bottleneck over the selected period, and its share of in-progress time. */
+export interface PeriodBottleneck {
+  state: string;
+  share: number;
+}
+
 function Row({ row, bottleneck, order }: { row: StateTime; bottleneck: boolean; order: string[] }) {
   return (
     <TableRow>
       <TableCell variant="wrap">
         <span className="flex flex-wrap items-center gap-2">
           <StateBadge state={row.state} order={order} />
-          {bottleneck ? <Badge>Bottleneck</Badge> : null}
+          {bottleneck ? <Badge>90-day bottleneck</Badge> : null}
           {row.wait_state ? <Badge variant="outline">wait</Badge> : null}
         </span>
       </TableCell>
@@ -46,14 +52,32 @@ function Row({ row, bottleneck, order }: { row: StateTime; bottleneck: boolean; 
   );
 }
 
-/** Time in each workflow state, with the computed bottleneck named in words. */
-export function StateTimeSection({ data, order }: { data: StateTimes; order: string[] }) {
+/**
+ * Time in each workflow state, with the computed bottleneck named in words.
+ * `period` is the diagram's bottleneck over the selected period: named under
+ * the description when it isn't this table's 90-day one.
+ */
+export function StateTimeSection({
+  data,
+  order,
+  period = null,
+}: {
+  data: StateTimes;
+  order: string[];
+  period?: PeriodBottleneck | null;
+}) {
   return (
     <ChartCard
       title="Time in state"
       help={[HELP]}
       description={`Where work spent its time over the last ${CHART_WINDOW_DAYS} days, whatever period is selected above.`}
     >
+      {period && period.state !== data.bottleneck ? (
+        <p className="text-sm text-muted-foreground">
+          In the selected period, {period.state} holds the most in-progress time (
+          {formatShare(period.share)}).
+        </p>
+      ) : null}
       {data.bottleneck === null ? (
         <p className="text-sm text-muted-foreground">{noBottleneck(data)}</p>
       ) : null}

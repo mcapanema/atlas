@@ -13,7 +13,10 @@ import {
   type Unit,
 } from "./parts";
 
-/** Smooth lines on the shared date axis; the second and later lines are dashed so colour is never the only cue. */
+/**
+ * Lines on the shared date axis; the second and later lines are dashed so colour is never the
+ * only cue. `points` draws straight segments with a dot per value: sparse samples, not a curve.
+ */
 export function LineSeries({
   label,
   data,
@@ -22,6 +25,7 @@ export function LineSeries({
   yTitle,
   unit = "item",
   legend = false,
+  points = false,
 }: {
   label: string;
   data: object[];
@@ -30,6 +34,7 @@ export function LineSeries({
   yTitle: string;
   unit?: Unit;
   legend?: boolean;
+  points?: boolean;
 }) {
   return (
     <Frame label={label} config={configOf(series)} xKind="time" domain={domain}>
@@ -41,11 +46,11 @@ export function LineSeries({
           <Line
             key={s.key}
             dataKey={s.key}
-            type="monotone"
+            type={points ? "linear" : "monotone"}
             stroke={colorOf(s.key)}
             strokeWidth={2}
             strokeDasharray={i === 0 ? undefined : "5 4"}
-            dot={false}
+            dot={points ? { r: 3 } : false}
             activeDot={{ r: 4 }}
             connectNulls
             isAnimationActive={false}

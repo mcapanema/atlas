@@ -174,6 +174,25 @@ describe("TeamSystemDiagram", () => {
     expect(text[3]).toContain("About 1.5 weeks of work in progress at this pace.");
   });
 
+  it("counts stage items at the range end under a custom range", () => {
+    render(<TeamSystemDiagram system={base} ranged />);
+    const text = items().map((li) => li.textContent ?? "");
+    expect(text[2]).toContain("Typical time here · 3 here at range end · 25% of in-progress time");
+    expect(text[2]).not.toContain("here now");
+  });
+
+  it("says what the forecast counts as remaining", async () => {
+    render(<TeamSystemDiagram system={base} />);
+    fireEvent.focus(screen.getByText("Forecast P85"));
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "Remaining: open items not yet done or canceled, as Metric rules count them.",
+        ),
+      ).toBeInTheDocument(),
+    );
+  });
+
   it("says nothing remains instead of showing a date", () => {
     render(<TeamSystemDiagram system={{ ...base, forecastRemaining: 0 }} />);
     const node = items().find((li) => li.textContent?.includes("Forecast P85"));

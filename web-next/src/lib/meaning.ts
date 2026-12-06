@@ -21,6 +21,7 @@ export function percentileMeaning(
 
 /** The load sentence without its full stop, so a health reason can carry it inline. */
 export function loadPhrase(loadWeeks: number): string {
+  if (loadWeeks === 0) return "No work in progress";
   const days = Math.max(1, Math.round(loadWeeks * 7));
   if (loadWeeks < 1 && days < 7) {
     return `About ${days} ${days === 1 ? "day" : "days"} of work in progress at this pace`;
@@ -35,12 +36,18 @@ export function loadMeaning(loadWeeks: number | null): string {
   return loadWeeks === null ? "—" : `${loadPhrase(loadWeeks)}.`;
 }
 
-export function stageMeaning(s: StageReading): string {
+/** `ranged`: a custom range, whose stage counts are taken at its end, not today. */
+export function stageMeaning(s: StageReading, ranged = false): string {
   const typical = s.isWait ? "Typical wait here" : "Typical time here";
-  return `${typical} · ${s.wip} here now · ${Math.round(s.share * 100)}% of in-progress time`;
+  const when = ranged ? "at range end" : "now";
+  return `${typical} · ${s.wip} here ${when} · ${Math.round(s.share * 100)}% of in-progress time`;
 }
 
 export function forecastMeaning(remaining: number, basisDays: number): string {
   const items = remaining === 1 ? "1 remaining item is" : `${remaining} remaining items are`;
   return `85% chance the ${items} done by then, based on the last ${basisDays} ${basisDays === 1 ? "day" : "days"}.`;
 }
+
+/** What the forecast's Remaining counts, short, for the diagram's forecast node. */
+export const REMAINING_SHORT =
+  "Remaining: open items not yet done or canceled, as Metric rules count them.";

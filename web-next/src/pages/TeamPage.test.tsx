@@ -650,7 +650,7 @@ describe("TeamPage window", () => {
     expect(stateWindows).toContain("90");
     for (const sentence of [
       "Based on completions in the last 90 days, whatever period is selected above.",
-      "Everything started and not finished today, whatever period is selected above.",
+      "Work started and not finished today, whatever period is selected above.",
       "Where work spent its time over the last 90 days, whatever period is selected above.",
     ]) {
       expect(screen.getByText(sentence)).toBeVisible();
@@ -712,6 +712,7 @@ describe("TeamPage window", () => {
     expect(
       histories.some((p) => p.get("start") === "2026-12-03" && p.get("end") === "2026-12-05"),
     ).toBe(true);
+    expect(screen.getByText(/2 here at range end/)).toBeInTheDocument();
     expectFixedSections(fetchSpy);
   });
 });

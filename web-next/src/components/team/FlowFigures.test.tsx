@@ -49,13 +49,13 @@ function show(
 describe("FlowFigures", () => {
   it("shows the P50 large and a meaning line carrying both percentiles", () => {
     show();
-    const lead = screen.getByText("Lead time").closest("div")!;
+    const lead = screen.getByText("Lead time P50").closest("div")!;
     expect(lead).toHaveTextContent("3d");
     expect(lead).not.toHaveTextContent("P50 · P85");
     expect(lead).toHaveTextContent(
       "Half the work finished within 3d of being created; 85% within 7d.",
     );
-    expect(screen.getByText("Cycle time").closest("div")).toHaveTextContent(
+    expect(screen.getByText("Cycle time P50").closest("div")).toHaveTextContent(
       "Half the work finished within 1d of being started; 85% within 2d.",
     );
   });
@@ -63,7 +63,7 @@ describe("FlowFigures", () => {
   it("gives every figure a plain meaning line", () => {
     show();
     for (const line of [
-      "Typical wait before work starts.",
+      "Typical waiting time: before work starts, plus time blocked or in a wait state.",
       "Typical time from start to done, not counting waiting or blocked time.",
       "Total time finished work spent blocked.",
       "Items finished in this period.",
@@ -106,7 +106,7 @@ describe("FlowFigures", () => {
     expect(
       screen.getByText("Items started and not yet finished, at the end of the range."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Lead time").closest("div")).toHaveTextContent("—");
+    expect(screen.getByText("Lead time P50").closest("div")).toHaveTextContent("—");
     expect(screen.getAllByText("No work finished in this period.")).toHaveLength(2);
     expect(screen.getByText("Queue time P50").closest("div")).toHaveTextContent("—");
   });
@@ -115,11 +115,11 @@ describe("FlowFigures", () => {
   it("every figure label keeps its definition tooltip", async () => {
     show();
     const labels: Record<string, string[]> = {
-      "Lead time": [
+      "Lead time P50": [
         "Median time from an item arriving to being completed. It arrives when created, or when it leaves Triage if the team's metric rules say so. Half of completed items took less than this.",
         "85% of items went from arriving to completed in this time or less. The number to quote when committing to a date.",
       ],
-      "Cycle time": [
+      "Cycle time P50": [
         "Median time from work starting on an item to it being completed. Excludes the wait before it was picked up.",
         "85% of items went from started to completed in this time or less.",
       ],

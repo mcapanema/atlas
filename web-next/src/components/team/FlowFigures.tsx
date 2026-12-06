@@ -92,7 +92,7 @@ export function FlowFigures({
         <CardContent className="flex flex-wrap gap-x-10 gap-y-6">
           <Group title="How fast does work finish?">
             <Figure
-              label="Lead time"
+              label="Lead time P50"
               meaning={percentiles(metrics.lead_time, "created")}
               help={[
                 "Median time from an item arriving to being completed. It arrives when created, or when it leaves Triage if the team's metric rules say so. Half of completed items took less than this.",
@@ -102,7 +102,7 @@ export function FlowFigures({
               {dur(metrics.lead_time, "p50_seconds")}
             </Figure>
             <Figure
-              label="Cycle time"
+              label="Cycle time P50"
               meaning={percentiles(metrics.cycle_time, "started")}
               help={[
                 "Median time from work starting on an item to it being completed. Excludes the wait before it was picked up.",
@@ -115,7 +115,7 @@ export function FlowFigures({
           <Group title="Where does work wait?">
             <Figure
               label="Queue time P50"
-              meaning="Typical wait before work starts."
+              meaning="Typical waiting time: before work starts, plus time blocked or in a wait state."
               help={[
                 "Median time an item spent waiting: from arriving until work started, plus any time it was blocked or in a waiting state (Metric rules) while in progress.",
               ]}

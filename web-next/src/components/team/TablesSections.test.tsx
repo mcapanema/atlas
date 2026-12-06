@@ -62,8 +62,16 @@ describe("AgingWorkSection", () => {
     expect(screen.getByText("Flagged old")).toBeInTheDocument();
     expect(screen.getByText("Median one")).toBeInTheDocument();
     expect(screen.queryByText("Fine one")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show all 3" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Show all 3" }));
     expect(screen.getByText("Fine one")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show flagged only" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Show flagged only" }));
     expect(screen.queryByText("Fine one")).not.toBeInTheDocument();
   });
@@ -99,9 +107,7 @@ describe("AgingWorkSection", () => {
     inRouter(<AgingWorkSection data={aging([item()], 50)} order={order} />);
     expect(screen.getByRole("heading", { name: "In progress now" })).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Everything started and not finished today, whatever period is selected above.",
-      ),
+      screen.getByText("Work started and not finished today, whatever period is selected above."),
     ).toBeInTheDocument();
   });
 });
@@ -142,7 +148,7 @@ describe("StateTimeSection", () => {
   it("names the bottleneck and wait states in words", () => {
     render(<StateTimeSection data={times()} order={order} />);
     // Same accent badge as the diagram; red is reserved for breach.
-    expect(screen.getByText("Bottleneck")).toHaveClass("bg-primary");
+    expect(screen.getByText("90-day bottleneck")).toHaveClass("bg-primary");
     expect(screen.getByText("wait")).toBeInTheDocument();
     expect(screen.getByText("<1%")).toBeInTheDocument();
     expect(screen.getByText("50%")).toBeInTheDocument();
@@ -156,6 +162,27 @@ describe("StateTimeSection", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "In this state now" })).toBeInTheDocument();
+  });
+
+  it("names the selected period's bottleneck when it differs from the 90-day one", () => {
+    const { rerender } = render(
+      <StateTimeSection
+        data={times()}
+        order={order}
+        period={{ state: "In Progress", share: 0.62 }}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "In the selected period, In Progress holds the most in-progress time (62%).",
+      ),
+    ).toBeInTheDocument();
+    rerender(
+      <StateTimeSection data={times()} order={order} period={{ state: "In Review", share: 0.4 }} />,
+    );
+    expect(screen.queryByText(/In the selected period/)).not.toBeInTheDocument();
+    rerender(<StateTimeSection data={times()} order={order} period={null} />);
+    expect(screen.queryByText(/In the selected period/)).not.toBeInTheDocument();
   });
 
   it("explains a missing bottleneck", () => {
@@ -239,6 +266,19 @@ describe("BugsSection", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Counts as bug: Bug")).toBeInTheDocument();
     expect(screen.getByText("The type filter does not apply to this section.")).toBeInTheDocument();
+  });
+
+  it("says what each bug count covers under the figure", () => {
+    showBugs(bugs());
+    expect(screen.getByText("created in this period")).toBeInTheDocument();
+    expect(screen.getByText("fixed in this period")).toBeInTheDocument();
+    expect(screen.queryByText("inflow")).not.toBeInTheDocument();
+  });
+
+  it("says its help covers the last 90 days", async () => {
+    render(<StateTimeSection data={times()} order={order} />);
+    fireEvent.focus(screen.getByText("Time in state"));
+    expect(await screen.findByText(/completed in the last 90 days spent/)).toBeInTheDocument();
   });
 
   it("words the inflow and outflow definitions with the period's phrase", async () => {

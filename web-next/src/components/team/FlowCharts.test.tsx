@@ -200,6 +200,35 @@ describe("LeadTimeCharts", () => {
     expect(screen.queryByRole("img", { name: "Lead time trend" })).not.toBeInTheDocument();
   });
 
+  it("draws the trend as straight segments with a dot per snapshot, and says what a point covers", () => {
+    render(
+      <LeadTimeCharts
+        distribution={dist(1, 2)}
+        snapshots={[snap(5, 2), snap(6, 3), snap(7, 1)]}
+        chartLabel="30d"
+      />,
+    );
+    const chart = screen.getByRole("img", { name: "Lead time trend" });
+    expect(chart.querySelectorAll(".recharts-line-dot").length).toBeGreaterThanOrEqual(3);
+    for (const path of chart.querySelectorAll("path.recharts-line-curve")) {
+      expect(path.getAttribute("d")).not.toMatch(/C/);
+    }
+    expect(
+      screen.getByText(
+        "3 saved snapshots; each point covers the 30 days before it. Type and state filters don't apply.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("no longer says the distribution's percentiles can differ from the figures", async () => {
+    render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={[]} chartLabel="30d" />);
+    fireEvent.focus(screen.getByText("Lead time distribution (30d)"));
+    expect(
+      await screen.findByText(/The dashed lines mark the exact P50 and P85/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/can differ from the figures above/)).not.toBeInTheDocument();
+  });
+
   it("describes the trend by its help's first sentence, with the filter note once beneath", () => {
     render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={[]} chartLabel="30d" />);
     const card = screen.getByRole("region", { name: "Lead time trend" });

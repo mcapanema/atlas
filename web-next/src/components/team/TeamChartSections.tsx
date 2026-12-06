@@ -47,6 +47,15 @@ export function TeamChartSections({
   const items = itemFilters(view);
   const stateTimes = useStateTimes(scope, { ...items, windowDays: CHART_WINDOW_DAYS });
   const aging = useAgingWip(scope, items);
+  // The diagram's state times (same query, so cached): its bottleneck over the selected period.
+  const periodTimes = useStateTimes(scope, view).data;
+  const periodShare = periodTimes?.states.find(
+    (s) => s.state === periodTimes.bottleneck && s.team === periodTimes.bottleneck_team,
+  )?.share;
+  const period =
+    periodTimes?.bottleneck && periodShare !== undefined
+      ? { state: periodTimes.bottleneck, share: periodShare }
+      : null;
   const chartLabel = windowLabel(view);
   return (
     <>
@@ -72,7 +81,9 @@ export function TeamChartSections({
         )}
       </QuerySection>
       <QuerySection title="Time in state" query={stateTimes}>
-        {(st) => (st.states.length > 0 ? <StateTimeSection data={st} order={order} /> : null)}
+        {(st) =>
+          st.states.length > 0 ? <StateTimeSection data={st} order={order} period={period} /> : null
+        }
       </QuerySection>
       <QuerySection title="In progress now" query={aging}>
         {(a) => (a.items.length > 0 ? <AgingWorkSection data={a} order={order} /> : null)}

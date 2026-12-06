@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "@/App";
@@ -57,6 +57,7 @@ describe("App", () => {
     const main = screen.getByRole("main");
     expect(main).toHaveAttribute("aria-busy", "true");
     expect(container.querySelector("[data-slot='skeleton']")).not.toBeNull();
+    expect(within(main).getByText("Loading Atlas")).toHaveClass("sr-only");
   });
 
   it("offers Try again when Atlas cannot be reached, and asks for the session again", async () => {

@@ -75,7 +75,7 @@ export function AgingWorkSection({ data, order }: { data: AgingWip; order: strin
     <ChartCard
       title="In progress now"
       help={help(data)}
-      description="Everything started and not finished today, whatever period is selected above."
+      description="Work started and not finished today, whatever period is selected above."
     >
       <Table>
         <TableHeader>
@@ -94,7 +94,7 @@ export function AgingWorkSection({ data, order }: { data: AgingWip; order: strin
       </Table>
       {initial.length < data.items.length ? (
         <div>
-          <Button variant="ghost" size="sm" onClick={() => setAll(!all)}>
+          <Button variant="ghost" size="sm" aria-expanded={all} onClick={() => setAll(!all)}>
             {all
               ? flagged.length > 0
                 ? "Show flagged only"

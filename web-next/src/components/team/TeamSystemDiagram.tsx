@@ -6,8 +6,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatDay } from "../../lib/dates";
 import { formatSeconds } from "../../lib/duration";
-import { forecastMeaning, loadMeaning, rateMeaning, stageMeaning } from "../../lib/meaning";
+import {
+  forecastMeaning,
+  loadMeaning,
+  rateMeaning,
+  REMAINING_SHORT,
+  stageMeaning,
+} from "../../lib/meaning";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
+import { HelpLabel } from "./HelpLabel";
 
 function formatForecast(iso: string): string | null {
   return Number.isNaN(new Date(iso).getTime()) ? null : formatDay(iso);
@@ -47,11 +54,13 @@ function Sub({ children }: { children: ReactNode }) {
 
 function Node({
   label,
+  help,
   badge,
   bottleneck,
   children,
 }: {
   label: string;
+  help?: string;
   badge?: string;
   bottleneck?: boolean;
   children: ReactNode;
@@ -61,7 +70,9 @@ function Node({
       <Card size="sm" className="h-full">
         <CardContent className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-xs wrap-anywhere text-muted-foreground">{label}</span>
+            <span className="text-xs wrap-anywhere text-muted-foreground">
+              {help ? <HelpLabel label={label} help={[help]} /> : label}
+            </span>
             {badge ? <Badge>{badge}</Badge> : null}
           </div>
           {children}
@@ -92,7 +103,7 @@ function Rate({
   );
 }
 
-function Stage({ s }: { s: StageReading }) {
+function Stage({ s, ranged }: { s: StageReading; ranged: boolean }) {
   return (
     <Node
       label={s.state}
@@ -100,7 +111,7 @@ function Stage({ s }: { s: StageReading }) {
       bottleneck={s.isBottleneck}
     >
       <Figure>{formatSeconds(s.medianSeconds)}</Figure>
-      <Sub>{stageMeaning(s)}</Sub>
+      <Sub>{stageMeaning(s, ranged)}</Sub>
     </Node>
   );
 }
@@ -132,16 +143,25 @@ function Forecast({
       </>
     );
   }
-  return <Node label="Forecast P85">{body}</Node>;
+  return (
+    <Node label="Forecast P85" help={REMAINING_SHORT}>
+      {body}
+    </Node>
+  );
 }
 
-/** `onRetryBugs` / `onRetryForecast` are given only when that query failed. */
+/**
+ * `onRetryBugs` / `onRetryForecast` are given only when that query failed.
+ * `ranged`: a custom range, whose stage counts are taken at its end.
+ */
 export function TeamSystemDiagram({
   system,
+  ranged = false,
   onRetryBugs,
   onRetryForecast,
 }: {
   system: TeamSystem;
+  ranged?: boolean;
   onRetryBugs?: () => void;
   onRetryForecast?: () => void;
 }) {
@@ -160,7 +180,7 @@ export function TeamSystemDiagram({
           />
         </Node>
         {system.stages.map((s) => (
-          <Stage key={s.state} s={s} />
+          <Stage key={s.state} s={s} ranged={ranged} />
         ))}
         <Node label="Completions">
           <Rate

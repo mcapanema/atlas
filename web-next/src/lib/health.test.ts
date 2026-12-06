@@ -91,19 +91,24 @@ describe("plainReason", () => {
     );
   });
 
-  it("states work in progress the way the diagram does", () => {
+  it("states work in progress the way the diagram does, naming its own pace", () => {
+    const pace = " (completions per day over the period)";
     expect(plainReason("WIP equals 0.2 weeks of throughput")).toBe(
-      "About 1 day of work in progress at this pace",
+      `About 1 day of work in progress at this pace${pace}`,
     );
     expect(plainReason("WIP equals 0.24 weeks of throughput")).toBe(
-      "About 2 days of work in progress at this pace",
+      `About 2 days of work in progress at this pace${pace}`,
     );
     expect(plainReason("WIP equals 1.4 weeks of throughput")).toBe(
-      "About 1.4 weeks of work in progress at this pace",
+      `About 1.4 weeks of work in progress at this pace${pace}`,
     );
     expect(plainReason("WIP equals 12.4 weeks of throughput")).toBe(
-      "About 12 weeks of work in progress at this pace",
+      `About 12 weeks of work in progress at this pace${pace}`,
     );
+  });
+
+  it("says there is no work in progress for a zero load", () => {
+    expect(plainReason("WIP equals 0.00 weeks of throughput")).toBe("No work in progress");
   });
 
   it("says what the risk limit means instead of naming a percentile", () => {

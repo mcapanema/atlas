@@ -24,6 +24,7 @@ export default function App() {
       </main>
     ) : (
       <main aria-busy="true" className="flex min-h-screen items-center justify-center p-4">
+        <span className="sr-only">Loading Atlas</span>
         <Skeleton className="h-40 w-full max-w-sm" />
       </main>
     );

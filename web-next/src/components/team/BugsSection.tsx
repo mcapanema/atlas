@@ -79,14 +79,14 @@ function Ratios({ data, phrase }: { data: BugMetrics; phrase: string }) {
         label="Bugs created"
         help={`Bugs created ${phrase}, by creation date: the inflow.`}
         value={String(data.created)}
-        detail="inflow"
+        detail="created in this period"
         floor={null}
       />
       <Figure
         label="Bugs fixed"
         help={`Bugs completed ${phrase}: the outflow. The same count as the Fixed column of All bugs.`}
         value={String(data.completed)}
-        detail="outflow"
+        detail="fixed in this period"
         floor={null}
       />
     </dl>
