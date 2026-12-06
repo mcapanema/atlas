@@ -336,6 +336,35 @@ describe("TeamPage", () => {
     expect(await screen.findByRole("region", { name: other })).toBeInTheDocument();
   });
 
+  it("asks for the previous period's flow figures by explicit dates", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 6, 10));
+    try {
+      const fetchSpy = stubApi({});
+      show("/teams?team=t1&window=7");
+      await waitFor(() => {
+        const flow = fetchSpy.mock.calls
+          .map(([u]) => requestUrl(u))
+          .filter((u) => u.startsWith("/api/metrics?"));
+        expect(flow.filter((u) => u.includes("start=2026-11-23&end=2026-11-29"))).toHaveLength(1);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each(["hanging", "failing"] as const)(
+    "shows all eight flow figures while the previous period is %s",
+    async (how) => {
+      // Only the previous-period flow request carries start= on the default view.
+      stubApi({ [how]: "/api/metrics?team_id=t1&start=" });
+      show("/teams?team=t1");
+      const flow = await screen.findByRole("region", { name: "Flow figures" });
+      expect(await within(flow).findAllByRole("article")).toHaveLength(8);
+      expect(within(flow).queryByText(/vs previous|couldn't load/)).toBeNull();
+    },
+  );
+
   it("TeamPage renders sections in the classic order", async () => {
     stubApi({});
     show("/teams?team=t1");
@@ -661,6 +690,10 @@ describe("TeamPage window", () => {
     }
   }
 
+  /** The flow figures' previous-period request: explicit dates before the page's period. */
+  const previousFlow = (prefix: string, p: URLSearchParams, start?: string) =>
+    prefix === "/api/metrics?" && p.has("start") && p.get("start") !== start;
+
   it("sends the default 30-day window explicitly on every windowed request", async () => {
     const fetchSpy = stubApi({ forecast: fullForecast });
     show("/teams?team=t1");
@@ -670,12 +703,16 @@ describe("TeamPage window", () => {
       expect(calls.length, prefix).toBeGreaterThan(0);
       for (const p of calls) {
         if (prefix === "/api/metrics/history" && p.get("window_days") === "90") continue;
+        if (previousFlow(prefix, p)) continue;
         expect(p.get("window_days"), prefix).toBe("30");
       }
     }
     expect(
       paramsOf(fetchSpy, "/api/metrics/history").some((p) => p.get("window_days") === "30"),
     ).toBe(true);
+    expect(paramsOf(fetchSpy, "/api/metrics?").some((p) => p.get("window_days") === "30")).toBe(
+      true,
+    );
     // The diagram's state times are windowed; the Time in state section keeps its 90 days.
     const windows = paramsOf(fetchSpy, "/api/metrics/state-times").map((p) => p.get("window_days"));
     expect(windows.sort()).toEqual(["30", "90"]);
@@ -691,12 +728,16 @@ describe("TeamPage window", () => {
       for (const p of paramsOf(fetchSpy, prefix)) {
         // The forecast's own basis lookup is a history request for its 90 days.
         if (prefix === "/api/metrics/history" && p.get("window_days") === "90") continue;
+        if (previousFlow(prefix, p)) continue;
         expect(p.get("window_days"), prefix).toBe("7");
       }
     }
     // The skip above must not hide the page's own history: one request carries the 7 days.
     const histories = paramsOf(fetchSpy, "/api/metrics/history");
     expect(histories.some((p) => p.get("window_days") === "7")).toBe(true);
+    expect(paramsOf(fetchSpy, "/api/metrics?").some((p) => p.get("window_days") === "7")).toBe(
+      true,
+    );
     expectFixedSections(fetchSpy);
   });
 
@@ -707,6 +748,7 @@ describe("TeamPage window", () => {
     for (const prefix of WINDOWED) {
       for (const p of paramsOf(fetchSpy, prefix)) {
         if (prefix === "/api/metrics/history" && p.get("window_days") === "90") continue;
+        if (previousFlow(prefix, p, "2026-12-03")) continue;
         expect(p.get("start"), prefix).toBe("2026-12-03");
         expect(p.get("end"), prefix).toBe("2026-12-05");
         expect(p.has("window_days"), prefix).toBe(false);
@@ -715,6 +757,11 @@ describe("TeamPage window", () => {
     const histories = paramsOf(fetchSpy, "/api/metrics/history");
     expect(
       histories.some((p) => p.get("start") === "2026-12-03" && p.get("end") === "2026-12-05"),
+    ).toBe(true);
+    expect(
+      paramsOf(fetchSpy, "/api/metrics?").some(
+        (p) => p.get("start") === "2026-12-03" && p.get("end") === "2026-12-05",
+      ),
     ).toBe(true);
     expect(screen.getByText(/2 here at range end/)).toBeInTheDocument();
     expectFixedSections(fetchSpy);

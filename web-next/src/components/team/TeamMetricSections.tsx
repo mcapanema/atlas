@@ -1,4 +1,6 @@
-import { useDora, useFlowMetrics, useStateTimes } from "@/api/metrics";
+import { useState } from "react";
+
+import { useDora, useFlowHistory, useFlowMetrics, useStateTimes } from "@/api/metrics";
 import type { DeliveryHealth, MetricsFilters, MetricsScope } from "@/api/metrics";
 import type { UseQueryResult } from "@tanstack/react-query";
 
@@ -6,7 +8,7 @@ import { DoraSection } from "@/components/team/DoraSection";
 import { FlowFigures } from "@/components/team/FlowFigures";
 import { HealthStrip } from "@/components/team/HealthStrip";
 import { QuerySection } from "@/components/team/QuerySection";
-import { isRanged, windowLabel, windowPhrase } from "@/lib/metricsFilters";
+import { previousPeriod, windowLabel, windowPhrase } from "@/lib/metricsFilters";
 
 /** Health, delivery performance and flow figures: each on its own query and its own error. */
 export function TeamMetricSections({
@@ -22,6 +24,11 @@ export function TeamMetricSections({
   const dora = useDora(scope.teamId, view);
   const metrics = useFlowMetrics(scope, view);
   const stateTimes = useStateTimes(scope, view);
+  // One "today" per mount, so the previous period's query key stays stable across renders.
+  const [today] = useState(() => new Date());
+  // Neither goes through QuerySection: loading or failing only drops deltas and sparklines.
+  const previous = useFlowMetrics(scope, previousPeriod(view, today));
+  const history = useFlowHistory(scope, view); // same key as TeamChartSections: no extra request
   const windowText = windowLabel(view);
   const phrase = windowPhrase(view);
   return (
@@ -39,9 +46,10 @@ export function TeamMetricSections({
               <FlowFigures
                 metrics={m}
                 stateTimes={st}
-                windowText={windowText}
+                previous={previous.data}
+                history={history.data}
+                view={view}
                 phrase={phrase}
-                ranged={isRanged(view)}
               />
             )}
           </QuerySection>

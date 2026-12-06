@@ -1,5 +1,11 @@
 import type { AuthStatus, CurrentUser } from "@/api/auth";
-import type { DeliveryHealth, DoraMetrics, DurationStats, FlowMetrics } from "@/api/metrics";
+import type {
+  DeliveryHealth,
+  DoraMetrics,
+  DurationStats,
+  FlowHistory,
+  FlowMetrics,
+} from "@/api/metrics";
 
 export const healthFixture: DeliveryHealth = {
   window_start: "2026-11-05T00:00:00Z",
@@ -51,7 +57,7 @@ export const doraFixture: DoraMetrics = {
   restore_band: null,
 };
 
-const stats = (p50: number, p85: number): DurationStats => ({
+export const stats = (p50: number, p85: number): DurationStats => ({
   p50_seconds: p50,
   p75_seconds: p85,
   p85_seconds: p85,
@@ -70,6 +76,23 @@ export const flowMetricsFixture: FlowMetrics = {
   flow_efficiency: 0.42,
   queue_time: stats(43_200, 86_400),
   touch_time: stats(21_600, 43_200),
+};
+
+export const flowHistoryFixture: FlowHistory = {
+  window_start: "2026-11-05T00:00:00Z",
+  window_end: "2026-12-05T00:00:00Z",
+  days: [
+    { day: "2026-12-03", todo: 4, in_progress: 8, done: 20 },
+    { day: "2026-12-04", todo: 4, in_progress: 10, done: 22 },
+    { day: "2026-12-05", todo: 3, in_progress: 9, done: 24 },
+  ],
+  buckets: [
+    { start: "2026-12-02T00:00:00Z", end: "2026-12-03T00:00:00Z", completed: 1 },
+    { start: "2026-12-03T00:00:00Z", end: "2026-12-04T00:00:00Z", completed: 3 },
+    { start: "2026-12-04T00:00:00Z", end: "2026-12-05T00:00:00Z", completed: 2 },
+  ],
+  bucket_days: 1,
+  data_as_of: null,
 };
 
 export function jsonResponse(body: unknown, status = 200) {
