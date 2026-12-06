@@ -23,20 +23,23 @@ function DeltaRow({ delta }: { delta: Delta }) {
   );
 }
 
-/** One flow figure: label, value, optional change vs the previous period, meaning, trend. */
+/**
+ * One flow figure: label, value (or `figures`, e.g. a P50/P85 pair carrying its own changes),
+ * optional change vs the previous period, meaning, trend.
+ */
 export function StatTile({
   label,
   help,
   value,
-  secondary,
+  figures,
   delta,
   meaning,
   trend,
 }: {
   label: string;
   help: string[];
-  value: ReactNode;
-  secondary?: string;
+  value?: ReactNode;
+  figures?: ReactNode;
   delta?: Delta;
   meaning: string;
   trend?: ReactNode;
@@ -48,12 +51,9 @@ export function StatTile({
           <div className="text-sm text-muted-foreground">
             <HelpLabel label={label} help={help} />
           </div>
-          <div className="flex items-baseline gap-2">
+          {figures ?? (
             <span className="font-mono text-3xl font-semibold tabular-nums">{value}</span>
-            {secondary && (
-              <span className="font-mono text-sm text-muted-foreground">{secondary}</span>
-            )}
-          </div>
+          )}
           {delta && <DeltaRow delta={delta} />}
           <p className="text-xs text-pretty text-muted-foreground">{meaning}</p>
           {trend}

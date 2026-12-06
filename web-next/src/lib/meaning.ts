@@ -11,14 +11,17 @@ export function rateMeaning(perWeek: number | null): string {
   return `${perWeek < 0 && Number(shown) !== 0 ? "−" : ""}${shown} a week`;
 }
 
-export function percentileMeaning(
-  p50: number | null,
-  p85: number | null,
-  from: "created" | "started",
-): string {
-  if (p50 === null) return "No work finished in this period.";
-  const half = `Half the work finished within ${formatSeconds(p50)} of being ${from}`;
-  return p85 === null ? `${half}.` : `${half}; 85% within ${formatSeconds(p85)}.`;
+/**
+ * How far the P85 sits from the P50: "P85 is 2.4× the P50." The gap is what a manager weighs
+ * when promising dates (`dates`), and what a narrower process would shrink.
+ */
+export function spreadMeaning(p50: number | null, p85: number | null, dates = false): string {
+  if (p50 === null || p85 === null) return "No work finished in this period.";
+  if (p50 === 0) return `Half the work took no measurable time; 85% within ${formatSeconds(p85)}.`;
+  const ratio = p85 / p50;
+  if (ratio < 1.05) return "P85 matches the P50: little spread.";
+  const shown = ratio.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  return `P85 is ${shown}× the P50.${dates ? " The wider the gap, the harder dates are to promise." : ""}`;
 }
 
 /** The load sentence without its full stop, so a health reason can carry it inline. */

@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import type { FlowHistory, FlowMetrics, MetricsFilters, StateTimes } from "@/api/metrics";
+import type { MetricSnapshot } from "@/api/snapshots";
 import { flowHistoryFixture, flowMetricsFixture, stats } from "@/test/fixtures";
 import { FlowFigures } from "./FlowFigures";
 
@@ -27,6 +28,24 @@ const stateTimes = (wait: boolean): StateTimes => ({
   ],
 });
 
+const snap = (day: string, p50: number, p85: number): MetricSnapshot => ({
+  captured_on: day,
+  window_days: 30,
+  completed: 10,
+  wip: 5,
+  lead_time_p50_seconds: p50,
+  lead_time_p85_seconds: p85,
+  cycle_time_p50_seconds: p50 / 2,
+  cycle_time_p85_seconds: p85 / 2,
+  blocked_seconds: 0,
+  flow_efficiency: null,
+});
+const SNAPSHOTS = [
+  snap("2026-12-01", 200_000, 600_000),
+  snap("2026-12-02", 230_000, 610_000),
+  snap("2026-12-03", 259_200, 604_800),
+];
+
 const RANGE: MetricsFilters = { start: "2026-11-20", end: "2026-12-05" };
 
 function show(
@@ -34,7 +53,7 @@ function show(
   ranged = false,
   metrics = flowMetricsFixture,
   phrase = "in the last 30 days",
-  extra: { previous?: FlowMetrics; history?: FlowHistory } = {},
+  extra: { previous?: FlowMetrics; history?: FlowHistory; snapshots?: MetricSnapshot[] } = {},
 ) {
   return render(
     <MemoryRouter>
@@ -52,24 +71,19 @@ function show(
 const tile = (name: string) => screen.getByRole("article", { name });
 
 describe("FlowFigures", () => {
-  it("shows the P50 large and a meaning line carrying both percentiles", () => {
+  it("shows the gap between P50 and P85 as the meaning line", () => {
     show();
-    const lead = tile("Lead time P50");
-    expect(lead).toHaveTextContent("3d");
-    expect(lead).not.toHaveTextContent("P50 · P85");
-    expect(lead).toHaveTextContent(
-      "Half the work finished within 3d of being created; 85% within 7d.",
+    expect(tile("Lead time")).toHaveTextContent(
+      "P85 is 2.3× the P50. The wider the gap, the harder dates are to promise.",
     );
-    expect(tile("Cycle time P50")).toHaveTextContent(
-      "Half the work finished within 1d of being started; 85% within 2d.",
-    );
+    expect(tile("Cycle time")).toHaveTextContent("P85 is 2× the P50. The wider the gap");
+    expect(tile("Queue time")).toHaveTextContent("P85 is 2× the P50.");
+    expect(tile("Queue time")).not.toHaveTextContent("promise");
   });
 
   it("gives every figure a plain meaning line", () => {
     show();
     for (const line of [
-      "Typical waiting time: before work starts, plus time blocked or in a wait state.",
-      "Typical time from start to done, not counting waiting or blocked time.",
       "Total time finished work spent blocked.",
       "Items finished in this period.",
       "Items started and not yet finished, right now.",
@@ -111,28 +125,30 @@ describe("FlowFigures", () => {
     expect(
       screen.getByText("Items started and not yet finished, at the end of the range."),
     ).toBeInTheDocument();
-    expect(tile("Lead time P50")).toHaveTextContent("—");
-    expect(screen.getAllByText("No work finished in this period.")).toHaveLength(2);
-    expect(tile("Queue time P50")).toHaveTextContent("—");
+    expect(tile("Lead time")).toHaveTextContent("—");
+    expect(screen.getAllByText("No work finished in this period.")).toHaveLength(4);
+    expect(tile("Queue time")).toHaveTextContent("—");
   });
 
   // Texts copied verbatim from classic FlowDashboard.tsx.
   it("every figure label keeps its definition tooltip", async () => {
     show();
     const labels: Record<string, string[]> = {
-      "Lead time P50": [
+      "Lead time": [
         "Median time from an item arriving to being completed. It arrives when created, or when it leaves Triage if the team's metric rules say so. Half of completed items took less than this.",
         "85% of items went from arriving to completed in this time or less. The number to quote when committing to a date.",
       ],
-      "Cycle time P50": [
+      "Cycle time": [
         "Median time from work starting on an item to it being completed. Excludes the wait before it was picked up.",
         "85% of items went from started to completed in this time or less.",
       ],
-      "Queue time P50": [
+      "Queue time": [
         "Median time an item spent waiting: from arriving until work started, plus any time it was blocked or in a waiting state (Metric rules) while in progress.",
+        "85% of items waited this long or less.",
       ],
-      "Touch time P50": [
+      "Touch time": [
         "Median time an item was in progress, not blocked and not in a waiting state.",
+        "85% of items took this long or less.",
       ],
       "Blocked time": [
         "Time the items completed in the last 30 days spent blocked while in progress (start to done), summed across items.",
@@ -168,10 +184,72 @@ describe("FlowFigures", () => {
     );
   });
 
-  it("pairs each duration P50 with its P85", () => {
+  it("shows P50 and P85 side by side at the same size", () => {
     show();
-    expect(tile("Lead time P50")).toHaveTextContent("3d");
-    expect(within(tile("Lead time P50")).getByText("P85 7d")).toBeInTheDocument();
+    for (const name of ["Lead time", "Cycle time", "Queue time", "Touch time"]) {
+      const t = within(tile(name));
+      expect(t.getByText("P50")).toBeInTheDocument();
+      expect(t.getByText("P85")).toBeInTheDocument();
+    }
+    const lead = within(tile("Lead time"));
+    expect(lead.getByText("3d")).toHaveClass("text-2xl");
+    expect(lead.getByText("7d")).toHaveClass("text-2xl");
+  });
+
+  it("compares P50 and P85 each with the previous period", () => {
+    show(true, false, flowMetricsFixture, "in the last 30 days", {
+      previous: { ...flowMetricsFixture, lead_time: stats(345_600, 432_000) },
+    });
+    const lead = within(tile("Lead time"));
+    expect(lead.getByText("↓ 25%")).toHaveClass("text-status-healthy");
+    expect(lead.getByText("↑ 40%")).toHaveClass("text-status-watch");
+    expect(lead.getByText("↑ 40%")).toHaveTextContent("↑ 40% (worse)");
+  });
+
+  it("draws lead and cycle time P50 and P85 trends from snapshots in the period", () => {
+    show(true, false, flowMetricsFixture, "in the last 30 days", { snapshots: SNAPSHOTS });
+    expect(
+      within(tile("Lead time")).getByRole("img", {
+        name: "Lead time P50 and P85 across the period",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(tile("Cycle time")).getByRole("img", {
+        name: "Cycle time P50 and P85 across the period",
+      }),
+    ).toBeInTheDocument();
+    expect(within(tile("Queue time")).queryByRole("img")).toBeNull();
+  });
+
+  it("drops the percentile trends when type or state filters are on", () => {
+    render(
+      <MemoryRouter>
+        <FlowFigures
+          metrics={flowMetricsFixture}
+          stateTimes={stateTimes(true)}
+          view={{ windowDays: 30, types: ["Bug"] }}
+          phrase="in the last 30 days"
+          snapshots={SNAPSHOTS}
+        />
+      </MemoryRouter>,
+    );
+    expect(within(tile("Lead time")).queryByRole("img")).toBeNull();
+  });
+
+  it("waits for three snapshots before drawing a percentile trend", () => {
+    show(true, false, flowMetricsFixture, "in the last 30 days", {
+      snapshots: SNAPSHOTS.slice(0, 2),
+    });
+    expect(within(tile("Lead time")).queryByRole("img")).toBeNull();
+    // No line to key, so no swatches either.
+    expect(tile("Lead time").querySelector(".bg-chart-1")).toBeNull();
+  });
+
+  it("ignores snapshots outside the period", () => {
+    show(true, false, flowMetricsFixture, "in the last 30 days", {
+      snapshots: SNAPSHOTS.map((s) => ({ ...s, captured_on: "2026-10-01" })),
+    });
+    expect(within(tile("Lead time")).queryByRole("img")).toBeNull();
   });
 
   it("shows the change from the previous period", () => {
@@ -181,9 +259,7 @@ describe("FlowFigures", () => {
     expect(within(tile("Throughput")).getByText("↓ 20% vs previous 30 days")).toHaveClass(
       "text-status-watch",
     );
-    expect(within(tile("Lead time P50")).getByText("↓ 25% vs previous 30 days")).toHaveClass(
-      "text-status-healthy",
-    );
+    expect(within(tile("Lead time")).getByText("↓ 25%")).toHaveClass("text-status-healthy");
   });
 
   it("without a previous period, no delta rows", () => {
@@ -257,7 +333,7 @@ describe("FlowFigures", () => {
     show(true, false, { ...flowMetricsFixture, lead_time: null }, "in the last 30 days", {
       previous: flowMetricsFixture,
     });
-    expect(tile("Lead time P50")).not.toHaveTextContent(/vs previous|About the same|No earlier/);
+    expect(tile("Lead time")).not.toHaveTextContent(/vs previous|About the same|No earlier/);
   });
 
   it("a previous period with no completions has nothing to compare", () => {

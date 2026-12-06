@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useDora, useFlowHistory, useFlowMetrics, useStateTimes } from "@/api/metrics";
 import type { DeliveryHealth, MetricsFilters, MetricsScope } from "@/api/metrics";
+import { useMetricSnapshots } from "@/api/snapshots";
 import type { UseQueryResult } from "@tanstack/react-query";
 
 import { DoraSection } from "@/components/team/DoraSection";
@@ -29,6 +30,7 @@ export function TeamMetricSections({
   // Neither goes through QuerySection: loading or failing only drops deltas and sparklines.
   const previous = useFlowMetrics(scope, previousPeriod(view, today));
   const history = useFlowHistory(scope, view); // same key as TeamChartSections: no extra request
+  const snapshots = useMetricSnapshots(scope); // likewise shared with the lead time trend
   const windowText = windowLabel(view);
   const phrase = windowPhrase(view);
   return (
@@ -48,6 +50,7 @@ export function TeamMetricSections({
                 stateTimes={st}
                 previous={previous.data}
                 history={history.data}
+                snapshots={snapshots.data}
                 view={view}
                 phrase={phrase}
               />

@@ -8,14 +8,17 @@ import type {
   MetricsFilters,
   StateTimes,
 } from "@/api/metrics";
+import type { MetricSnapshot } from "@/api/snapshots";
 import { Sparkline } from "@/components/charts/Sparkline";
+import { MIN_TREND_POINTS } from "@/lib/chartData";
 import { formatDay, formatRange } from "@/lib/dates";
 import { compareToPrevious } from "@/lib/deltas";
 import type { Better, Delta } from "@/lib/deltas";
 import { formatSeconds } from "@/lib/duration";
-import { percentileMeaning, throughputSentence } from "@/lib/meaning";
+import { spreadMeaning, throughputSentence } from "@/lib/meaning";
 import { isRanged, periodDays } from "@/lib/metricsFilters";
 import { flowEfficiencyReading } from "@/lib/readings";
+import { PercentilePair } from "./PercentilePair";
 import { StatTile } from "./StatTile";
 
 type DurationKey = "lead_time" | "cycle_time" | "queue_time" | "touch_time";
@@ -29,25 +32,73 @@ type Compare = (
 ) => Delta | undefined;
 
 const p50 = (stats: DurationStats | null) => stats?.p50_seconds ?? null;
+const p85 = (stats: DurationStats | null) => stats?.p85_seconds ?? null;
 const dur = (seconds: number | null) => (seconds === null ? "—" : formatSeconds(seconds));
 
+/** P50 and P85 side by side, each against the previous period, with the gap between them. */
 function durationTile(
   key: DurationKey,
   label: string,
   meta: { metrics: FlowMetrics; compare: Compare },
-  copy: { help: string[]; meaning?: string; from?: "created" | "started" },
+  copy: { help: string[]; dates?: boolean; trend?: ReactNode },
 ) {
   const stats = meta.metrics[key];
   return (
     <StatTile
       label={label}
       help={copy.help}
-      value={dur(p50(stats))}
-      secondary={stats ? `P85 ${formatSeconds(stats.p85_seconds)}` : undefined}
-      delta={meta.compare((m) => p50(m[key]), "lower")}
-      meaning={
-        copy.meaning ??
-        percentileMeaning(p50(stats), stats?.p85_seconds ?? null, copy.from ?? "created")
+      figures={
+        <PercentilePair
+          swatch={Boolean(copy.trend)}
+          pair={[
+            {
+              name: "P50",
+              value: dur(p50(stats)),
+              delta: meta.compare((m) => p50(m[key]), "lower"),
+            },
+            {
+              name: "P85",
+              value: dur(p85(stats)),
+              delta: meta.compare((m) => p85(m[key]), "lower"),
+            },
+          ]}
+        />
+      }
+      meaning={spreadMeaning(p50(stats), p85(stats), copy.dates)}
+      trend={copy.trend}
+    />
+  );
+}
+
+type SnapshotPair = "lead_time" | "cycle_time";
+
+/**
+ * P50 and P85 over the period from saved snapshots, each covering the 30 days before it. Hidden
+ * when type or state filters are on: snapshots are taken without them.
+ */
+function percentileTrend(
+  snapshots: MetricSnapshot[] | undefined,
+  key: SnapshotPair,
+  metrics: FlowMetrics,
+  view: MetricsFilters,
+) {
+  if (!snapshots || view.types?.length || view.excludeStates?.length) return undefined;
+  const from = metrics.window_start.slice(0, 10);
+  const to = metrics.window_end.slice(0, 10);
+  const points = snapshots.flatMap((s) => {
+    const a = s[`${key}_p50_seconds`];
+    const b = s[`${key}_p85_seconds`];
+    if (s.captured_on < from || s.captured_on > to || a === null || b === null) return [];
+    return [{ t: Date.parse(s.captured_on), value: a, value2: b, s }];
+  });
+  if (points.length < MIN_TREND_POINTS) return undefined; // as the lead time trend chart
+  const name = key === "lead_time" ? "Lead time" : "Cycle time";
+  return (
+    <Sparkline
+      label={`${name} P50 and P85 across the period`}
+      points={points}
+      describe={(p) =>
+        `P50 ${formatSeconds(p.value)}, P85 ${formatSeconds(p.value2)} over the ${p.s.window_days} days to ${formatDay(p.s.captured_on)}`
       }
     />
   );
@@ -142,6 +193,7 @@ export function FlowFigures({
   stateTimes,
   previous,
   history,
+  snapshots,
   view,
   phrase,
 }: {
@@ -151,6 +203,8 @@ export function FlowFigures({
   previous?: FlowMetrics;
   /** Daily WIP and throughput buckets for the sparklines; undefined hides them. */
   history?: FlowHistory;
+  /** Saved daily snapshots for the lead and cycle time sparklines; undefined hides them. */
+  snapshots?: MetricSnapshot[];
   view: MetricsFilters;
   /** The period in a sentence: "in the last 30 days" or "between 5 Nov and 5 Dec 2026". */
   phrase: string;
@@ -177,14 +231,17 @@ export function FlowFigures({
           className="xl:col-span-2"
           grid="sm:grid-cols-2"
         >
-          {durationTile("lead_time", "Lead time P50", meta, {
+          {durationTile("lead_time", "Lead time", meta, {
+            dates: true,
+            trend: percentileTrend(snapshots, "lead_time", metrics, view),
             help: [
               "Median time from an item arriving to being completed. It arrives when created, or when it leaves Triage if the team's metric rules say so. Half of completed items took less than this.",
               "85% of items went from arriving to completed in this time or less. The number to quote when committing to a date.",
             ],
           })}
-          {durationTile("cycle_time", "Cycle time P50", meta, {
-            from: "started",
+          {durationTile("cycle_time", "Cycle time", meta, {
+            dates: true,
+            trend: percentileTrend(snapshots, "cycle_time", metrics, view),
             help: [
               "Median time from work starting on an item to it being completed. Excludes the wait before it was picked up.",
               "85% of items went from started to completed in this time or less.",
@@ -224,16 +281,17 @@ export function FlowFigures({
           className="xl:col-span-4"
           grid="sm:grid-cols-2 lg:grid-cols-4"
         >
-          {durationTile("queue_time", "Queue time P50", meta, {
-            meaning:
-              "Typical waiting time: before work starts, plus time blocked or in a wait state.",
+          {durationTile("queue_time", "Queue time", meta, {
             help: [
               "Median time an item spent waiting: from arriving until work started, plus any time it was blocked or in a waiting state (Metric rules) while in progress.",
+              "85% of items waited this long or less.",
             ],
           })}
-          {durationTile("touch_time", "Touch time P50", meta, {
-            meaning: "Typical time from start to done, not counting waiting or blocked time.",
-            help: ["Median time an item was in progress, not blocked and not in a waiting state."],
+          {durationTile("touch_time", "Touch time", meta, {
+            help: [
+              "Median time an item was in progress, not blocked and not in a waiting state.",
+              "85% of items took this long or less.",
+            ],
           })}
           <FlowEfficiency metrics={metrics} stateTimes={stateTimes} compare={compare} />
           <StatTile

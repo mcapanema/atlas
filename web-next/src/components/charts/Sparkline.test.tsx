@@ -39,4 +39,22 @@ describe("Sparkline", () => {
     expect(dots[0]).toHaveAttribute("fill", "var(--chart-1)");
     expect(dots[0]).toHaveAttribute("r", "3");
   });
+
+  it("draws a second series when every point has one, each marking its latest point", () => {
+    const { container } = render(
+      <Sparkline
+        points={[
+          { t: 1, value: 3, value2: 6 },
+          { t: 2, value: 4, value2: 9 },
+        ]}
+        label="Pair"
+        describe={() => ""}
+      />,
+    );
+    const lines = container.querySelectorAll(".recharts-line-curve");
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toHaveAttribute("stroke", "var(--color-value2)");
+    const fills = [...container.querySelectorAll("circle")].map((c) => c.getAttribute("fill"));
+    expect(fills).toEqual(["var(--chart-1)", "var(--chart-3)"]);
+  });
 });

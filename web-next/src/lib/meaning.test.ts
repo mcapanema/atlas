@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   forecastMeaning,
   loadMeaning,
-  percentileMeaning,
   rateMeaning,
+  spreadMeaning,
   stageMeaning,
   throughputSentence,
 } from "./meaning";
@@ -12,27 +12,28 @@ import {
 const DAY = 86_400;
 const HOUR = 3_600;
 
-describe("percentileMeaning", () => {
-  it("says what half and 85% of finished work took, from created", () => {
-    expect(percentileMeaning(2 * DAY + 23 * HOUR, 11 * DAY, "created")).toBe(
-      "Half the work finished within 2d 23h of being created; 85% within 11d.",
+describe("spreadMeaning", () => {
+  it("says how many times the P50 the P85 is, one decimal at most", () => {
+    expect(spreadMeaning(3 * DAY, 7 * DAY)).toBe("P85 is 2.3× the P50.");
+    expect(spreadMeaning(DAY, 2 * DAY)).toBe("P85 is 2× the P50.");
+  });
+
+  it("adds the date-promise reading when asked", () => {
+    expect(spreadMeaning(DAY, 3 * DAY, true)).toBe(
+      "P85 is 3× the P50. The wider the gap, the harder dates are to promise.",
     );
   });
 
-  it("says started for cycle time", () => {
-    expect(percentileMeaning(DAY + 2 * HOUR, 3 * DAY + 19 * HOUR, "started")).toBe(
-      "Half the work finished within 1d 2h of being started; 85% within 3d 19h.",
-    );
+  it("calls near-equal percentiles little spread", () => {
+    expect(spreadMeaning(DAY, DAY + HOUR)).toBe("P85 matches the P50: little spread.");
   });
 
-  it("says nothing finished when there is no P50", () => {
-    expect(percentileMeaning(null, null, "created")).toBe("No work finished in this period.");
+  it("has no ratio of a zero P50", () => {
+    expect(spreadMeaning(0, DAY)).toBe("Half the work took no measurable time; 85% within 1d.");
   });
 
-  it("drops the 85% clause when only the median is known", () => {
-    expect(percentileMeaning(DAY, null, "started")).toBe(
-      "Half the work finished within 1d of being started.",
-    );
+  it("says nothing finished without percentiles", () => {
+    expect(spreadMeaning(null, null)).toBe("No work finished in this period.");
   });
 });
 

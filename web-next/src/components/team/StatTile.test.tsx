@@ -10,7 +10,6 @@ function show(delta?: Delta) {
       label="Throughput"
       help={["Items finished."]}
       value="12"
-      secondary="per week"
       delta={delta}
       meaning="How much finishes."
       trend={<div>trend slot</div>}
@@ -19,11 +18,10 @@ function show(delta?: Delta) {
 }
 
 describe("StatTile", () => {
-  it("shows label, value, secondary, meaning and trend in a labelled article", () => {
+  it("shows label, value, meaning and trend in a labelled article", () => {
     show();
     const tile = screen.getByRole("article", { name: "Throughput" });
     expect(tile).toHaveTextContent("12");
-    expect(screen.getByText("per week")).toBeInTheDocument();
     expect(screen.getByText("How much finishes.")).toBeInTheDocument();
     expect(screen.getByText("trend slot")).toBeInTheDocument();
   });
@@ -55,6 +53,11 @@ describe("StatTile", () => {
   it("says when there is nothing earlier", () => {
     show({ kind: "none" });
     expect(screen.getByText("No earlier data to compare")).toBeInTheDocument();
+  });
+
+  it("shows figures in place of the value", () => {
+    render(<StatTile label="Lead time" help={[]} figures={<div>pair slot</div>} meaning="m" />);
+    expect(screen.getByRole("article", { name: "Lead time" })).toHaveTextContent("pair slot");
   });
 
   it("renders no delta row without a delta", () => {
