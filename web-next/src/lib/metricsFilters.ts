@@ -54,7 +54,8 @@ export function filtersFromSearchParams(params: URLSearchParams): MetricsFilters
   const filters: MetricsFilters = {};
   const window = params.get("window");
   const days = Number(window);
-  if (window && /^\d+$/.test(window) && days >= 1 && days <= 365) filters.windowDays = days;
+  // 7–365: the API's window_days bounds (history, distribution and health reject fewer than 7).
+  if (window && /^\d+$/.test(window) && days >= 7 && days <= 365) filters.windowDays = days;
   const start = params.get("start");
   const end = params.get("end");
   if (start && end) {

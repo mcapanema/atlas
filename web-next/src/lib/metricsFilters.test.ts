@@ -24,14 +24,15 @@ describe("filtersFromSearchParams", () => {
     });
   });
 
-  it.each(["abc", "0", "9999", "7.5", "-3", "366", "1e1", "0x10", " 7"])(
+  it.each(["abc", "0", "3", "6", "9999", "7.5", "-3", "366", "1e1", "0x10", " 7"])(
     "ignores window=%s",
     (value) => {
       expect(filtersFromSearchParams(new URLSearchParams(`window=${value}`))).toEqual({});
     },
   );
 
-  it("reads an integer window from 1 to 365", () => {
+  it("reads an integer window from 7 to 365", () => {
+    expect(filtersFromSearchParams(new URLSearchParams("window=7"))).toEqual({ windowDays: 7 });
     expect(filtersFromSearchParams(new URLSearchParams("window=14"))).toEqual({ windowDays: 14 });
     expect(filtersFromSearchParams(new URLSearchParams("window=365"))).toEqual({
       windowDays: 365,

@@ -64,7 +64,8 @@ export default function TeamPage() {
       </section>
     );
   }
-  return <TeamView team={team} teams={teams.data} />;
+  // Keyed by team: the what-if, target date and toggles are one team's questions, not the next one's.
+  return <TeamView key={team.id} team={team} teams={teams.data} />;
 }
 
 type Q<T> = UseQueryResult<T>;

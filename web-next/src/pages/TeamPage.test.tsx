@@ -449,6 +449,21 @@ describe("TeamPage", () => {
     expect(search()).toContain("window=14");
   });
 
+  it("starts the next team without the last team's what-if", async () => {
+    stubApi({ forecast: fullForecast });
+    show("/teams?team=t1");
+    const input = await screen.findByLabelText("Assume remaining items");
+    fireEvent.change(input, { target: { value: "40" } });
+    expect(input).toHaveValue(40);
+    fireEvent.click(screen.getByRole("combobox", { name: "Team" }));
+    const option = await screen.findByRole("option", { name: "Beta" });
+    fireEvent.pointerDown(option);
+    fireEvent.mouseUp(option);
+    fireEvent.click(option);
+    await waitFor(() => expect(search()).toContain("team=t2"));
+    expect(await screen.findByLabelText("Assume remaining items")).toHaveValue(null);
+  });
+
   it("explains an empty workspace", async () => {
     stubApi({ teams: [] });
     show("/teams");
@@ -654,6 +669,9 @@ describe("TeamPage window", () => {
         expect(p.get("window_days"), prefix).toBe("30");
       }
     }
+    expect(
+      paramsOf(fetchSpy, "/api/metrics/history").some((p) => p.get("window_days") === "30"),
+    ).toBe(true);
     // The diagram's state times are windowed; the Time in state section keeps its 90 days.
     const windows = paramsOf(fetchSpy, "/api/metrics/state-times").map((p) => p.get("window_days"));
     expect(windows.sort()).toEqual(["30", "90"]);
@@ -672,6 +690,9 @@ describe("TeamPage window", () => {
         expect(p.get("window_days"), prefix).toBe("7");
       }
     }
+    // The skip above must not hide the page's own history: one request carries the 7 days.
+    const histories = paramsOf(fetchSpy, "/api/metrics/history");
+    expect(histories.some((p) => p.get("window_days") === "7")).toBe(true);
     expectFixedSections(fetchSpy);
   });
 
@@ -687,6 +708,10 @@ describe("TeamPage window", () => {
         expect(p.has("window_days"), prefix).toBe(false);
       }
     }
+    const histories = paramsOf(fetchSpy, "/api/metrics/history");
+    expect(
+      histories.some((p) => p.get("start") === "2026-12-03" && p.get("end") === "2026-12-05"),
+    ).toBe(true);
     expectFixedSections(fetchSpy);
   });
 });
