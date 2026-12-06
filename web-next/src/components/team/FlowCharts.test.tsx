@@ -29,6 +29,23 @@ const bucket = (i: number) => ({
 });
 
 describe("FlowCharts", () => {
+  it("groups the charts under a Flow over time heading, throughput and WIP side by side", () => {
+    render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
+    expect(screen.getByRole("heading", { level: 2, name: "Flow over time" })).toBeVisible();
+    const cfd = screen.getByRole("img", { name: "Cumulative flow (90d)" });
+    const pair = screen.getByRole("img", { name: "Daily throughput (90d)" }).closest(".grid");
+    expect(pair).toHaveClass("gap-6", "lg:grid-cols-2");
+    expect(pair).toContainElement(screen.getByRole("img", { name: "WIP over time (90d)" }));
+    expect(pair).not.toContainElement(cfd);
+    expect(screen.getByRole("heading", { level: 3, name: "Cumulative flow (90d)" })).toBeVisible();
+  });
+
+  it("shows each card's first help sentence as visible text", () => {
+    render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
+    expect(screen.getByText("Work items completed on each day of the window.")).toBeVisible();
+    expect(screen.getByText("Items in progress at the end of each day.")).toBeVisible();
+  });
+
   it("throughput and wip share the x domain", () => {
     render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
     const throughput = screen.getByRole("img", { name: "Daily throughput (90d)" });
@@ -123,6 +140,18 @@ const snap = (day: number, lead: number | null): MetricSnapshot => ({
 });
 
 describe("LeadTimeCharts", () => {
+  it("pairs the distribution and the trend under a Lead time heading", () => {
+    render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={[]} chartLabel="30d" />);
+    expect(screen.getByRole("heading", { level: 2, name: "Lead time" })).toBeVisible();
+    const dh = screen.getByRole("heading", { level: 3, name: "Lead time distribution (30d)" });
+    const th = screen.getByRole("heading", { level: 3, name: "Lead time trend" });
+    expect(dh.closest(".grid")).toHaveClass("gap-6", "lg:grid-cols-2");
+    expect(dh.closest(".grid")).toBe(th.closest(".grid"));
+    expect(
+      screen.getByText("How many completed items fell into each lead-time bucket."),
+    ).toBeVisible();
+  });
+
   it("lead time trend hides under three points", () => {
     const { rerender } = render(
       <LeadTimeCharts

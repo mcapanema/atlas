@@ -15,6 +15,7 @@ import { bugRows, windowDomain } from "@/lib/chartData";
 import { formatDay } from "@/lib/dates";
 import { formatSeconds } from "@/lib/duration";
 import { sampleNoteText, showsFloorNote } from "@/lib/sampleNote";
+import { firstSentence } from "@/lib/firstSentence";
 import { ChartCard } from "./ChartCard";
 import { HelpLabel } from "./HelpLabel";
 
@@ -176,7 +177,11 @@ export function BugsSection({
 }) {
   const asOf = data.data_as_of ? ` Data as of ${formatDay(data.data_as_of)}.` : "";
   return (
-    <ChartCard title={`Bugs (${windowText})`} help={[SECTION_HELP + asOf]}>
+    <ChartCard
+      title={`Bugs (${windowText})`}
+      help={[SECTION_HELP + asOf]}
+      description={firstSentence(SECTION_HELP)}
+    >
       {data.state !== "ok" ? (
         <Setup data={data} teamId={teamId} />
       ) : (

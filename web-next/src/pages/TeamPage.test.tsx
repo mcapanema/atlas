@@ -341,17 +341,20 @@ describe("TeamPage", () => {
     show("/teams?team=t1");
     await screen.findByRole("region", { name: "Completion forecast" });
     const wanted = [
+      "Flow over time",
       "Cumulative flow (30d)",
       "Daily throughput (30d)",
       "WIP over time (30d)",
       "Lead time",
+      "Lead time distribution (30d)",
+      "Lead time trend",
       "Bugs (30d)",
       "Time in state",
       "In progress now",
       "Completion forecast",
     ];
     const seen = screen
-      .getAllByRole("heading", { level: 2 })
+      .getAllByRole("heading")
       .map((h) => h.textContent ?? "")
       .filter((t) => wanted.includes(t));
     expect(seen).toEqual(wanted);

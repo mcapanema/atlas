@@ -47,7 +47,7 @@ export function AppShell() {
             </div>
             <ClassicLink />
           </header>
-          <div className="flex-1 p-4 md:p-6">
+          <div className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">
             <Outlet />
           </div>
         </SidebarInset>

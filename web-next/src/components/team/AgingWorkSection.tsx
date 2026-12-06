@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { AgingItem, AgingWip } from "@/api/metrics";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -26,6 +28,9 @@ function help(data: AgingWip): string[] {
     "Blocked marks an item whose blocked label, state, relation or event is still open. Bug marks an item the team's type rules classify as a bug. An item shows its title and state only: ageing is about the work, not who holds it.",
   ];
 }
+
+/** With nothing flagged there is nothing to lead with, so show this many of the oldest. */
+const OLDEST_SHOWN = 5;
 
 /** One flag per row, in words: past the team percentile wins over past the median. */
 function flag(item: AgingItem, percentile: number): string | null {
@@ -62,11 +67,16 @@ function Row({ item, data, order }: { item: AgingItem; data: AgingWip; order: st
 
 /** Items in progress, oldest first. No assignee column: aging is about the work, not a person. */
 export function AgingWorkSection({ data, order }: { data: AgingWip; order: string[] }) {
+  const [all, setAll] = useState(false);
+  const flagged = data.items.filter((i) => flag(i, data.percentile) !== null);
+  const initial = flagged.length > 0 ? flagged : data.items.slice(0, OLDEST_SHOWN);
+  const rows = all ? data.items : initial;
   return (
-    <ChartCard title="In progress now" help={help(data)}>
-      <p className="text-xs text-muted-foreground">
-        Everything started and not finished today, whatever period is selected above.
-      </p>
+    <ChartCard
+      title="In progress now"
+      help={help(data)}
+      description="Everything started and not finished today, whatever period is selected above."
+    >
       <Table>
         <TableHeader>
           <TableRow>
@@ -77,11 +87,22 @@ export function AgingWorkSection({ data, order }: { data: AgingWip; order: strin
           </TableRow>
         </TableHeader>
         <TableBody>
-          {data.items.map((item) => (
+          {rows.map((item) => (
             <Row key={item.work_item_id} item={item} data={data} order={order} />
           ))}
         </TableBody>
       </Table>
+      {initial.length < data.items.length ? (
+        <div>
+          <Button variant="ghost" size="sm" onClick={() => setAll(!all)}>
+            {all
+              ? flagged.length > 0
+                ? "Show flagged only"
+                : `Show ${OLDEST_SHOWN} oldest`
+              : `Show all ${data.items.length}`}
+          </Button>
+        </div>
+      ) : null}
     </ChartCard>
   );
 }

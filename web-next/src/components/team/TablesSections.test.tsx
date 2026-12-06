@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
@@ -50,6 +50,39 @@ describe("AgingWorkSection", () => {
     expect(screen.getByText("Past P50")).toBeInTheDocument();
     expect(screen.getByText("Blocked")).toBeInTheDocument();
     expect(screen.getByText("Bug")).toBeInTheDocument();
+  });
+
+  it("shows only flagged rows first, and all after the toggle", () => {
+    const items = [
+      item({ work_item_id: "a", title: "Flagged old", over_percentile: true }),
+      item({ work_item_id: "b", title: "Fine one" }),
+      item({ work_item_id: "c", title: "Median one", over_median: true }),
+    ];
+    inRouter(<AgingWorkSection data={aging(items)} order={order} />);
+    expect(screen.getByText("Flagged old")).toBeInTheDocument();
+    expect(screen.getByText("Median one")).toBeInTheDocument();
+    expect(screen.queryByText("Fine one")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 3" }));
+    expect(screen.getByText("Fine one")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show flagged only" }));
+    expect(screen.queryByText("Fine one")).not.toBeInTheDocument();
+  });
+
+  it("shows the 5 oldest with a toggle when nothing is flagged", () => {
+    const items = Array.from({ length: 7 }, (_, i) =>
+      item({ work_item_id: `w${i}`, title: `Item ${i}` }),
+    );
+    inRouter(<AgingWorkSection data={aging(items)} order={order} />);
+    expect(screen.getAllByRole("link")).toHaveLength(5);
+    expect(screen.getByText("Item 4")).toBeInTheDocument();
+    expect(screen.queryByText("Item 5")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 7" }));
+    expect(screen.getAllByRole("link")).toHaveLength(7);
+  });
+
+  it("offers no toggle when every row is already shown", () => {
+    inRouter(<AgingWorkSection data={aging([item()])} order={order} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("shows no assignee and links each item to its detail page", () => {

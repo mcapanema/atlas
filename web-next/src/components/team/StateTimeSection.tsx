@@ -49,11 +49,11 @@ function Row({ row, bottleneck, order }: { row: StateTime; bottleneck: boolean; 
 /** Time in each workflow state, with the computed bottleneck named in words. */
 export function StateTimeSection({ data, order }: { data: StateTimes; order: string[] }) {
   return (
-    <ChartCard title="Time in state" help={[HELP]}>
-      <p className="text-xs text-muted-foreground">
-        Where work spent its time over the last {CHART_WINDOW_DAYS} days, whatever period is
-        selected above.
-      </p>
+    <ChartCard
+      title="Time in state"
+      help={[HELP]}
+      description={`Where work spent its time over the last ${CHART_WINDOW_DAYS} days, whatever period is selected above.`}
+    >
       {data.bottleneck === null ? (
         <p className="text-sm text-muted-foreground">{noBottleneck(data)}</p>
       ) : null}

@@ -17,6 +17,7 @@ import {
   type ForecastConfidenceReason,
 } from "@/lib/readings";
 import { basisDays } from "@/lib/teamSystem";
+import { firstSentence } from "@/lib/firstSentence";
 import { ChartCard, ChartEmpty } from "./ChartCard";
 import { QuerySection } from "./QuerySection";
 
@@ -216,25 +217,23 @@ export function ForecastSection({
   const accuracy = useForecastAccuracy(scope);
   return (
     <QuerySection title="Completion forecast" query={forecast}>
-      {(f) => (
-        <ChartCard
-          title="Completion forecast"
-          help={[
-            f.completion
-              ? methodHelp(basisDays(f), f.completion.trials)
-              : "Simulates the remaining work against past throughput.",
-          ]}
-        >
-          <Body
-            forecast={f}
-            accuracy={accuracy.data}
-            scope={scope}
-            filters={filters}
-            target={target}
-            onTarget={setTarget}
-          />
-        </ChartCard>
-      )}
+      {(f) => {
+        const help = f.completion
+          ? methodHelp(basisDays(f), f.completion.trials)
+          : "Simulates the remaining work against past throughput.";
+        return (
+          <ChartCard title="Completion forecast" help={[help]} description={firstSentence(help)}>
+            <Body
+              forecast={f}
+              accuracy={accuracy.data}
+              scope={scope}
+              filters={filters}
+              target={target}
+              onTarget={setTarget}
+            />
+          </ChartCard>
+        );
+      }}
     </QuerySection>
   );
 }

@@ -6,7 +6,8 @@ import { BarSeries } from "@/components/charts/BarSeries";
 import { LineSeries } from "@/components/charts/LineSeries";
 import { Button } from "@/components/ui/button";
 import { cfdRows, throughputRows, throughputTitle, windowDomain, wipRows } from "@/lib/chartData";
-import { ChartCard, ChartEmpty } from "./ChartCard";
+import { firstSentence } from "@/lib/firstSentence";
+import { ChartCard, ChartEmpty, ChartGroup } from "./ChartCard";
 
 // Stacked bottom to top. In progress is the accent (the work that matters now),
 // on a slate Done and under a teal To do, so no band reads as its neighbour.
@@ -16,6 +17,10 @@ const TODO = { key: "todo", label: "To do", token: 2 } as const;
 
 const DAILY_HELP =
   "Work items completed on each day of the window. Windows of 21 days or fewer bucket per day.";
+const CFD_HELP =
+  "How many items sat in each state on each day of the window; Done starts at 0 on the first day. Widening bands mean work arriving faster than it leaves. To do is hidden by default because a long backlog flattens the other bands.";
+const WIP_HELP =
+  "Items in progress at the end of each day. A rising line means work is being started faster than it is finished.";
 const WEEKLY_HELP =
   "Work items completed in each trailing 7-day bucket, oldest first. Longer windows bucket per week to keep the shape readable; the oldest bucket is shorter when the window isn't a whole number of weeks.";
 
@@ -27,12 +32,7 @@ function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLa
   const [withTodo, setWithTodo] = useState(false);
   const title = `Cumulative flow (${chartLabel})`;
   return (
-    <ChartCard
-      title={title}
-      help={[
-        "How many items sat in each state on each day of the window; Done starts at 0 on the first day. Widening bands mean work arriving faster than it leaves. To do is hidden by default because a long backlog flattens the other bands.",
-      ]}
-    >
+    <ChartCard title={title} help={[CFD_HELP]} description={firstSentence(CFD_HELP)} level={3}>
       {history.days.length === 0 ? (
         <ChartEmpty>No daily history in this window.</ChartEmpty>
       ) : (
@@ -68,42 +68,47 @@ function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLa
 export function FlowCharts({ history, chartLabel }: { history: FlowHistory; chartLabel: string }) {
   const domain = windowDomain(history.window_start, history.window_end);
   const empty = history.days.length === 0;
+  const throughputHelp = history.bucket_days === 1 ? DAILY_HELP : WEEKLY_HELP;
   return (
-    <>
+    <ChartGroup title="Flow over time">
       <CumulativeFlow history={history} chartLabel={chartLabel} />
-      {/* ponytail: one bucket restates the Throughput figure as a single bar, so it draws nothing. */}
-      {history.buckets.length > 1 ? (
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* ponytail: one bucket restates the Throughput figure as a single bar, so it draws nothing. */}
+        {history.buckets.length > 1 ? (
+          <ChartCard
+            title={throughputTitle(history.bucket_days, chartLabel)}
+            help={[throughputHelp]}
+            description={firstSentence(throughputHelp)}
+            level={3}
+          >
+            <BarSeries
+              label={throughputTitle(history.bucket_days, chartLabel)}
+              data={throughputRows(history.buckets)}
+              bar={{ key: "completed", label: "Completed", token: 1 }}
+              domain={domain}
+              yTitle="Items"
+            />
+          </ChartCard>
+        ) : null}
         <ChartCard
-          title={throughputTitle(history.bucket_days, chartLabel)}
-          help={[history.bucket_days === 1 ? DAILY_HELP : WEEKLY_HELP]}
+          title={`WIP over time (${chartLabel})`}
+          help={[WIP_HELP]}
+          description={firstSentence(WIP_HELP)}
+          level={3}
         >
-          <BarSeries
-            label={throughputTitle(history.bucket_days, chartLabel)}
-            data={throughputRows(history.buckets)}
-            bar={{ key: "completed", label: "Completed", token: 1 }}
-            domain={domain}
-            yTitle="Items"
-          />
+          {empty ? (
+            <ChartEmpty>No daily history in this window.</ChartEmpty>
+          ) : (
+            <LineSeries
+              label={`WIP over time (${chartLabel})`}
+              data={wipRows(history.days)}
+              series={[{ key: "wip", label: "In progress", token: 1 }]}
+              domain={domain}
+              yTitle="Items in progress"
+            />
+          )}
         </ChartCard>
-      ) : null}
-      <ChartCard
-        title={`WIP over time (${chartLabel})`}
-        help={[
-          "Items in progress at the end of each day. A rising line means work is being started faster than it is finished.",
-        ]}
-      >
-        {empty ? (
-          <ChartEmpty>No daily history in this window.</ChartEmpty>
-        ) : (
-          <LineSeries
-            label={`WIP over time (${chartLabel})`}
-            data={wipRows(history.days)}
-            series={[{ key: "wip", label: "In progress", token: 1 }]}
-            domain={domain}
-            yTitle="Items in progress"
-          />
-        )}
-      </ChartCard>
-    </>
+      </div>
+    </ChartGroup>
   );
 }

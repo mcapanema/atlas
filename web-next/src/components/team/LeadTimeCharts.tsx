@@ -9,7 +9,11 @@ import {
   trendRows,
   windowDomain,
 } from "@/lib/chartData";
-import { ChartCard, ChartEmpty } from "./ChartCard";
+import { firstSentence } from "@/lib/firstSentence";
+import { ChartCard, ChartEmpty, ChartGroup } from "./ChartCard";
+
+const TREND_HELP =
+  "The P50 and P85 lead time on each day, from saved snapshots. Type and state filters do not apply to snapshots.";
 
 const DIST_HELP =
   "How many completed items fell into each lead-time bucket. A long right tail means a few items took far longer than typical. The dashed lines mark the exact P50 and P85 over this chart's window, so they can differ from the figures above.";
@@ -31,10 +35,14 @@ export function LeadTimeCharts({
   const points = trendRows(snapshots.filter((s) => s.captured_on >= from && s.captured_on <= to));
   const completed = distribution.bins.some((b) => b.count > 0);
   return (
-    <ChartCard title="Lead time" help={[DIST_HELP]}>
+    <ChartGroup title="Lead time">
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-2">
-          <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+        <ChartCard
+          title={title}
+          help={[DIST_HELP]}
+          description={firstSentence(DIST_HELP)}
+          level={3}
+        >
           {completed ? (
             <Distribution
               label={title}
@@ -47,9 +55,13 @@ export function LeadTimeCharts({
           ) : (
             <ChartEmpty>No items completed in this window.</ChartEmpty>
           )}
-        </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <h3 className="text-xs font-medium text-muted-foreground">Lead time trend</h3>
+        </ChartCard>
+        <ChartCard
+          title="Lead time trend"
+          help={[TREND_HELP]}
+          description="One point per day from saved snapshots; type and state filters don't apply."
+          level={3}
+        >
           {points.length >= MIN_TREND_POINTS ? (
             <LineSeries
               label="Lead time trend"
@@ -69,11 +81,8 @@ export function LeadTimeCharts({
           ) : (
             <ChartEmpty>Not enough daily snapshots in this period to draw a trend.</ChartEmpty>
           )}
-          <p className="text-xs text-muted-foreground">
-            One point per day from saved snapshots; type and state filters don&apos;t apply.
-          </p>
-        </div>
+        </ChartCard>
       </div>
-    </ChartCard>
+    </ChartGroup>
   );
 }
