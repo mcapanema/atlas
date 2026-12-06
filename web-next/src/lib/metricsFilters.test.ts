@@ -23,9 +23,12 @@ describe("filtersFromSearchParams", () => {
     });
   });
 
-  it.each(["abc", "0", "9999", "7.5", "-3", "366"])("ignores window=%s", (value) => {
-    expect(filtersFromSearchParams(new URLSearchParams(`window=${value}`))).toEqual({});
-  });
+  it.each(["abc", "0", "9999", "7.5", "-3", "366", "1e1", "0x10", " 7"])(
+    "ignores window=%s",
+    (value) => {
+      expect(filtersFromSearchParams(new URLSearchParams(`window=${value}`))).toEqual({});
+    },
+  );
 
   it("reads an integer window from 1 to 365", () => {
     expect(filtersFromSearchParams(new URLSearchParams("window=14"))).toEqual({ windowDays: 14 });
@@ -109,22 +112,22 @@ describe("hasActiveFilters", () => {
 describe("effectiveFilters", () => {
   it("names the default window when none is chosen", () => {
     expect(effectiveFilters({})).toEqual({ windowDays: 30 });
-    expect(effectiveFilters({ windowDays: 7, types: ["Bug"] })).toEqual({
+    expect(effectiveFilters({ windowDays: 7, types: ["bug"] })).toEqual({
       windowDays: 7,
-      types: ["Bug"],
+      types: ["bug"],
     });
   });
 
   it("passes a custom range through unchanged", () => {
-    const ranged = { start: "2026-11-05", end: "2026-12-05", types: ["Bug"] };
+    const ranged = { start: "2026-11-05", end: "2026-12-05", types: ["bug"] };
     expect(effectiveFilters(ranged)).toBe(ranged);
   });
 });
 
 describe("itemFilters", () => {
   it("keeps only the item filters, never a window or range", () => {
-    expect(itemFilters({ windowDays: 7, types: ["Bug"], start: "a", end: "b" })).toStrictEqual({
-      types: ["Bug"],
+    expect(itemFilters({ windowDays: 7, types: ["bug"], start: "a", end: "b" })).toStrictEqual({
+      types: ["bug"],
       excludeStates: undefined,
     });
   });

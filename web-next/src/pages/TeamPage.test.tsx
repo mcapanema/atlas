@@ -526,3 +526,118 @@ describe("TeamPage", () => {
     expect(search()).not.toContain("xstates");
   });
 });
+
+const fullForecast = {
+  window_start: "2026-09-06T00:00:00Z",
+  window_end: "2026-12-05T00:00:00Z",
+  remaining: 12,
+  iterations: [],
+  confidence: null,
+  last_completed_at: new Date().toISOString(),
+  completion: {
+    trials: 1000,
+    p50_date: "2027-01-02T00:00:00Z",
+    p75_date: "2027-01-06T00:00:00Z",
+    p85_date: "2027-01-10T00:00:00Z",
+    p95_date: "2027-01-20T00:00:00Z",
+    outcomes: [{ days: 30, trials: 10 }],
+  },
+};
+
+/** Query strings of every request whose URL starts with `prefix`. */
+function paramsOf(fetchSpy: ReturnType<typeof stubApi>, prefix: string): URLSearchParams[] {
+  return fetchSpy.mock.calls
+    .map(([input]) => requestUrl(input))
+    .filter((url) => url.startsWith(prefix))
+    .map((url) => new URL(url, "http://x").searchParams);
+}
+
+const NO_PERIOD = ["window_days", "start", "end"];
+
+describe("TeamPage window", () => {
+  const WINDOWED = [
+    "/api/metrics?",
+    "/api/metrics/history",
+    "/api/metrics/lead-time-distribution",
+    "/api/metrics/dora",
+    "/api/metrics/bugs",
+    "/api/metrics/health",
+  ];
+
+  async function settle() {
+    await screen.findByRole("region", { name: "Completion forecast" });
+    await screen.findByRole("region", { name: "In progress now" });
+    await screen.findByRole("region", { name: "Time in state" });
+    await screen.findByRole("region", { name: "Lead time" });
+  }
+
+  function expectFixedSections(fetchSpy: ReturnType<typeof stubApi>) {
+    for (const prefix of ["/api/forecasts?", "/api/metrics/aging-wip"]) {
+      const calls = paramsOf(fetchSpy, prefix);
+      expect(calls.length, prefix).toBeGreaterThan(0);
+      for (const p of calls) {
+        expect(p.get("types"), prefix).toBe("bug");
+        for (const key of NO_PERIOD) expect(p.has(key), `${prefix} ${key}`).toBe(false);
+      }
+    }
+    const stateWindows = paramsOf(fetchSpy, "/api/metrics/state-times").map((p) =>
+      p.get("window_days"),
+    );
+    expect(stateWindows).toContain("90");
+    for (const sentence of [
+      "Based on completions in the last 90 days, whatever period is selected above.",
+      "Everything started and not finished today, whatever period is selected above.",
+      "Where work spent its time over the last 90 days, whatever period is selected above.",
+    ]) {
+      expect(screen.getByText(sentence)).toBeVisible();
+    }
+  }
+
+  it("sends the default 30-day window explicitly on every windowed request", async () => {
+    const fetchSpy = stubApi({ forecast: fullForecast });
+    show("/teams?team=t1");
+    await settle();
+    for (const prefix of WINDOWED) {
+      const calls = paramsOf(fetchSpy, prefix);
+      expect(calls.length, prefix).toBeGreaterThan(0);
+      for (const p of calls) {
+        if (prefix === "/api/metrics/history" && p.get("window_days") === "90") continue;
+        expect(p.get("window_days"), prefix).toBe("30");
+      }
+    }
+    // The diagram's state times are windowed; the Time in state section keeps its 90 days.
+    const windows = paramsOf(fetchSpy, "/api/metrics/state-times").map((p) => p.get("window_days"));
+    expect(windows.sort()).toEqual(["30", "90"]);
+    expect(screen.getByRole("img", { name: "Daily throughput (30d)" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Lead time distribution (30d)" })).toBeVisible();
+  });
+
+  it("follows ?window=7 except in the three fixed sections", async () => {
+    const fetchSpy = stubApi({ forecast: fullForecast });
+    show("/teams?team=t1&window=7&types=bug");
+    await settle();
+    for (const prefix of WINDOWED) {
+      for (const p of paramsOf(fetchSpy, prefix)) {
+        // The forecast's own basis lookup is a history request for its 90 days.
+        if (prefix === "/api/metrics/history" && p.get("window_days") === "90") continue;
+        expect(p.get("window_days"), prefix).toBe("7");
+      }
+    }
+    expectFixedSections(fetchSpy);
+  });
+
+  it("sends a 3-day custom range to the windowed requests; fixed sections are unchanged", async () => {
+    const fetchSpy = stubApi({ forecast: fullForecast });
+    show("/teams?team=t1&start=2026-12-03&end=2026-12-05&types=bug");
+    await settle();
+    for (const prefix of WINDOWED) {
+      for (const p of paramsOf(fetchSpy, prefix)) {
+        if (prefix === "/api/metrics/history" && p.get("window_days") === "90") continue;
+        expect(p.get("start"), prefix).toBe("2026-12-03");
+        expect(p.get("end"), prefix).toBe("2026-12-05");
+        expect(p.has("window_days"), prefix).toBe(false);
+      }
+    }
+    expectFixedSections(fetchSpy);
+  });
+});

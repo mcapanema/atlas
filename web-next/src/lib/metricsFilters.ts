@@ -46,7 +46,7 @@ export function filtersFromSearchParams(params: URLSearchParams): MetricsFilters
   const filters: MetricsFilters = {};
   const window = params.get("window");
   const days = Number(window);
-  if (window && Number.isInteger(days) && days >= 1 && days <= 365) filters.windowDays = days;
+  if (window && /^\d+$/.test(window) && days >= 1 && days <= 365) filters.windowDays = days;
   const start = params.get("start");
   const end = params.get("end");
   if (start && end) {

@@ -75,6 +75,15 @@ describe("ForecastSection", () => {
     expect(await screen.findByText(/90-day basis/)).toBeInTheDocument();
   });
 
+  it("says the forecast ignores the selected period", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    expect(
+      await screen.findByText(
+        "Based on completions in the last 90 days, whatever period is selected above.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows dates, remaining count and evidence", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
     expect(await screen.findByText("20 Dec 2026")).toBeInTheDocument();

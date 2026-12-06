@@ -131,15 +131,19 @@ describe("LeadTimeCharts", () => {
   });
 
   it("draws only snapshots inside the distribution's window", () => {
-    const inside = [snap(6, 2), snap(7, 3), snap(8, 3)];
     render(
       <LeadTimeCharts
         distribution={{ ...dist(1, 2), window_start: "2026-11-06T00:00:00Z" }}
-        snapshots={[snap(5, 2), snap(4, 2), ...inside.slice(0, 2)]}
+        snapshots={[
+          snap(4, 2),
+          snap(6, 2),
+          snap(7, 3),
+          { ...snap(12, 3), captured_on: "2026-12-12" },
+        ]}
         chartLabel="30d"
       />,
     );
-    // Only the 6th and 7th fall inside: two points is too few to draw.
+    // Nov 4 is before the window and Dec 12 after it (it ends Dec 5): two left, too few.
     expect(
       screen.getByText("Not enough daily snapshots in this period to draw a trend."),
     ).toBeInTheDocument();
