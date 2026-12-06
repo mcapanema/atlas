@@ -18,11 +18,20 @@ import {
 } from "@/lib/readings";
 import { basisDays } from "@/lib/teamSystem";
 import { firstSentence } from "@/lib/firstSentence";
+import { REMAINING_HELP } from "@/lib/meaning";
 import { ChartCard, ChartEmpty } from "./ChartCard";
+import { HelpLabel } from "./HelpLabel";
 import { QuerySection } from "./QuerySection";
 
-const REASON: Record<ForecastConfidenceReason, string> = {
-  "few-evaluated": `fewer than ${MIN_EVALUATED_FORECASTS} past forecasts have been checked against what happened`,
+/** Why confidence is low; `evaluated` counts the past forecasts checked so far. */
+function reasonText(reason: ForecastConfidenceReason, evaluated: number): string {
+  if (reason !== "few-evaluated") return REASON[reason];
+  if (evaluated === 0) return "no past forecast has been checked against what happened yet";
+  const checked = evaluated === 1 ? "1 past forecast has" : `${evaluated} past forecasts have`;
+  return `only ${checked} been checked against what happened, too few to judge (${MIN_EVALUATED_FORECASTS} needed)`;
+}
+
+const REASON: Record<Exclude<ForecastConfidenceReason, "few-evaluated">, string> = {
   "stale-throughput": `nothing was completed in the last ${STALE_THROUGHPUT_DAYS} days, and the forecast replays past throughput`,
   "no-completions": "this scope has never completed an item",
 };
@@ -34,26 +43,18 @@ function methodHelp(days: number, trials: number): string {
 function Date3({ label, help, iso }: { label: string; help: string; iso: string }) {
   return (
     <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
-      <dt className="text-xs text-muted-foreground" title={help}>
-        {label}
+      <dt className="text-xs text-muted-foreground">
+        <HelpLabel label={label} help={[help]} />
       </dt>
       <dd className="font-mono text-xl font-medium tabular-nums">{formatDay(iso)}</dd>
     </div>
   );
 }
 
-/** "1 forecast evaluated — too few to judge" says what a lone hit rate cannot; the rate shows only with trust. */
+/** The hit rate shows only with trust; too few evaluated is said once, in the low-confidence note. */
 function Accuracy({ accuracy, trusted }: { accuracy: ForecastAccuracy; trusted: boolean }) {
   const n = accuracy.evaluated;
-  if (n === 0) return null;
-  if (n < MIN_EVALUATED_FORECASTS) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        {n} {n === 1 ? "forecast" : "forecasts"} evaluated — too few to judge
-      </p>
-    );
-  }
-  if (!trusted || accuracy.p85_hit_rate === null) return null;
+  if (!trusted || n < MIN_EVALUATED_FORECASTS || accuracy.p85_hit_rate === null) return null;
   return (
     <p className="text-sm text-muted-foreground">
       Past forecasts within P85:{" "}
@@ -63,7 +64,10 @@ function Accuracy({ accuracy, trusted }: { accuracy: ForecastAccuracy; trusted: 
   );
 }
 
-/** The evidence behind the dates: completions counted, over how many days, and how fresh. */
+/**
+ * The evidence behind the dates, said once: completions counted, over the
+ * forecast's own days (not the page's period, which can be far shorter), and how fresh.
+ */
 function Evidence({
   completions,
   days,
@@ -74,14 +78,13 @@ function Evidence({
   dataAsOf: string | null;
 }) {
   const synced = freshness(dataAsOf, new Date())?.label;
-  // The forecast replays its own history, not the page's period (which can be far shorter).
-  const base =
+  const counted =
     completions === null
-      ? `${days}-day basis`
-      : `${days}-day basis: ${completions} ${completions === 1 ? "completion" : "completions"}`;
+      ? "completions"
+      : `${completions} ${completions === 1 ? "completion" : "completions"}`;
   return (
     <p className="text-xs text-muted-foreground">
-      {base}
+      Based on {counted} in the last {days} days, whatever period is selected above
       {synced ? ` · ${synced.charAt(0).toLowerCase()}${synced.slice(1)}` : ""}
     </p>
   );
@@ -163,11 +166,14 @@ function AssumeRemaining({
         value={draft}
         onChange={(e) => onDraft(e.target.value)}
       />
-      {assumed !== undefined && (
-        <p aria-live="polite" className="text-sm text-muted-foreground">
-          {busy ? "Updating…" : `Assuming ${assumed} remaining items instead of ${real}.`}
-        </p>
-      )}
+      {/* Always mounted: a live region added together with its first text may not be announced. */}
+      <p aria-live="polite" className="text-sm text-muted-foreground">
+        {assumed === undefined
+          ? null
+          : busy
+            ? "Updating…"
+            : `Assuming ${assumed} remaining items instead of ${real}.`}
+      </p>
     </div>
   );
 }
@@ -219,7 +225,9 @@ function Body({
     <>
       <dl className="flex flex-wrap gap-x-8 gap-y-4">
         <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
-          <dt className="text-xs text-muted-foreground">Remaining</dt>
+          <dt className="text-xs text-muted-foreground">
+            <HelpLabel label="Remaining" help={[REMAINING_HELP]} />
+          </dt>
           <dd className="font-mono text-xl font-medium tabular-nums">{forecast.remaining}</dd>
         </div>
         <Date3
@@ -238,13 +246,11 @@ function Body({
           iso={completion.p95_date}
         />
       </dl>
-      <p className="text-xs text-muted-foreground">
-        Based on completions in the last {days} days, whatever period is selected above.
-      </p>
       <Evidence completions={completions} days={days} dataAsOf={history.data?.data_as_of ?? null} />
       {confidence.level === "low" ? (
         <p role="note" className="text-sm font-medium">
-          Low confidence: {confidence.reasons.map((r) => REASON[r]).join("; and ")}.
+          Low confidence:{" "}
+          {confidence.reasons.map((r) => reasonText(r, accuracy?.evaluated ?? 0)).join("; and ")}.
         </p>
       ) : null}
       {accuracy ? <Accuracy accuracy={accuracy} trusted={confidence.level === "ok"} /> : null}

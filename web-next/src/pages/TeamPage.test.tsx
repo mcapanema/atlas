@@ -648,8 +648,12 @@ describe("TeamPage window", () => {
       p.get("window_days"),
     );
     expect(stateWindows).toContain("90");
+    expect(
+      screen.getByText(
+        /^Based on \d+ completions in the last 90 days, whatever period is selected above/,
+      ),
+    ).toBeVisible();
     for (const sentence of [
-      "Based on completions in the last 90 days, whatever period is selected above.",
       "Work started and not finished today, whatever period is selected above.",
       "Where work spent its time over the last 90 days, whatever period is selected above.",
     ]) {

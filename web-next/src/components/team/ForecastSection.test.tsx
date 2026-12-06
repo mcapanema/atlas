@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useForecast } from "@/api/forecasts";
@@ -73,18 +73,29 @@ function show(f: object, acc: object) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("ForecastSection", () => {
-  it("names the 90-day basis even though the page shows a shorter period", async () => {
-    show(forecast(ago(2)), accuracy(12, 0.82));
-    expect(await screen.findByText(/90-day basis/)).toBeInTheDocument();
-  });
-
-  it("says the forecast ignores the selected period", async () => {
+  it("says its basis once: completions, its own 90 days whatever the period, and freshness", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
     expect(
       await screen.findByText(
-        "Based on completions in the last 90 days, whatever period is selected above.",
+        /^Based on 42 completions in the last 90 days, whatever period is selected above · synced \d\d:\d\d$/,
       ),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/90-day basis/)).not.toBeInTheDocument();
+  });
+
+  it("defines Remaining and each finish date on hover and focus, not by title", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    fireEvent.focus(await screen.findByText("Remaining"));
+    await waitFor(() =>
+      expect(
+        screen.getByText(/^Items not yet done or canceled that the forecast counts/),
+      ).toBeInTheDocument(),
+    );
+    fireEvent.focus(screen.getByText("P50 finish"));
+    await waitFor(() =>
+      expect(screen.getByText("Half the simulations finished by this date.")).toBeInTheDocument(),
+    );
+    expect(document.querySelector("dt[title]")).toBeNull();
   });
 
   it("shows dates, remaining count and evidence", async () => {
@@ -93,7 +104,6 @@ describe("ForecastSection", () => {
     expect(screen.getByText("5 Jan 2027")).toBeInTheDocument();
     expect(screen.getByText("20 Jan 2027")).toBeInTheDocument();
     expect(screen.getByText("Remaining").closest("div")).toHaveTextContent("227");
-    expect(await screen.findByText(/90-day basis: 42 completions · synced /)).toBeInTheDocument();
     expect(screen.queryByText(/Low confidence/)).not.toBeInTheDocument();
     expect(screen.getByText(/Past forecasts within P85/)).toHaveTextContent("82%");
   });
@@ -114,14 +124,18 @@ describe("ForecastSection", () => {
 
   it("ForecastSection hides accuracy percent below 5 evaluated forecasts", async () => {
     show(forecast(ago(1)), accuracy(1, 1));
-    expect(await screen.findByText("1 forecast evaluated — too few to judge")).toBeInTheDocument();
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "Low confidence: only 1 past forecast has been checked against what happened, too few to judge (5 needed).",
+    );
+    expect(screen.queryByText(/evaluated — too few to judge/)).not.toBeInTheDocument();
     expect(screen.queryByText("100%")).not.toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent("fewer than 5 past forecasts");
   });
 
   it("pluralises the evaluated count", async () => {
     show(forecast(ago(1)), accuracy(3));
-    expect(await screen.findByText("3 forecasts evaluated — too few to judge")).toBeInTheDocument();
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "only 3 past forecasts have been checked against what happened",
+    );
   });
 
   it("reads the odds of finishing by a picked date", async () => {
@@ -151,6 +165,10 @@ describe("ForecastSection", () => {
       show(forecast(ago(1)), accuracy(0, null));
       const input = await screen.findByLabelText("Assume remaining items");
       expect(input).toHaveAttribute("placeholder", "227");
+      // Mounted and empty before any what-if, so its first announcement isn't lost.
+      const live = input.parentElement?.querySelector("[aria-live='polite']");
+      expect(live).toBeInTheDocument();
+      expect(live).toBeEmptyDOMElement();
       vi.useFakeTimers();
       fireEvent.change(input, { target: { value: "100" } });
       await act(() => vi.advanceTimersByTimeAsync(399));

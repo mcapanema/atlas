@@ -48,6 +48,10 @@ export function forecastMeaning(remaining: number, basisDays: number): string {
   return `85% chance the ${items} done by then, based on the last ${basisDays} ${basisDays === 1 ? "day" : "days"}.`;
 }
 
-/** What the forecast's Remaining counts, short, for the diagram's forecast node. */
+/** What the forecast's Remaining counts (the forecasting service's open count and remaining rules). */
+export const REMAINING_HELP =
+  "Items not yet done or canceled that the forecast counts: by default every open item, from triage and backlog to in progress, narrowed by the remaining rules in Metric rules and by the type and state filters.";
+
+/** REMAINING_HELP, short, for the diagram's forecast node. */
 export const REMAINING_SHORT =
   "Remaining: open items not yet done or canceled, as Metric rules count them.";
