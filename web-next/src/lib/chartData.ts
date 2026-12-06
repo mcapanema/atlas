@@ -95,16 +95,36 @@ export function throughputTitle(bucketDays: number, windowLabel: string): string
   return `${bucketDays === 1 ? "Daily" : "Weekly"} throughput (${windowLabel})`;
 }
 
-/** A bucket's band: `t` keeps the tooltip's full date, `label` names the band on the axis. */
-const bucketAt = (end: string) => ({ t: dayStart(end), label: tickDay(dayStart(end)) });
+/**
+ * What a bucket covers, for its tooltip: "22 Nov 2026" for a day, "Week to 22 Nov 2026",
+ * or "3 days to 8 Nov 2026" for a shorter oldest bucket. A bare date under a weekly
+ * bar reads as that one day.
+ */
+export function bucketHeading(start: string, end: string): string {
+  const days = Math.round((Date.parse(end) - Date.parse(start)) / DAY_MS);
+  const day = formatDay(end);
+  if (days <= 1) return day;
+  return days === 7 ? `Week to ${day}` : `${days} days to ${day}`;
+}
+
+/** A bucket's band: `label` names it on the axis, `heading` in the tooltip. */
+const bucketAt = (start: string, end: string) => ({
+  t: dayStart(end),
+  label: tickDay(dayStart(end)),
+  heading: bucketHeading(start, end),
+});
 
 export function throughputRows(buckets: ThroughputBucket[]) {
-  return buckets.map((b) => ({ ...bucketAt(b.end), completed: b.completed, start: b.start }));
+  return buckets.map((b) => ({
+    ...bucketAt(b.start, b.end),
+    completed: b.completed,
+    start: b.start,
+  }));
 }
 
 export function bugRows(buckets: BugBucket[]) {
   return buckets.map((b) => ({
-    ...bucketAt(b.end),
+    ...bucketAt(b.start, b.end),
     created: b.created,
     completed: b.completed,
     start: b.start,
@@ -123,6 +143,10 @@ export interface DistributionRow {
   count: number;
   /** The bar's full date ("6 Jan 2027"), on date-labelled bars only. */
   date?: string;
+  /** Lead-time bins: the span the bar covers ("7–8 days", "22 days or more"). */
+  span?: string;
+  /** Forecast bars: the share of simulations finished on or before this bar. */
+  cumulative?: number;
 }
 
 export interface DistributionMark {
@@ -142,10 +166,28 @@ export function leadTimeRows(histogram: LeadTimeHistogram): DistributionRow[] {
   const p95Rank = Math.ceil((total * 95) / 100);
   let seen = 0;
   const last = bins.findIndex((b) => (seen += b.count) >= p95Rank);
-  const rows = bins.map((b) => ({ label: `${b.start_days}d`, count: b.count }));
+  const rows = bins.map((b) => ({
+    label: `${b.start_days}d`,
+    count: b.count,
+    span:
+      b.start_days === 0
+        ? `under ${dayCount(b.end_days)}`
+        : `${b.start_days}–${dayCount(b.end_days)}`,
+  }));
   if (total === 0 || last === bins.length - 1) return rows;
   const tail = bins.slice(last + 1).reduce((sum, b) => sum + b.count, 0);
-  return [...rows.slice(0, last + 1), { label: `≥ ${bins[last + 1].start_days}d`, count: tail }];
+  const from = bins[last + 1].start_days;
+  return [
+    ...rows.slice(0, last + 1),
+    { label: `≥ ${from}d`, count: tail, span: `${dayCount(from)} or more` },
+  ];
+}
+
+const dayCount = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+
+/** "14 items took 7–8 days": the bin as a sentence, not a bare "7d" over a count. */
+export function leadTimeTooltip(row: DistributionRow): string {
+  return `${row.count} item${row.count === 1 ? "" : "s"} took ${row.span ?? row.label}`;
 }
 
 /** P50 and P85 on the bins holding them; one "P50 = P85" label when they share a bin (F13). */
@@ -197,10 +239,13 @@ export function forecastDistribution(
   percentiles: ForecastPercentiles,
 ): { rows: DistributionRow[]; marks: DistributionMark[] } {
   const originDay = Date.parse(windowEnd.slice(0, 10));
+  const trials = outcomes.reduce((sum, o) => sum + o.trials, 0);
+  let seen = 0;
   const rows = outcomes.map((o) => ({
     label: tickDay(originDay + o.days * DAY_MS),
     date: formatDay(new Date(originDay + o.days * DAY_MS).toISOString()),
     count: o.trials,
+    cumulative: (seen += o.trials) / trials,
   }));
   if (outcomes.length === 0) return { rows, marks: [] };
   // Whole calendar days between UTC dates, as the backend counts them.
@@ -223,10 +268,14 @@ export function forecastDistribution(
 }
 
 /**
- * "156 of 2,000 simulations finished on 6 Jan 2027 (7.8%)": a bare 156 reads as
- * a quantity of work. A bar counts runs finishing *on* its day, not by it.
+ * "156 of 2,000 simulations finished on 6 Jan 2027 (7.8%); 54% had finished by
+ * then": a bare 156 reads as a quantity of work. A bar counts runs finishing *on*
+ * its day; the running share answers "how likely by this date".
  */
 export function forecastTooltip(row: DistributionRow, trials: number): string {
   const share = ((row.count / trials) * 100).toFixed(1);
-  return `${row.count.toLocaleString("en-US")} of ${trials.toLocaleString("en-US")} simulations finished on ${row.date ?? row.label} (${share}%)`;
+  const on = `${row.count.toLocaleString("en-US")} of ${trials.toLocaleString("en-US")} simulations finished on ${row.date ?? row.label} (${share}%)`;
+  return row.cumulative === undefined
+    ? on
+    : `${on}; ${Math.round(row.cumulative * 100)}% had finished by then`;
 }

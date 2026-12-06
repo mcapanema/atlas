@@ -4,6 +4,7 @@ import { Distribution } from "@/components/charts/Distribution";
 import { LineSeries } from "@/components/charts/LineSeries";
 import {
   leadTimeRows,
+  leadTimeTooltip,
   MIN_TREND_POINTS,
   percentileMarks,
   trendRows,
@@ -51,6 +52,7 @@ export function LeadTimeCharts({
               seriesLabel="Completed items"
               yTitle="Items"
               xTitle="Lead time (days)"
+              describe={leadTimeTooltip}
             />
           ) : (
             <ChartEmpty>No items completed in this window.</ChartEmpty>

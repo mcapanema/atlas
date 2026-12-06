@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { cn } from "cn";
 
 import { useForecast, type Forecast } from "@/api/forecasts";
 import {
@@ -132,6 +133,11 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const forecast = useForecast(scope, { filters: itemFilters(filters) });
 
   const { system, failed } = readSystem({ history, metrics, stateTimes, states, bugs, forecast });
+  // A new period or filter keeps the last reading on screen, dimmed, until the new one
+  // lands; the charts then move to it instead of blinking through skeletons.
+  // ponytail: watches this view's own queries; the sections' extra ones (distribution,
+  // aging) usually land with them. Lift their flags up if they visibly lag.
+  const refreshing = [history, metrics, stateTimes, health, bugs].some((q) => q.isPlaceholderData);
 
   return (
     <div className="flex flex-col gap-6">
@@ -148,23 +154,31 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         onTeamChange={(id) => update({ ...filters, excludeStates: undefined }, id)}
         onFiltersChange={update}
       />
-      {failed.length > 0 ? (
-        <SectionError
-          title="System diagram"
-          onRetry={() => failed.forEach((q) => void q.refetch())}
-        />
-      ) : system ? (
-        <TeamSystemDiagram
-          system={system}
-          ranged={isRanged(filters)}
-          onRetryBugs={bugs.isError ? () => void bugs.refetch() : undefined}
-          onRetryForecast={forecast.isError ? () => void forecast.refetch() : undefined}
-        />
-      ) : (
-        <Skeleton className="h-32 w-full" />
-      )}
-      <TeamMetricSections scope={scope} view={view} health={health} />
-      <TeamChartSections scope={scope} view={view} order={stateOrder} forecast={forecast} />
+      <div
+        aria-busy={refreshing}
+        className={cn(
+          "flex flex-col gap-6 transition-opacity duration-200",
+          refreshing && "opacity-70",
+        )}
+      >
+        {failed.length > 0 ? (
+          <SectionError
+            title="System diagram"
+            onRetry={() => failed.forEach((q) => void q.refetch())}
+          />
+        ) : system ? (
+          <TeamSystemDiagram
+            system={system}
+            ranged={isRanged(filters)}
+            onRetryBugs={bugs.isError ? () => void bugs.refetch() : undefined}
+            onRetryForecast={forecast.isError ? () => void forecast.refetch() : undefined}
+          />
+        ) : (
+          <Skeleton className="h-32 w-full" />
+        )}
+        <TeamMetricSections scope={scope} view={view} health={health} />
+        <TeamChartSections scope={scope} view={view} order={stateOrder} forecast={forecast} />
+      </div>
     </div>
   );
 }

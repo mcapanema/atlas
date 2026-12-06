@@ -205,6 +205,18 @@ describe("TeamPage", () => {
     expect(search()).toContain("team=t1");
   });
 
+  it("keeps the last reading on screen, marked busy, while a new filter loads", async () => {
+    stubApi({ hanging: "types=bug" });
+    const { container } = show("/teams?team=t1");
+    expect(await screen.findByRole("region", { name: "Flow figures" })).toBeInTheDocument();
+    const body = container.querySelector("[aria-busy]");
+    expect(body).toHaveAttribute("aria-busy", "false");
+    fireEvent.click(screen.getByRole("button", { name: /^Work item types/ }));
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "bug" }));
+    await waitFor(() => expect(body).toHaveAttribute("aria-busy", "true"));
+    expect(screen.getByRole("region", { name: "Flow figures" })).toBeInTheDocument();
+  });
+
   it("labels the type and state filters with their name and current choice", async () => {
     stubApi({});
     show("/teams?team=t1&types=bug");

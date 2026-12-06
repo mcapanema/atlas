@@ -60,7 +60,7 @@ function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLa
                 >
                   <span
                     aria-hidden
-                    className={`size-2.5 rounded-xs ${on ? swatchOf(p) : "ring-1 ring-muted-foreground ring-inset"}`}
+                    className={`size-2.5 rounded-xs transition-colors ${on ? swatchOf(p) : "ring-1 ring-muted-foreground ring-inset"}`}
                   />
                   {p.label}
                 </Button>

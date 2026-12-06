@@ -68,7 +68,7 @@ export function Sparkline<P extends SparkPoint>({
             isAnimationActive={false}
           />
         )}
-        {sentenceTooltip(describe)}
+        {sentenceTooltip(describe, 44)}
       </LineChart>
     </ChartContainer>
   );

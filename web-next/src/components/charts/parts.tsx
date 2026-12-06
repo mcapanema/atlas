@@ -4,6 +4,7 @@ import { CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { axisTicks, tickDay, type XDomain } from "@/lib/chartData";
 import { formatDay } from "@/lib/dates";
+import { BandCursor } from "./BandCursor";
 
 /** One series: its key in the data, its legend text and which `--chart-N` token paints it. */
 export interface Series {
@@ -29,11 +30,17 @@ export function withUnit(value: number, unit: Unit): string {
 }
 
 /**
- * The tooltip heading for a time point: the full date, year included. Read from the
- * hovered point: shadcn's ChartTooltipContent passes the series label, not the x value.
+ * The tooltip heading for a time point: the row's own `heading` when it has one
+ * (a bucket: "Week to 22 Nov 2026"), else its full date, year included. Read from
+ * the hovered point: shadcn's ChartTooltipContent passes the series label, not the x value.
  */
-export function dayLabel(_label: unknown, payload: readonly { payload?: { t?: unknown } }[]) {
-  const t = Number(payload[0]?.payload?.t);
+export function dayLabel(
+  _label: unknown,
+  payload: readonly { payload?: { t?: unknown; heading?: unknown } }[],
+) {
+  const row = payload[0]?.payload;
+  if (typeof row?.heading === "string") return row.heading;
+  const t = Number(row?.t);
   return Number.isFinite(t) ? formatDay(new Date(t).toISOString()) : null;
 }
 
@@ -53,9 +60,16 @@ export const swatchOf = (s: Series) => SWATCH[s.token - 1];
 
 /**
  * The shared tooltip: a heading (`dayLabel` for dated points, else the x label), then
- * one row per series with its swatch, name and value with its unit.
+ * one row per series with its swatch, name and value with its unit. `stacked` lists
+ * rows top band first, as the chart stacks them; `bands` shades the hovered band of
+ * a bar chart with that many bars.
  */
-export function unitTooltip(series: Series[], unit: Unit, heading?: typeof dayLabel) {
+export function unitTooltip(
+  series: Series[],
+  unit: Unit,
+  heading?: typeof dayLabel,
+  { stacked = false, bands }: { stacked?: boolean; bands?: number } = {},
+) {
   const row = (value: unknown, _name: unknown, item: { dataKey?: unknown }): ReactNode => {
     const s = series.find((x) => x.key === item.dataKey);
     if (!s) return null;
@@ -74,16 +88,30 @@ export function unitTooltip(series: Series[], unit: Unit, heading?: typeof dayLa
   return (
     <ChartTooltip
       key="tooltip"
-      content={<ChartTooltipContent labelFormatter={heading} formatter={row} />}
+      cursor={bands === undefined ? undefined : <BandCursor count={bands} />}
+      content={(props) => (
+        <ChartTooltipContent
+          active={props.active}
+          label={props.label}
+          payload={stacked ? [...(props.payload ?? [])].reverse() : props.payload}
+          labelFormatter={heading}
+          formatter={row}
+        />
+      )}
     />
   );
 }
 
-/** A tooltip that is one sentence about the hovered row, no heading or swatch. */
-export function sentenceTooltip<Row>(describe: (row: Row) => string) {
+/**
+ * A tooltip that is one sentence about the hovered row, no heading or swatch.
+ * `above` lifts it clear of a chart too small to share space with it (a sparkline).
+ */
+export function sentenceTooltip<Row>(describe: (row: Row) => string, above?: number) {
   return (
     <ChartTooltip
       key="tooltip"
+      position={above === undefined ? undefined : { y: -above }}
+      allowEscapeViewBox={above === undefined ? undefined : { x: false, y: true }}
       content={
         <ChartTooltipContent
           hideLabel

@@ -12,6 +12,7 @@ import {
   type Series,
   type Unit,
 } from "./parts";
+import { useChangeMotion } from "./motion";
 
 /**
  * Lines on the shared date axis; the second and later lines are dashed so colour is never the
@@ -36,6 +37,7 @@ export function LineSeries({
   legend?: boolean;
   points?: boolean;
 }) {
+  const motion = useChangeMotion();
   return (
     <Frame label={label} config={configOf(series)} xKind="time" domain={domain}>
       <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -53,7 +55,7 @@ export function LineSeries({
             dot={points ? { r: 3 } : false}
             activeDot={{ r: 4 }}
             connectNulls
-            isAnimationActive={false}
+            {...motion}
           />
         ))}
       </LineChart>

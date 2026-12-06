@@ -4,6 +4,7 @@ import { ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import type { XDomain } from "@/lib/chartData";
 import { Frame } from "./frame";
 import { colorOf, configOf, dayLabel, timeAxes, unitTooltip, type Series } from "./parts";
+import { useChangeMotion } from "./motion";
 
 /**
  * Solid stacked areas, first series at the bottom. Each band is a distinct hue
@@ -25,11 +26,12 @@ export function AreaStack({
   /** Off when the caller draws its own legend, such as toggle chips. */
   legend?: boolean;
 }) {
+  const motion = useChangeMotion();
   return (
     <Frame label={label} config={configOf(series)} xKind="time" domain={domain}>
       <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         {timeAxes(domain, yTitle)}
-        {unitTooltip(series, "item", dayLabel)}
+        {unitTooltip(series, "item", dayLabel, { stacked: true })}
         {legend ? (
           <ChartLegend
             verticalAlign="top"
@@ -47,7 +49,7 @@ export function AreaStack({
             strokeWidth={1.5}
             fill={colorOf(s.key)}
             fillOpacity={0.85}
-            isAnimationActive={false}
+            {...motion}
           />
         ))}
       </AreaChart>

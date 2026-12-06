@@ -4,6 +4,7 @@ import { ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import type { XDomain } from "@/lib/chartData";
 import { Frame } from "./frame";
 import { bandAxes, colorOf, configOf, dayLabel, unitTooltip, type Series } from "./parts";
+import { useChangeMotion } from "./motion";
 
 /**
  * One band per bucket (rows carry `label` and `t`), optionally with one line
@@ -28,6 +29,7 @@ export function BarSeries({
   yTitle: string;
   legend?: boolean;
 }) {
+  const motion = useChangeMotion();
   const series = line ? [bar, line] : [bar];
   return (
     <Frame label={label} config={configOf(series)} xKind="category" domain={domain}>
@@ -37,14 +39,9 @@ export function BarSeries({
         margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
       >
         {bandAxes(yTitle)}
-        {unitTooltip(series, "item", dayLabel)}
+        {unitTooltip(series, "item", dayLabel, { bands: data.length })}
         {legend ? <ChartLegend content={<ChartLegendContent />} /> : null}
-        <Bar
-          dataKey={bar.key}
-          fill={colorOf(bar.key)}
-          radius={[4, 4, 0, 0]}
-          isAnimationActive={false}
-        />
+        <Bar dataKey={bar.key} fill={colorOf(bar.key)} radius={[4, 4, 0, 0]} {...motion} />
         {line ? (
           <Line
             dataKey={line.key}
@@ -53,7 +50,7 @@ export function BarSeries({
             strokeWidth={2}
             dot={{ r: 3, fill: colorOf(line.key) }}
             activeDot={{ r: 4 }}
-            isAnimationActive={false}
+            {...motion}
           />
         ) : null}
       </ComposedChart>

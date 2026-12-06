@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import type { BugBucket, DailyFlowCount, DurationBin, ThroughputBucket } from "../lib/chartData";
 import { apiFetch } from "./client";
@@ -71,6 +71,7 @@ export function useFlowMetrics(scope: MetricsScope, filters: MetricsFilters = {}
   const params = metricsParams(scope, filters);
   return useQuery({
     queryKey: ["metrics", "flow", scope, filters],
+    placeholderData: keepPreviousData,
     enabled: params !== null,
     queryFn: () => apiFetch<FlowMetrics>(`/api/metrics?${params}`),
   });
@@ -80,6 +81,7 @@ export function useFlowHistory(scope: MetricsScope, filters: MetricsFilters = {}
   const params = metricsParams(scope, filters);
   return useQuery({
     queryKey: ["metrics", "history", scope, filters],
+    placeholderData: keepPreviousData,
     enabled: params !== null,
     queryFn: () => apiFetch<FlowHistory>(`/api/metrics/history?${params}`),
   });
@@ -98,6 +100,7 @@ export function useLeadTimeDistribution(scope: MetricsScope, filters: MetricsFil
   const params = metricsParams(scope, filters);
   return useQuery({
     queryKey: ["metrics", "lead-time-distribution", scope, filters],
+    placeholderData: keepPreviousData,
     enabled: params !== null,
     queryFn: () => apiFetch<LeadTimeDistribution>(`/api/metrics/lead-time-distribution?${params}`),
   });
@@ -132,6 +135,7 @@ export function useAgingWip(scope: MetricsScope, filters: MetricsFilters = {}) {
   const params = metricsParams(scope, filters);
   return useQuery({
     queryKey: ["metrics", "aging-wip", scope, filters],
+    placeholderData: keepPreviousData,
     enabled: params !== null,
     queryFn: () => apiFetch<AgingWip>(`/api/metrics/aging-wip?${params}`),
   });
@@ -169,6 +173,7 @@ export function useStateTimes(scope: MetricsScope, filters: MetricsFilters = {})
   const params = metricsParams(scope, filters);
   return useQuery({
     queryKey: ["metrics", "state-times", scope, filters],
+    placeholderData: keepPreviousData,
     enabled: params !== null,
     queryFn: () => apiFetch<StateTimes>(`/api/metrics/state-times?${params}`),
   });
@@ -194,6 +199,7 @@ export function useDeliveryHealth(scope: MetricsScope, filters: MetricsFilters =
   const params = metricsParams(scope, filters);
   return useQuery({
     queryKey: ["metrics", "health", scope, filters],
+    placeholderData: keepPreviousData,
     enabled: params !== null,
     queryFn: () => apiFetch<DeliveryHealth>(`/api/metrics/health?${params}`),
   });
@@ -233,6 +239,7 @@ export function useDora(teamId: string | undefined, filters: MetricsFilters = {}
     : null;
   return useQuery({
     queryKey: ["metrics", "dora", teamId, filters],
+    placeholderData: keepPreviousData,
     enabled: params !== null,
     queryFn: () => apiFetch<DoraMetrics>(`/api/metrics/dora?${params}`),
   });
@@ -283,6 +290,7 @@ export function useBugMetrics(teamId: string | undefined, filters: MetricsFilter
   const search = teamId ? metricsParams({ teamId }, params) : null;
   return useQuery({
     queryKey: ["metrics", "bugs", teamId, params],
+    placeholderData: keepPreviousData,
     enabled: search !== null,
     queryFn: () => apiFetch<BugMetrics>(`/api/metrics/bugs?${search}`),
   });

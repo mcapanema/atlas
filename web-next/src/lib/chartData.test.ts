@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   axisTicks,
+  bucketHeading,
   bugRows,
   cfdRows,
   forecastDistribution,
   forecastTooltip,
   leadTimeRows,
+  leadTimeTooltip,
   percentileMarks,
   throughputRows,
   throughputTitle,
@@ -99,7 +101,7 @@ describe("chartData", () => {
       { at: "2d", text: "P85" },
     ]);
     expect(percentileMarks(hist(null, null))).toEqual([]);
-    expect(leadTimeRows(hist(null, null))[2]).toEqual({ label: "2d", count: 2 });
+    expect(leadTimeRows(hist(null, null))[2]).toEqual({ label: "2d", count: 2, span: "2–3 days" });
   });
 
   it("snaps forecast marks onto bars and drops an off-chart target", () => {
@@ -133,8 +135,8 @@ describe("chartData", () => {
     }));
     const rows = leadTimeRows({ bins, p50_seconds: null, p85_seconds: null });
     expect(rows).toHaveLength(22);
-    expect(rows[20]).toEqual({ label: "20d", count: 1 });
-    expect(rows.at(-1)).toEqual({ label: "≥ 21d", count: 1 });
+    expect(rows[20]).toEqual({ label: "20d", count: 1, span: "20–21 days" });
+    expect(rows.at(-1)).toEqual({ label: "≥ 21d", count: 1, span: "21 days or more" });
   });
 
   it("leaves a histogram whose last bin holds the 95th percentile unfolded", () => {
@@ -163,5 +165,39 @@ describe("chartData", () => {
     expect(forecastTooltip({ label: "6 Jan", date: "6 Jan 2027", count: 156 }, 2000)).toBe(
       "156 of 2,000 simulations finished on 6 Jan 2027 (7.8%)",
     );
+  });
+
+  it("adds the running share of simulations finished by each forecast bar", () => {
+    const { rows } = forecastDistribution(
+      [
+        { days: 1, trials: 1 },
+        { days: 2, trials: 3 },
+      ],
+      "2026-12-05T00:00:00Z",
+      { p50Date: "2026-12-07", p85Date: "2026-12-07" },
+    );
+    expect(rows.map((r) => r.cumulative)).toEqual([0.25, 1]);
+    expect(forecastTooltip(rows[0], 4)).toBe(
+      "1 of 4 simulations finished on 6 Dec 2026 (25.0%); 25% had finished by then",
+    );
+  });
+
+  it("heads a bucket by what it covers, not a bare end date", () => {
+    const end = "2026-11-22T14:00:00Z";
+    expect(bucketHeading("2026-11-21T14:00:00Z", end)).toBe("22 Nov 2026");
+    expect(bucketHeading("2026-11-15T14:00:00Z", end)).toBe("Week to 22 Nov 2026");
+    expect(bucketHeading("2026-11-19T14:00:00Z", end)).toBe("3 days to 22 Nov 2026");
+    expect(throughputRows([{ start: "2026-11-15T14:00:00Z", end, completed: 3 }])[0].heading).toBe(
+      "Week to 22 Nov 2026",
+    );
+  });
+
+  it("words a lead-time bin as how long its items took", () => {
+    const rows = leadTimeRows(hist(null, null));
+    expect(leadTimeTooltip(rows[0])).toBe(`${rows[0].count} items took under 1 day`);
+    expect(leadTimeTooltip({ label: "7d", count: 1, span: "7–8 days" })).toBe(
+      "1 item took 7–8 days",
+    );
+    expect(leadTimeTooltip({ label: "7d", count: 2 })).toBe("2 items took 7d");
   });
 });
