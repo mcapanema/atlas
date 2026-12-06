@@ -58,6 +58,12 @@ describe("loadMeaning", () => {
     expect(loadMeaning(0.5)).toBe("About 4 days of work in progress at this pace.");
   });
 
+  it("says a week once the rounded days reach seven", () => {
+    expect(loadMeaning(0.93)).toBe("About 1 week of work in progress at this pace.");
+    expect(loadMeaning(0.99)).toBe("About 1 week of work in progress at this pace.");
+    expect(loadMeaning(0.92)).toBe("About 6 days of work in progress at this pace.");
+  });
+
   it("counts weeks from a week up, one decimal below 10", () => {
     expect(loadMeaning(2.35)).toBe("About 2.4 weeks of work in progress at this pace.");
     expect(loadMeaning(12.4)).toBe("About 12 weeks of work in progress at this pace.");

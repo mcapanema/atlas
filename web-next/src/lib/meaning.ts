@@ -21,13 +21,13 @@ export function percentileMeaning(
 
 /** The load sentence without its full stop, so a health reason can carry it inline. */
 export function loadPhrase(loadWeeks: number): string {
-  if (loadWeeks < 1) {
-    const days = Math.max(1, Math.round(loadWeeks * 7));
+  const days = Math.max(1, Math.round(loadWeeks * 7));
+  if (loadWeeks < 1 && days < 7) {
     return `About ${days} ${days === 1 ? "day" : "days"} of work in progress at this pace`;
   }
   // One decimal only while the rounded value is below 10; "1.0" is just 1.
   const tenths = Math.round(loadWeeks * 10) / 10;
-  const weeks = tenths < 10 ? tenths : Math.round(loadWeeks);
+  const weeks = loadWeeks < 1 ? 1 : tenths < 10 ? tenths : Math.round(loadWeeks);
   return `About ${weeks} ${weeks === 1 ? "week" : "weeks"} of work in progress at this pace`;
 }
 

@@ -86,7 +86,7 @@ describe("windowLabel / isRanged", () => {
   it("labels a preset in days and a range by its dates", () => {
     expect(windowLabel({ windowDays: 90 })).toBe("90d");
     expect(windowLabel({})).toBe("30d");
-    expect(windowLabel({ start: "2026-11-05", end: "2026-12-05" })).toBe("5 Nov 2026 – 5 Dec 2026");
+    expect(windowLabel({ start: "2026-11-05", end: "2026-12-05" })).toBe("5 Nov – 5 Dec 2026");
   });
 
   it("is ranged only with both ends", () => {

@@ -95,6 +95,9 @@ describe("plainReason", () => {
     expect(plainReason("WIP equals 0.2 weeks of throughput")).toBe(
       "About 1 day of work in progress at this pace",
     );
+    expect(plainReason("WIP equals 0.24 weeks of throughput")).toBe(
+      "About 2 days of work in progress at this pace",
+    );
     expect(plainReason("WIP equals 1.4 weeks of throughput")).toBe(
       "About 1.4 weeks of work in progress at this pace",
     );

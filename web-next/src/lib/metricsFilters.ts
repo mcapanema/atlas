@@ -1,14 +1,14 @@
 import type { MetricsFilters } from "../api/metrics";
-import { formatDay, formatRange } from "./dates";
+import { formatRange } from "./dates";
 import { STATS_WINDOW_DAYS } from "./windows";
 
 /** URL keys, same as classic: window, start, end, types (comma-joined), xstates (comma-joined). */
 const KEYS = ["window", "start", "end", "types", "xstates"] as const;
 
-/** "30d" for a preset, "5 Nov 2026 – 5 Dec 2026" for a custom range. */
+/** "30d" for a preset, "5 Nov – 5 Dec 2026" for a custom range. */
 export function windowLabel(filters: MetricsFilters): string {
   if (filters.start && filters.end) {
-    return `${formatDay(filters.start)} – ${formatDay(filters.end)}`;
+    return formatRange(filters.start, filters.end);
   }
   return `${filters.windowDays ?? STATS_WINDOW_DAYS}d`;
 }
