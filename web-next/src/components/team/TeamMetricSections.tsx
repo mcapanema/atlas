@@ -6,7 +6,7 @@ import { DoraSection } from "@/components/team/DoraSection";
 import { FlowFigures } from "@/components/team/FlowFigures";
 import { HealthStrip } from "@/components/team/HealthStrip";
 import { QuerySection } from "@/components/team/QuerySection";
-import { isRanged, windowLabel } from "@/lib/metricsFilters";
+import { isRanged, windowLabel, windowPhrase } from "@/lib/metricsFilters";
 
 /** Health, delivery performance and flow figures: each on its own query and its own error. */
 export function TeamMetricSections({
@@ -23,13 +23,14 @@ export function TeamMetricSections({
   const metrics = useFlowMetrics(scope, view);
   const stateTimes = useStateTimes(scope, view);
   const windowText = windowLabel(view);
+  const phrase = windowPhrase(view);
   return (
     <>
       <QuerySection title="Delivery health" query={health}>
         {(h) => <HealthStrip health={h} />}
       </QuerySection>
       <QuerySection title="Delivery performance" query={dora}>
-        {(d) => <DoraSection data={d} window={windowText} />}
+        {(d) => <DoraSection data={d} window={windowText} phrase={phrase} />}
       </QuerySection>
       <QuerySection title="Flow figures" query={metrics}>
         {(m) => (
@@ -39,6 +40,7 @@ export function TeamMetricSections({
                 metrics={m}
                 stateTimes={st}
                 windowText={windowText}
+                phrase={phrase}
                 ranged={isRanged(view)}
               />
             )}

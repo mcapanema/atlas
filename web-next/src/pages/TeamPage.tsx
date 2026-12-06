@@ -1,14 +1,19 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import { useForecast } from "@/api/forecasts";
+import { useForecast, type Forecast } from "@/api/forecasts";
 import {
   useBugMetrics,
   useDeliveryHealth,
   useFlowHistory,
   useFlowMetrics,
   useStateTimes,
+  type BugMetrics,
+  type FlowHistory,
+  type FlowMetrics,
   type MetricsFilters,
+  type StateTimes,
 } from "@/api/metrics";
 import { useTeams, type Team } from "@/api/teams";
 import { useWorkItemStates } from "@/api/workItems";
@@ -62,6 +67,41 @@ export default function TeamPage() {
   return <TeamView team={team} teams={teams.data} />;
 }
 
+type Q<T> = UseQueryResult<T>;
+
+/**
+ * The diagram's reading, or why there is none yet. It can't be drawn without
+ * history, metrics, state times and states, so any of those failing is the
+ * section's error. Bugs and forecast only feed a caption and a node: each may
+ * fail on its own, but neither may still be loading, or "not loaded yet" would
+ * show as a reading.
+ */
+function readSystem(q: {
+  history: Q<FlowHistory>;
+  metrics: Q<FlowMetrics>;
+  stateTimes: Q<StateTimes>;
+  states: Q<string[]>;
+  bugs: Q<BugMetrics>;
+  forecast: Q<Forecast>;
+}) {
+  const required = [q.history, q.metrics, q.stateTimes, q.states];
+  const failed = required.filter((r) => r.isError);
+  const settled =
+    required.every((r) => r.isSuccess) && [q.bugs, q.forecast].every((r) => !r.isPending);
+  const system =
+    settled && q.history.data && q.metrics.data && q.stateTimes.data
+      ? deriveTeamSystem({
+          history: q.history.data,
+          metrics: q.metrics.data,
+          stateTimes: q.stateTimes.data,
+          stateOrder: q.states.data ?? [],
+          bugs: q.bugs.data,
+          forecast: q.forecast.data,
+        })
+      : null;
+  return { system, failed };
+}
+
 function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [last, setLast] = useLastTeam();
@@ -89,22 +129,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const bugs = useBugMetrics(team.id, view);
   const forecast = useForecast(scope, { filters: itemFilters(filters) });
 
-  // The diagram reads all six; until each settles it must not show a reading
-  // that is really "not loaded yet" (or "failed"), so they gate it together.
-  const parts = [history, metrics, stateTimes, states, bugs, forecast];
-  const failed = parts.filter((q) => q.isError);
-  const settled = parts.every((q) => q.isSuccess);
-  const system =
-    settled && history.data && metrics.data && stateTimes.data
-      ? deriveTeamSystem({
-          history: history.data,
-          metrics: metrics.data,
-          stateTimes: stateTimes.data,
-          stateOrder,
-          bugs: bugs.data,
-          forecast: forecast.data,
-        })
-      : null;
+  const { system, failed } = readSystem({ history, metrics, stateTimes, states, bugs, forecast });
 
   return (
     <div className="flex flex-col gap-6">
@@ -113,7 +138,8 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         team={team}
         filters={filters}
         states={stateOrder}
-        headline={system ? teamHeadline(system, health.data) : null}
+        // Health shapes the sentence, so it waits for health (loaded or failed) and writes once.
+        headline={system && !health.isPending ? teamHeadline(system, health.data) : null}
         period={periodText(filters, metrics.data)}
         fresh={freshness(history.data?.data_as_of ?? null, new Date())}
         // State options belong to the team, so its excluded states don't carry over.
@@ -126,7 +152,11 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           onRetry={() => failed.forEach((q) => void q.refetch())}
         />
       ) : system ? (
-        <TeamSystemDiagram system={system} />
+        <TeamSystemDiagram
+          system={system}
+          onRetryBugs={bugs.isError ? () => void bugs.refetch() : undefined}
+          onRetryForecast={forecast.isError ? () => void forecast.refetch() : undefined}
+        />
       ) : (
         <Skeleton className="h-32 w-full" />
       )}

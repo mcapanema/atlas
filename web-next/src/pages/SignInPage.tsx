@@ -25,6 +25,11 @@ export function SignInPage({ setupRequired }: { setupRequired: boolean }) {
     signIn.mutate({ email: email.trim(), password });
   };
 
+  // After a failed attempt both fields are suspect, and the error names why.
+  const invalid = signIn.error
+    ? { "aria-invalid": true, "aria-describedby": "sign-in-error" }
+    : undefined;
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
@@ -44,7 +49,7 @@ export function SignInPage({ setupRequired }: { setupRequired: boolean }) {
           <CardContent>
             <form onSubmit={submit}>
               <FieldGroup>
-                {signIn.error && <FieldError>{signIn.error.message}</FieldError>}
+                {signIn.error && <FieldError id="sign-in-error">{signIn.error.message}</FieldError>}
                 <Field>
                   <FieldLabel htmlFor="email">Email</FieldLabel>
                   <Input
@@ -53,6 +58,7 @@ export function SignInPage({ setupRequired }: { setupRequired: boolean }) {
                     autoComplete="username"
                     autoFocus
                     required
+                    {...invalid}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
@@ -64,6 +70,7 @@ export function SignInPage({ setupRequired }: { setupRequired: boolean }) {
                     type="password"
                     autoComplete="current-password"
                     required
+                    {...invalid}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />

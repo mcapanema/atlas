@@ -16,7 +16,8 @@ const clock = (d: Date) =>
   `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
 /**
- * "Synced 14:02" today, "Synced yesterday 23:00", "Synced 3 Dec 14:02" beyond;
+ * "Synced 14:02" today, "Synced yesterday 23:00", "Synced 3 Dec 14:02" beyond
+ * (with the year when it isn't this one: "Synced 30 Dec 2025 14:02");
  * null with no data or an unparseable date. A future timestamp (clock skew)
  * reads "Synced just now" and is never stale.
  */
@@ -28,11 +29,14 @@ export function freshness(dataAsOf: string | null, now: Date): Freshness | null 
   if (age < 0) return { label: "Synced just now", stale: false };
   const stale = age > STALE_AFTER_HOURS * HOUR_MS;
   if (at.toDateString() === now.toDateString()) return { label: `Synced ${clock(at)}`, stale };
-  const yesterday = new Date(now.getTime() - DAY_MS);
+  // Calendar arithmetic, not now minus 24h: a day with a clock change isn't 24 hours long.
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
   if (at.toDateString() === yesterday.toDateString()) {
     return { label: `Synced yesterday ${clock(at)}`, stale };
   }
-  return { label: `Synced ${at.getDate()} ${MONTHS[at.getMonth()]} ${clock(at)}`, stale };
+  const year = at.getFullYear() === now.getFullYear() ? "" : ` ${at.getFullYear()}`;
+  return { label: `Synced ${at.getDate()} ${MONTHS[at.getMonth()]}${year} ${clock(at)}`, stale };
 }
 
 export type FlowEfficiencyReading =

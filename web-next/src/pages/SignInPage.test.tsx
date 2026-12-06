@@ -70,4 +70,24 @@ describe("SignInPage", () => {
     expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /classic/i })).toHaveAttribute("href", "/");
   });
+
+  it("marks both fields invalid and tied to the error after a failed sign-in", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({ detail: "Wrong email or password" }, 401),
+    );
+    renderWithClient(<SignInPage setupRequired={false} />);
+    expect(screen.getByLabelText("Email")).not.toHaveAttribute("aria-invalid");
+
+    fill("Email", "ana@acme.com");
+    fill("Password", "nope");
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    const alert = await screen.findByRole("alert");
+    for (const label of ["Email", "Password"]) {
+      const input = screen.getByLabelText(label);
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input).toHaveAttribute("aria-describedby", alert.id);
+    }
+    expect(alert.id).not.toBe("");
+  });
 });

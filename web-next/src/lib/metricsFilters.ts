@@ -13,6 +13,14 @@ export function windowLabel(filters: MetricsFilters): string {
   return `${filters.windowDays ?? STATS_WINDOW_DAYS}d`;
 }
 
+/** "in the last 30 days" or "between 5 Nov and 5 Dec 2026": the period in a sentence. */
+export function windowPhrase(filters: MetricsFilters): string {
+  if (filters.start && filters.end) {
+    return `between ${formatRange(filters.start, filters.end).replace(" – ", " and ")}`;
+  }
+  return `in the last ${filters.windowDays ?? STATS_WINDOW_DAYS} days`;
+}
+
 /**
  * The filters with the period named: a custom range as is, otherwise the
  * window (the default when none is chosen). The API's own defaults differ per

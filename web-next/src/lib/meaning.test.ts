@@ -63,6 +63,16 @@ describe("loadMeaning", () => {
     expect(loadMeaning(12.4)).toBe("About 12 weeks of work in progress at this pace.");
   });
 
+  it("is singular for exactly one week, with no decimal", () => {
+    expect(loadMeaning(1)).toBe("About 1 week of work in progress at this pace.");
+    expect(loadMeaning(1.04)).toBe("About 1 week of work in progress at this pace.");
+  });
+
+  it("never prints a rounded-up 10.0", () => {
+    expect(loadMeaning(9.96)).toBe("About 10 weeks of work in progress at this pace.");
+    expect(loadMeaning(3)).toBe("About 3 weeks of work in progress at this pace.");
+  });
+
   it("is a dash without a load", () => {
     expect(loadMeaning(null)).toBe("—");
   });
@@ -88,6 +98,12 @@ describe("forecastMeaning", () => {
   it("names the forecast's own basis", () => {
     expect(forecastMeaning(227, 90)).toBe(
       "85% chance the 227 remaining items are done by then, based on the last 90 days.",
+    );
+  });
+
+  it("is singular for one day of basis", () => {
+    expect(forecastMeaning(5, 1)).toBe(
+      "85% chance the 5 remaining items are done by then, based on the last 1 day.",
     );
   });
 

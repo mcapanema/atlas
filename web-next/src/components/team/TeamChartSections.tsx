@@ -17,7 +17,7 @@ import { ForecastSection } from "@/components/team/ForecastSection";
 import { LeadTimeCharts } from "@/components/team/LeadTimeCharts";
 import { QuerySection } from "@/components/team/QuerySection";
 import { StateTimeSection } from "@/components/team/StateTimeSection";
-import { itemFilters, windowLabel } from "@/lib/metricsFilters";
+import { itemFilters, windowLabel, windowPhrase } from "@/lib/metricsFilters";
 import { CHART_WINDOW_DAYS } from "@/lib/windows";
 
 /**
@@ -66,6 +66,7 @@ export function TeamChartSections({
             data={b}
             teamId={scope.teamId}
             windowText={chartLabel}
+            phrase={windowPhrase(view)}
             typeFiltered={(view.types?.length ?? 0) > 0}
           />
         )}

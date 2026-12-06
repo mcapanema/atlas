@@ -5,6 +5,8 @@
 
 import type { DeliveryHealth, HealthComponent } from "@/api/metrics";
 
+import { loadPhrase } from "./meaning";
+
 /** Warning and critical need an EM's attention; healthy and unscored don't. */
 export function isAtRisk(health: DeliveryHealth | undefined): boolean {
   return health?.band === "critical" || health?.band === "warning";
@@ -56,12 +58,13 @@ export function plainReason(reason: string): string {
     )
     .replace(
       /completed (\d+) recently vs (\d+) in the prior half-window/,
-      "completed $1 in the recent half of the period vs $2 in the half before",
+      "finished $1 in the second half of the period, $2 in the first half",
     )
     .replace(
       /throughput grew from 0 to (\d+) in the recent half-window/,
-      "completed $1 in the recent half of the period, none in the half before",
+      "finished $1 in the second half of the period, none in the first half",
     )
+    .replace(/WIP equals ([\d.]+) weeks of throughput/, (_, weeks) => loadPhrase(Number(weeks)))
     .replace(/\bp(\d+)\b/g, "P$1");
 }
 

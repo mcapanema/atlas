@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatDay } from "../../lib/dates";
@@ -20,6 +21,19 @@ function NotAvailable({ why }: { why: string }) {
       </TooltipTrigger>
       <TooltipContent>{why}</TooltipContent>
     </Tooltip>
+  );
+}
+
+/** A part that failed to load: said where it would have been, with its own retry. */
+function LoadFailed({ onRetry, label }: { onRetry: () => void; label?: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {label ? <span className="text-sm text-muted-foreground">{label}</span> : null}
+      <span className="text-sm text-destructive">Couldn&apos;t load</span>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        Retry
+      </Button>
+    </div>
   );
 }
 
@@ -95,13 +109,17 @@ function Forecast({
   date,
   remaining,
   basisDays,
+  onRetry,
 }: {
   date: string | null;
   remaining: number | null;
   basisDays: number | null;
+  onRetry?: () => void;
 }) {
   let body: ReactNode;
-  if (remaining === 0) body = <p className="text-sm text-muted-foreground">Nothing remaining</p>;
+  if (onRetry) body = <LoadFailed onRetry={onRetry} />;
+  else if (remaining === 0)
+    body = <p className="text-sm text-muted-foreground">Nothing remaining</p>;
   else if (date === null) {
     body = <NotAvailable why="Not enough delivery history to forecast." />;
   } else {
@@ -117,7 +135,16 @@ function Forecast({
   return <Node label="Forecast P85">{body}</Node>;
 }
 
-export function TeamSystemDiagram({ system }: { system: TeamSystem }) {
+/** `onRetryBugs` / `onRetryForecast` are given only when that query failed. */
+export function TeamSystemDiagram({
+  system,
+  onRetryBugs,
+  onRetryForecast,
+}: {
+  system: TeamSystem;
+  onRetryBugs?: () => void;
+  onRetryForecast?: () => void;
+}) {
   const { loadWeeks, bugShare, wip } = system;
   const placed = system.stages.reduce((sum, s) => sum + s.wip, 0);
   const forecastDate = system.forecastP85 === null ? null : formatForecast(system.forecastP85);
@@ -152,6 +179,7 @@ export function TeamSystemDiagram({ system }: { system: TeamSystem }) {
           date={forecastDate}
           remaining={system.forecastRemaining}
           basisDays={system.forecastBasisDays}
+          onRetry={onRetryForecast}
         />
       </ol>
       {placed < wip && system.stages.length > 0 ? (
@@ -161,7 +189,9 @@ export function TeamSystemDiagram({ system }: { system: TeamSystem }) {
           shows now; the rest can&rsquo;t be placed.
         </p>
       ) : null}
-      {bugShare === null ? null : (
+      {onRetryBugs ? (
+        <LoadFailed label="Bug share" onRetry={onRetryBugs} />
+      ) : bugShare === null ? null : (
         <p className="text-sm text-muted-foreground">
           {Math.round(bugShare * 100)}% of completed work was bugs
         </p>

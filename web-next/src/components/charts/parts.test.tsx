@@ -29,6 +29,7 @@ describe("withUnit", () => {
     expect(withUnit(12, "item")).toBe("12 items");
     expect(withUnit(1, "item")).toBe("1 item");
     expect(withUnit(3.4, "day")).toBe("3.4 days");
+    expect(withUnit(3.457, "day")).toBe("3.5 days");
     expect(withUnit(1, "day")).toBe("1 day");
     expect(withUnit(1200, "item")).toBe("1,200 items");
   });

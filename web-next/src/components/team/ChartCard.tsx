@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { cn } from "cn";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { HelpLabel } from "./HelpLabel";
 
@@ -22,17 +24,19 @@ export function ChartCard({
   help,
   description,
   level = 2,
+  className,
   children,
 }: {
   title: string;
   help: string[];
   description?: string;
   level?: 2 | 3;
+  className?: string;
   children: ReactNode;
 }) {
   const Heading = level === 2 ? "h2" : "h3";
   return (
-    <section aria-label={title} className="min-w-0">
+    <section aria-label={title} className={cn("min-w-0", className)}>
       <Card>
         <CardContent className="flex flex-col gap-3">
           <Heading className="text-sm font-medium">

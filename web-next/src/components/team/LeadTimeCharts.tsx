@@ -12,8 +12,7 @@ import {
 import { firstSentence } from "@/lib/firstSentence";
 import { ChartCard, ChartEmpty, ChartGroup } from "./ChartCard";
 
-const TREND_HELP =
-  "The P50 and P85 lead time on each day, from saved snapshots. Type and state filters do not apply to snapshots.";
+const TREND_HELP = "The P50 and P85 lead time on each day, from saved snapshots.";
 
 const DIST_HELP =
   "How many completed items fell into each lead-time bucket. A long right tail means a few items took far longer than typical. The dashed lines mark the exact P50 and P85 over this chart's window, so they can differ from the figures above.";
@@ -59,7 +58,7 @@ export function LeadTimeCharts({
         <ChartCard
           title="Lead time trend"
           help={[TREND_HELP]}
-          description="One point per day from saved snapshots; type and state filters don't apply."
+          description={firstSentence(TREND_HELP)}
           level={3}
         >
           {points.length >= MIN_TREND_POINTS ? (
@@ -81,6 +80,9 @@ export function LeadTimeCharts({
           ) : (
             <ChartEmpty>Not enough daily snapshots in this period to draw a trend.</ChartEmpty>
           )}
+          <p className="text-xs text-muted-foreground">
+            Type and state filters don&apos;t apply to snapshots.
+          </p>
         </ChartCard>
       </div>
     </ChartGroup>

@@ -217,7 +217,15 @@ const bugs = (over: Partial<BugMetrics> = {}): BugMetrics => ({
 });
 
 const showBugs = (data: BugMetrics, typeFiltered = false) =>
-  inRouter(<BugsSection data={data} teamId="t1" windowText="30d" typeFiltered={typeFiltered} />);
+  inRouter(
+    <BugsSection
+      data={data}
+      teamId="t1"
+      windowText="30d"
+      phrase="between 5 Nov and 5 Dec 2026"
+      typeFiltered={typeFiltered}
+    />,
+  );
 
 describe("BugsSection", () => {
   it("shows ratios, the flow chart and lead time by priority", () => {
@@ -231,6 +239,16 @@ describe("BugsSection", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Counts as bug: Bug")).toBeInTheDocument();
     expect(screen.getByText("The type filter does not apply to this section.")).toBeInTheDocument();
+  });
+
+  it("words the inflow and outflow definitions with the period's phrase", async () => {
+    showBugs(bugs());
+    fireEvent.focus(screen.getByText("Bugs created"));
+    expect(
+      await screen.findByText(
+        "Bugs created between 5 Nov and 5 Dec 2026, by creation date: the inflow.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("leaves the bug share to the diagram caption instead of repeating it", () => {

@@ -92,6 +92,7 @@ export function FlowCharts({ history, chartLabel }: { history: FlowHistory; char
         ) : null}
         <ChartCard
           title={`WIP over time (${chartLabel})`}
+          className={history.buckets.length > 1 ? undefined : "lg:col-span-2"}
           help={[WIP_HELP]}
           description={firstSentence(WIP_HELP)}
           level={3}

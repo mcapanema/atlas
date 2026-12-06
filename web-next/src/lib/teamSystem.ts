@@ -42,11 +42,10 @@ interface Input {
  * 7-day window is 8 points and 7 deltas. Negative days count as is.
  */
 function weeklyRate(values: number[]): number | null {
-  const deltas = values.length - 1;
-  if (deltas < 1) return null;
-  const last = values[deltas] ?? 0;
-  const first = values[0] ?? 0;
-  return ((last - first) / deltas) * 7;
+  const [first, ...rest] = values;
+  const last = rest.at(-1);
+  if (first === undefined || last === undefined) return null;
+  return ((last - first) / rest.length) * 7;
 }
 
 function loadWeeks(wip: number, completionsPerWeek: number | null): number | null {

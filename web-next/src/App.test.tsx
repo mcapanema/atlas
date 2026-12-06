@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "@/App";
@@ -24,8 +24,8 @@ describe("App", () => {
       "/projects",
     );
 
-    expect(await screen.findByRole("main")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Projects" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Projects" })).toBeInTheDocument();
+    expect(screen.getByRole("main")).not.toHaveAttribute("aria-busy");
     expect(screen.getByRole("link", { name: "Atlas home" })).toBeInTheDocument();
   });
 
@@ -48,5 +48,27 @@ describe("App", () => {
     renderWithClient(<App />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't reach Atlas");
+  });
+
+  it("holds a busy, empty main while the session loads, never a blank page", () => {
+    vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise<Response>(() => {}));
+    const { container } = renderWithClient(<App />);
+
+    const main = screen.getByRole("main");
+    expect(main).toHaveAttribute("aria-busy", "true");
+    expect(container.querySelector("[data-slot='skeleton']")).not.toBeNull();
+  });
+
+  it("offers Try again when Atlas cannot be reached, and asks for the session again", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({ detail: "down" }, 500))
+      .mockResolvedValue(jsonResponse({ setup_required: false, user: null }));
+    renderWithClient(<App />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByLabelText("Email")).toBeInTheDocument();
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
   });
 });

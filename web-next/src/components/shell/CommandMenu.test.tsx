@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CommandMenu } from "@/components/shell/CommandMenu";
-import { jsonResponse, requestUrl } from "@/test/fixtures";
+import { authFixture, jsonResponse, requestUrl } from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
 
 const TEAMS = [
@@ -90,5 +90,29 @@ describe("CommandMenu", () => {
       "Payments",
       "Platform",
     ]);
+  });
+
+  it("lists no people even for an admin who can fetch the users", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = requestUrl(input);
+      if (url.endsWith("/api/auth/session")) return jsonResponse(authFixture());
+      if (url.endsWith("/api/teams")) return jsonResponse(TEAMS);
+      if (url.endsWith("/api/users")) {
+        return jsonResponse([
+          { id: "u1", name: "Zelda Fitzgerald", email: "zelda@acme.com", is_admin: false },
+          { id: "u2", name: "Ravi Chandra", email: "ravi@acme.com", is_admin: false },
+        ]);
+      }
+      return jsonResponse({}, 404);
+    });
+    renderWithClient(<Harness />);
+    fireEvent.keyDown(document, { key: "k", metaKey: true });
+    await screen.findByText("Payments");
+
+    const text = screen.getByRole("dialog").textContent ?? "";
+    for (const person of ["Zelda", "Fitzgerald", "Ravi", "Chandra", "acme.com"]) {
+      expect(text).not.toContain(person);
+    }
+    expect(spy.mock.calls.some(([input]) => requestUrl(input).endsWith("/api/users"))).toBe(false);
   });
 });

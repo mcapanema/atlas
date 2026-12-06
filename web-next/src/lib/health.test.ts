@@ -84,10 +84,22 @@ describe("plainReason", () => {
 
   it("names the halves of the period instead of 'half-window'", () => {
     expect(plainReason("completed 41 recently vs 31 in the prior half-window")).toBe(
-      "completed 41 in the recent half of the period vs 31 in the half before",
+      "finished 41 in the second half of the period, 31 in the first half",
     );
     expect(plainReason("throughput grew from 0 to 5 in the recent half-window")).toBe(
-      "completed 5 in the recent half of the period, none in the half before",
+      "finished 5 in the second half of the period, none in the first half",
+    );
+  });
+
+  it("states work in progress the way the diagram does", () => {
+    expect(plainReason("WIP equals 0.2 weeks of throughput")).toBe(
+      "About 1 day of work in progress at this pace",
+    );
+    expect(plainReason("WIP equals 1.4 weeks of throughput")).toBe(
+      "About 1.4 weeks of work in progress at this pace",
+    );
+    expect(plainReason("WIP equals 12.4 weeks of throughput")).toBe(
+      "About 12 weeks of work in progress at this pace",
     );
   });
 

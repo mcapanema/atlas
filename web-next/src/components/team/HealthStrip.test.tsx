@@ -20,6 +20,10 @@ describe("HealthStrip", () => {
     // A healthy component leaves its band word out: the bar and score carry it.
     expect(predictability).not.toHaveTextContent("Healthy");
     expect(predictability).toHaveTextContent("the P85 cycle time of the 90 days before");
+    // The load reason reads like the diagram's, not as "WIP equals 1.4 weeks of throughput".
+    expect(screen.getByText("Stability").closest("li")).toHaveTextContent(
+      "About 1.4 weeks of work in progress at this pace",
+    );
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
   });
 

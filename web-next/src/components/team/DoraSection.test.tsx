@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { doraFixture } from "@/test/fixtures";
@@ -7,12 +7,24 @@ import { DoraSection } from "./DoraSection";
 
 describe("DoraSection", () => {
   it("links the connectors page when no repositories are mapped", () => {
-    renderWithClient(<DoraSection data={{ ...doraFixture, codebases: 0 }} window="30d" />);
+    renderWithClient(
+      <DoraSection
+        data={{ ...doraFixture, codebases: 0 }}
+        window="30d"
+        phrase="in the last 30 days"
+      />,
+    );
     expect(screen.getByRole("link", { name: /Connectors/ })).toHaveAttribute("href", "/connectors");
   });
 
   it("shrinks to one muted line, not a card, when no repositories are mapped", () => {
-    renderWithClient(<DoraSection data={{ ...doraFixture, codebases: 0 }} window="30d" />);
+    renderWithClient(
+      <DoraSection
+        data={{ ...doraFixture, codebases: 0 }}
+        window="30d"
+        phrase="in the last 30 days"
+      />,
+    );
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Delivery performance" })).toHaveTextContent(
       /No repositories are mapped/,
@@ -20,7 +32,7 @@ describe("DoraSection", () => {
   });
 
   it("shows each key with its figure, band word and sample", () => {
-    renderWithClient(<DoraSection data={doraFixture} window="30d" />);
+    renderWithClient(<DoraSection data={doraFixture} window="30d" phrase="in the last 30 days" />);
     expect(screen.getByText("Delivery performance (DORA, 30d)")).toBeInTheDocument();
     expect(screen.getByText("1.4 / week")).toBeInTheDocument();
     expect(screen.getByText("18h")).toBeInTheDocument();
@@ -33,7 +45,7 @@ describe("DoraSection", () => {
   });
 
   it("says in one plain sentence what each key means", () => {
-    renderWithClient(<DoraSection data={doraFixture} window="30d" />);
+    renderWithClient(<DoraSection data={doraFixture} window="30d" phrase="in the last 30 days" />);
     for (const line of [
       "Successful deployments to production, per week.",
       "Typical time from a change's first commit to it being deployed.",
@@ -57,10 +69,23 @@ describe("DoraSection", () => {
           restores: 0,
         }}
         window="30d"
+        phrase="in the last 30 days"
       />,
     );
     expect(screen.getByText("Elite")).toBeInTheDocument();
     expect(screen.getByText("Medium")).toBeInTheDocument();
     expect(screen.getAllByText("—")).toHaveLength(3);
+  });
+
+  it("words the deploy-frequency definition with the period's phrase", async () => {
+    renderWithClient(
+      <DoraSection data={doraFixture} window="30d" phrase="between 5 Nov and 5 Dec 2026" />,
+    );
+    fireEvent.focus(screen.getByText("Deploy frequency"));
+    expect(
+      await screen.findByText(
+        "Successful deployments to production per week between 5 Nov and 5 Dec 2026.",
+      ),
+    ).toBeInTheDocument();
   });
 });

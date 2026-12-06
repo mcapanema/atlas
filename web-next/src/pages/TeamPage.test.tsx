@@ -298,12 +298,12 @@ describe("TeamPage", () => {
   });
 
   it("keeps the header when the diagram's data fails, and retries", async () => {
-    const fetchSpy = stubApi({ failing: "/api/forecasts" });
+    const fetchSpy = stubApi({ failing: "/api/metrics/state-times" });
     show("/teams?team=t1");
     expect(await screen.findByText(/System diagram couldn't load/)).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Team" })).toBeInTheDocument();
     const before = fetchSpy.mock.calls.length;
-    // The diagram reads the forecast too, so the Forecast section fails beside it.
+    // The same query feeds the Time in state section, so it fails beside the diagram.
     fireEvent.click(screen.getAllByRole("button", { name: "Try again" })[0]);
     await waitFor(() => expect(fetchSpy.mock.calls.length).toBeGreaterThan(before));
   });
@@ -465,27 +465,73 @@ describe("TeamPage", () => {
     expect(await screen.findByText(/Teams couldn't load/)).toBeInTheDocument();
   });
 
-  it.each(["/api/forecasts", "/api/metrics/bugs", "/api/work-items/states"])(
-    "reports a failed %s on the diagram instead of a false reading",
+  it.each([
+    "/api/metrics/history",
+    "/api/metrics?",
+    "/api/metrics/state-times",
+    "/api/work-items/states",
+  ])("reports a failed %s on the diagram instead of a false reading", async (failing) => {
+    stubApi({ failing });
+    show("/teams?team=t1");
+    expect(await screen.findByText(/System diagram couldn't load/)).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: /how work moves/i })).not.toBeInTheDocument();
+  });
+
+  it.each(["/api/forecasts?", "/api/metrics/bugs"])(
+    "still draws the diagram when %s fails, with only that part marked",
     async (failing) => {
-      stubApi({ failing });
+      const spy = stubApi({ failing });
       show("/teams?team=t1");
-      expect(await screen.findByText(/System diagram couldn't load/)).toBeInTheDocument();
-      expect(screen.queryByRole("list", { name: /how work moves/i })).not.toBeInTheDocument();
+      const list = await screen.findByRole("list", { name: /how work moves/i });
+      expect(screen.queryByText(/System diagram couldn't load/)).not.toBeInTheDocument();
+      // The rest of the diagram reads normally.
+      expect(within(list).getByText("Arrivals")).toBeInTheDocument();
+      expect(within(list).getByText("In Review")).toBeInTheDocument();
+
+      expect(screen.getAllByText("Couldn't load")).toHaveLength(1);
+      const calls = () =>
+        spy.mock.calls.filter(([input]) => requestUrl(input).includes(failing)).length;
+      const before = calls();
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      await waitFor(() => expect(calls()).toBeGreaterThan(before));
     },
   );
 
-  it.each(["/api/forecasts", "/api/metrics/bugs", "/api/work-items/states"])(
+  it.each(["/api/forecasts?", "/api/metrics/bugs", "/api/work-items/states"])(
     "holds the diagram back while %s is loading",
     async (hanging) => {
       stubApi({ hanging });
       show("/teams?team=t1");
       await screen.findByRole("combobox", { name: "Team" });
-      await new Promise((r) => setTimeout(r, 100));
-      expect(screen.queryByRole("list", { name: /how work moves/i })).not.toBeInTheDocument();
-      expect(screen.queryByText(/is the constraint/)).not.toBeInTheDocument();
+      vi.useFakeTimers();
+      try {
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(screen.queryByRole("list", { name: /how work moves/i })).not.toBeInTheDocument();
+        expect(screen.queryByText(/is the constraint|Healthy \(/)).not.toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
     },
   );
+
+  it("waits for health before writing the headline, so it is written once", async () => {
+    stubApi({ hanging: "/api/metrics/health" });
+    show("/teams?team=t1");
+    await screen.findByRole("list", { name: /how work moves/i });
+    vi.useFakeTimers();
+    try {
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(screen.queryByText(/is the constraint|Healthy \(/)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("still writes the headline when health fails to load", async () => {
+    stubApi({ failing: "/api/metrics/health" });
+    show("/teams?team=t1");
+    expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();
+  });
 
   it("shows Sync for a team as the API returns it, with an external id and no tracker", async () => {
     const real: Team = {

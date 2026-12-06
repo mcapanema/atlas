@@ -139,7 +139,7 @@ export interface DistributionMark {
 export function leadTimeRows(histogram: LeadTimeHistogram): DistributionRow[] {
   const { bins } = histogram;
   const total = bins.reduce((sum, b) => sum + b.count, 0);
-  const p95Rank = Math.ceil(0.95 * total);
+  const p95Rank = Math.ceil((total * 95) / 100);
   let seen = 0;
   const last = bins.findIndex((b) => (seen += b.count) >= p95Rank);
   const rows = bins.map((b) => ({ label: `${b.start_days}d`, count: b.count }));

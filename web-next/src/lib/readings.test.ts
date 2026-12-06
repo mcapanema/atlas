@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { Forecast } from "../api/forecasts";
 import type { FlowMetrics, StateTimes } from "../api/metrics";
@@ -34,6 +34,35 @@ describe("freshness", () => {
       stale: false,
     });
   });
+  it("calls only the previous calendar day yesterday, at the day's edges", () => {
+    const justAfterMidnight = new Date("2026-12-05T00:30:00Z");
+    expect(freshness("2026-12-04T00:05:00Z", justAfterMidnight)?.label).toBe(
+      "Synced yesterday 00:05",
+    );
+    expect(freshness("2026-12-03T23:50:00Z", justAfterMidnight)?.label).toBe("Synced 3 Dec 23:50");
+    const lateEvening = new Date("2026-12-05T23:50:00Z");
+    expect(freshness("2026-12-04T23:55:00Z", lateEvening)?.label).toBe("Synced yesterday 23:55");
+    expect(freshness("2026-12-03T23:55:00Z", lateEvening)?.label).toBe("Synced 3 Dec 23:55");
+  });
+
+  describe("on a 23-hour day", () => {
+    const zone = process.env.TZ;
+    afterEach(() => {
+      process.env.TZ = zone;
+    });
+
+    it("still finds yesterday when the clocks went forward", () => {
+      process.env.TZ = "Europe/London"; // 29 Mar 2026 has 23 hours
+      const now = new Date("2026-03-29T23:30:00Z"); // 00:30 on 30 Mar
+      expect(freshness("2026-03-29T11:00:00Z", now)?.label).toBe("Synced yesterday 12:00");
+    });
+  });
+
+  it("adds the year when the sync is not in the current year", () => {
+    expect(freshness("2025-12-30T14:02:00Z", now)?.label).toBe("Synced 30 Dec 2025 14:02");
+    expect(freshness("2026-01-02T14:02:00Z", now)?.label).toBe("Synced 2 Jan 14:02");
+  });
+
   it("names the date from two days back, so a clock time is never ambiguous", () => {
     expect(freshness("2026-12-03T14:00:00Z", now)?.label).toBe("Synced 3 Dec 14:00");
   });

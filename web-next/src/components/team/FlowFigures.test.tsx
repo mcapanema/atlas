@@ -27,13 +27,19 @@ const stateTimes = (wait: boolean): StateTimes => ({
   ],
 });
 
-function show(wait = true, ranged = false, metrics = flowMetricsFixture) {
+function show(
+  wait = true,
+  ranged = false,
+  metrics = flowMetricsFixture,
+  phrase = "in the last 30 days",
+) {
   return render(
     <MemoryRouter>
       <FlowFigures
         metrics={metrics}
         stateTimes={stateTimes(wait)}
         windowText="30d"
+        phrase={phrase}
         ranged={ranged}
       />
     </MemoryRouter>,
@@ -97,6 +103,9 @@ describe("FlowFigures", () => {
       touch_time: null,
     });
     expect(screen.getByText("WIP (at range end)")).toBeInTheDocument();
+    expect(
+      screen.getByText("Items started and not yet finished, at the end of the range."),
+    ).toBeInTheDocument();
     expect(screen.getByText("Lead time").closest("div")).toHaveTextContent("—");
     expect(screen.getAllByText("No work finished in this period.")).toHaveLength(2);
     expect(screen.getByText("Queue time P50").closest("div")).toHaveTextContent("—");
@@ -121,13 +130,13 @@ describe("FlowFigures", () => {
         "Median time an item was in progress, not blocked and not in a waiting state.",
       ],
       "Blocked time (30d)": [
-        "Time the items completed in the last 30d spent blocked while in progress (start to done), summed across items.",
+        "Time the items completed in the last 30 days spent blocked while in progress (start to done), summed across items.",
       ],
       "Flow efficiency": [
         "For each completed item, the share of its in-progress time that was not blocked and not in a waiting state, averaged across items. Waiting before work started isn't counted here (see Queue time). Waiting states such as In Review are listed per team in Metric rules; a team that lists none and rarely marks work blocked reads close to 100%.",
       ],
       "Throughput (30d)": [
-        "Work items completed in the last 30d. Counted at the moment an item reached a done state. Items created already done (logged after the fact) are left out of every metric, unless the team's metric rules include them.",
+        "Work items completed in the last 30 days. Counted at the moment an item reached a done state. Items created already done (logged after the fact) are left out of every metric, unless the team's metric rules include them.",
       ],
       "WIP (now)": [
         "Work items in progress right now: started, and not yet completed, moved back, or canceled. Not an average over the window.",
@@ -142,5 +151,15 @@ describe("FlowFigures", () => {
       }
       fireEvent.blur(trigger);
     }
+  });
+
+  it("words a custom range as dates, not as a duration", async () => {
+    show(true, true, flowMetricsFixture, "between 5 Nov and 5 Dec 2026");
+    fireEvent.focus(screen.getByText("Throughput (30d)"));
+    await waitFor(() =>
+      expect(
+        screen.getByText(/^Work items completed between 5 Nov and 5 Dec 2026\./),
+      ).toBeInTheDocument(),
+    );
   });
 });

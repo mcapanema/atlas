@@ -25,7 +25,7 @@ export type Unit = "item" | "day";
 
 /** "12 items", "1 day", "3.4 days". */
 export function withUnit(value: number, unit: Unit): string {
-  return `${value.toLocaleString("en-US")} ${unit}${value === 1 ? "" : "s"}`;
+  return `${value.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${unit}${value === 1 ? "" : "s"}`;
 }
 
 /**

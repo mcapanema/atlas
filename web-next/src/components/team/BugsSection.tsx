@@ -65,7 +65,7 @@ function Figure({
 const floorNote = (sample: number, min: number, noun: string) =>
   showsFloorNote(sample, min) ? sampleNoteText(sample, min, noun) : null;
 
-function Ratios({ data }: { data: BugMetrics }) {
+function Ratios({ data, phrase }: { data: BugMetrics; phrase: string }) {
   return (
     <dl className="flex flex-wrap gap-x-8 gap-y-4">
       <Figure
@@ -77,14 +77,14 @@ function Ratios({ data }: { data: BugMetrics }) {
       />
       <Figure
         label="Bugs created"
-        help="Bugs created in the window, by creation date: the inflow."
+        help={`Bugs created ${phrase}, by creation date: the inflow.`}
         value={String(data.created)}
         detail="inflow"
         floor={null}
       />
       <Figure
         label="Bugs fixed"
-        help="Bugs completed in the window: the outflow. The same count as the Fixed column of All bugs."
+        help={`Bugs completed ${phrase}: the outflow. The same count as the Fixed column of All bugs.`}
         value={String(data.completed)}
         detail="outflow"
         floor={null}
@@ -168,11 +168,13 @@ export function BugsSection({
   data,
   teamId,
   windowText,
+  phrase,
   typeFiltered,
 }: {
   data: BugMetrics;
   teamId: string;
   windowText: string;
+  phrase: string;
   typeFiltered: boolean;
 }) {
   const asOf = data.data_as_of ? ` Data as of ${formatDay(data.data_as_of)}.` : "";
@@ -186,7 +188,7 @@ export function BugsSection({
         <Setup data={data} teamId={teamId} />
       ) : (
         <>
-          <Ratios data={data} />
+          <Ratios data={data} phrase={phrase} />
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-2">
               <h3 className="text-xs font-medium text-muted-foreground">Created vs. completed</h3>

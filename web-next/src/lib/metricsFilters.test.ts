@@ -9,6 +9,7 @@ import {
   isRanged,
   periodText,
   windowLabel,
+  windowPhrase,
 } from "./metricsFilters";
 
 describe("filtersFromSearchParams", () => {
@@ -130,5 +131,21 @@ describe("itemFilters", () => {
       types: ["bug"],
       excludeStates: undefined,
     });
+  });
+});
+
+describe("windowPhrase", () => {
+  it("says the last N days for a preset, defaulting to the page window", () => {
+    expect(windowPhrase({ windowDays: 14 })).toBe("in the last 14 days");
+    expect(windowPhrase({})).toBe("in the last 30 days");
+  });
+
+  it("names a custom range by its dates, never as a duration", () => {
+    expect(windowPhrase({ start: "2026-11-05", end: "2026-12-05" })).toBe(
+      "between 5 Nov and 5 Dec 2026",
+    );
+    expect(windowPhrase({ start: "2025-12-20", end: "2026-01-05" })).toBe(
+      "between 20 Dec 2025 and 5 Jan 2026",
+    );
   });
 });

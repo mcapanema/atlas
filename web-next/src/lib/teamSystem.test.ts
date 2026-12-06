@@ -93,6 +93,19 @@ describe("deriveTeamSystem", () => {
     expect(s.loadWeeks).toBeNull();
   });
 
+  it("has no load when completions go negative (more items left Done than entered it)", () => {
+    const s = deriveTeamSystem({
+      ...base,
+      history: history([
+        [3, 9],
+        [3, 7],
+        [3, 5],
+      ]),
+    });
+    expect(s.completionsPerWeek).toBeLessThan(0);
+    expect(s.loadWeeks).toBeNull();
+  });
+
   it("loadWeeks is wip over completions per week", () => {
     expect(deriveTeamSystem(base).loadWeeks).toBeCloseTo(17 / 72, 3);
   });

@@ -76,11 +76,14 @@ export function FlowFigures({
   metrics,
   stateTimes,
   windowText,
+  phrase,
   ranged,
 }: {
   metrics: FlowMetrics;
   stateTimes: StateTimes;
   windowText: string;
+  /** The period in a sentence: "in the last 30 days" or "between 5 Nov and 5 Dec 2026". */
+  phrase: string;
   ranged: boolean;
 }) {
   return (
@@ -133,7 +136,7 @@ export function FlowFigures({
               label={`Blocked time (${windowText})`}
               meaning="Total time finished work spent blocked."
               help={[
-                `Time the items completed in the last ${windowText} spent blocked while in progress (start to done), summed across items.`,
+                `Time the items completed ${phrase} spent blocked while in progress (start to done), summed across items.`,
               ]}
             >
               {formatSeconds(metrics.blocked_seconds)}
@@ -144,7 +147,7 @@ export function FlowFigures({
               label={`Throughput (${windowText})`}
               meaning="Items finished in this period."
               help={[
-                `Work items completed in the last ${windowText}. Counted at the moment an item reached a done state. Items created already done (logged after the fact) are left out of every metric, unless the team's metric rules include them.`,
+                `Work items completed ${phrase}. Counted at the moment an item reached a done state. Items created already done (logged after the fact) are left out of every metric, unless the team's metric rules include them.`,
               ]}
             >
               {metrics.completed}

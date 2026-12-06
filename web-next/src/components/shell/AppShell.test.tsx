@@ -11,6 +11,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function showShell() {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(authFixture()));
+  renderWithClient(
+    <ThemeProvider>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route path="*" element={<p>page body</p>} />
+        </Route>
+      </Routes>
+    </ThemeProvider>,
+  );
+}
+
 describe("AppShell", () => {
   it("wraps the page in nav, main landmark and a tab title", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(authFixture()));
@@ -64,5 +77,19 @@ describe("AppShell", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Open command menu" }));
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["MacIntel", "⌘K"],
+    ["iPhone", "⌘K"],
+    ["Win32", "Ctrl K"],
+    ["Linux x86_64", "Ctrl K"],
+  ])("shows the command-menu hint for %s as %s", async (platform, hint) => {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue(platform);
+    showShell();
+
+    expect(await screen.findByRole("button", { name: "Open command menu" })).toHaveTextContent(
+      hint,
+    );
   });
 });

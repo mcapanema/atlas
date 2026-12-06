@@ -11,7 +11,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { TITLES } from "@/lib/nav";
 
 // ponytail: navigator.platform is deprecated but still the simplest Mac check; only picks the hint text.
-const SHORTCUT_HINT = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
+const shortcutHint = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K");
 
 /** Signed-in frame: sidebar, top bar, and the routed page in `<main>`. */
 export function AppShell() {
@@ -42,7 +42,7 @@ export function AppShell() {
                 onClick={() => setPaletteOpen(true)}
               >
                 <Search aria-hidden />
-                <kbd className="font-mono text-xs">{SHORTCUT_HINT}</kbd>
+                <kbd className="font-mono text-xs">{shortcutHint()}</kbd>
               </Button>
             </div>
             <ClassicLink />

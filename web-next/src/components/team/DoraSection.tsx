@@ -69,7 +69,15 @@ function Key({
 }
 
 /** Delivery performance (DORA): four keys, each a value, its band word and its sample. */
-export function DoraSection({ data, window }: { data: DoraMetrics; window: string }) {
+export function DoraSection({
+  data,
+  window,
+  phrase,
+}: {
+  data: DoraMetrics;
+  window: string;
+  phrase: string;
+}) {
   const min = data.min_sample;
   const lead = data.lead_time_median_seconds;
   const rate = data.change_failure_rate;
@@ -99,7 +107,7 @@ export function DoraSection({ data, window }: { data: DoraMetrics; window: strin
           <dl className="flex flex-wrap gap-x-6 gap-y-4">
             <Key
               label="Deploy frequency"
-              help="Successful deployments to production per week over the selected window."
+              help={`Successful deployments to production per week ${phrase}.`}
               meaning="Successful deployments to production, per week."
               value={`${data.deploys_per_week.toFixed(1)} / week`}
               band={data.deploy_frequency_band}

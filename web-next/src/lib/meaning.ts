@@ -19,14 +19,20 @@ export function percentileMeaning(
   return p85 === null ? `${half}.` : `${half}; 85% within ${formatSeconds(p85)}.`;
 }
 
-export function loadMeaning(loadWeeks: number | null): string {
-  if (loadWeeks === null) return "—";
+/** The load sentence without its full stop, so a health reason can carry it inline. */
+export function loadPhrase(loadWeeks: number): string {
   if (loadWeeks < 1) {
     const days = Math.max(1, Math.round(loadWeeks * 7));
-    return `About ${days} ${days === 1 ? "day" : "days"} of work in progress at this pace.`;
+    return `About ${days} ${days === 1 ? "day" : "days"} of work in progress at this pace`;
   }
-  const weeks = loadWeeks < 10 ? loadWeeks.toFixed(1) : String(Math.round(loadWeeks));
-  return `About ${weeks} weeks of work in progress at this pace.`;
+  // One decimal only while the rounded value is below 10; "1.0" is just 1.
+  const tenths = Math.round(loadWeeks * 10) / 10;
+  const weeks = tenths < 10 ? tenths : Math.round(loadWeeks);
+  return `About ${weeks} ${weeks === 1 ? "week" : "weeks"} of work in progress at this pace`;
+}
+
+export function loadMeaning(loadWeeks: number | null): string {
+  return loadWeeks === null ? "—" : `${loadPhrase(loadWeeks)}.`;
 }
 
 export function stageMeaning(s: StageReading): string {
@@ -36,5 +42,5 @@ export function stageMeaning(s: StageReading): string {
 
 export function forecastMeaning(remaining: number, basisDays: number): string {
   const items = remaining === 1 ? "1 remaining item is" : `${remaining} remaining items are`;
-  return `85% chance the ${items} done by then, based on the last ${basisDays} days.`;
+  return `85% chance the ${items} done by then, based on the last ${basisDays} ${basisDays === 1 ? "day" : "days"}.`;
 }

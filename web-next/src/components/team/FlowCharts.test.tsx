@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { FlowHistory } from "@/api/metrics";
@@ -102,6 +102,14 @@ describe("FlowCharts", () => {
     expect(screen.queryByRole("img", { name: /throughput/i })).not.toBeInTheDocument();
   });
 
+  it("lets WIP take the full row when throughput is not drawn", () => {
+    const { unmount } = render(<FlowCharts history={history([bucket(5)])} chartLabel="90d" />);
+    expect(screen.getByRole("region", { name: /WIP over time/ })).toHaveClass("lg:col-span-2");
+    unmount();
+    render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
+    expect(screen.getByRole("region", { name: /WIP over time/ })).not.toHaveClass("lg:col-span-2");
+  });
+
   it("says so when the window has no daily history", () => {
     render(<FlowCharts history={{ ...history([]), days: [] }} chartLabel="90d" />);
     expect(screen.getAllByText("No daily history in this window.")).toHaveLength(2);
@@ -192,12 +200,15 @@ describe("LeadTimeCharts", () => {
     expect(screen.queryByRole("img", { name: "Lead time trend" })).not.toBeInTheDocument();
   });
 
-  it("captions the trend as daily snapshots the filters don't touch", () => {
+  it("describes the trend by its help's first sentence, with the filter note once beneath", () => {
     render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={[]} chartLabel="30d" />);
+    const card = screen.getByRole("region", { name: "Lead time trend" });
     expect(
-      screen.getByText(
-        "One point per day from saved snapshots; type and state filters don't apply.",
-      ),
+      within(card).getByText("The P50 and P85 lead time on each day, from saved snapshots."),
+    ).toBeInTheDocument();
+    expect(within(card).getAllByText(/filters do not apply|filters don't apply/i)).toHaveLength(1);
+    expect(
+      within(card).getByText("Type and state filters don't apply to snapshots."),
     ).toBeInTheDocument();
   });
 

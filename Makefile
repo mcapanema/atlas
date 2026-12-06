@@ -71,9 +71,12 @@ check: deps fetch-base lint typecheck test build security docker-build ## Run th
 
 deps: web/node_modules/.package-lock.json web-next/node_modules/.package-lock.json ## Sync deps to the lockfiles like CI (fails on a stale lockfile; warns on a Node mismatch)
 	@# ponytail: warn, don't fail — no Node version manager is assumed. Upgrade
-	@# path: fail here once everyone runs web/.nvmrc's major (nvm/fnm/volta).
-	@want=$$(tr -d 'v \n' < web/.nvmrc | cut -d. -f1); have=$$(node -p 'process.versions.node.split(".")[0]'); \
-	[ "$$have" = "$$want" ] || echo "warning: Node $$have here but CI uses Node $$want (web/.nvmrc); results can differ."
+	@# path: fail here once everyone runs the .nvmrc major (web/ and web-next/) (nvm/fnm/volta).
+	@have=$$(node -p 'process.versions.node.split(".")[0]'); \
+	for rc in web/.nvmrc web-next/.nvmrc; do \
+		want=$$(tr -d 'v \n' < $$rc | cut -d. -f1); \
+		[ "$$have" = "$$want" ] || echo "warning: Node $$have here but CI uses Node $$want ($$rc); results can differ."; \
+	done
 	uv sync --locked
 
 # npm's own install marker. npm ci only re-runs when package.json or the
