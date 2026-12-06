@@ -5,16 +5,19 @@ import type { XDomain } from "@/lib/chartData";
 
 /**
  * The shell every chart shares: a labelled image region at one height. The
- * x-domain is exposed as data so two charts of a section can be seen to share it.
+ * x-domain and axis kind are exposed as data so two charts of a section can be
+ * seen to share a window, and a bucketed chart to draw bands, not a time scale.
  */
 export function Frame({
   label,
   config,
+  xKind,
   domain,
   children,
 }: {
   label: string;
   config: ChartConfig;
+  xKind: "time" | "category";
   domain?: XDomain;
   children: ReactElement;
 }) {
@@ -23,8 +26,9 @@ export function Frame({
       config={config}
       role="img"
       aria-label={label}
+      data-x-kind={xKind}
       data-x-domain={domain?.join(",")}
-      className="aspect-auto h-64 w-full"
+      className="aspect-auto h-72 w-full"
     >
       {children}
     </ChartContainer>

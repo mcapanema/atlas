@@ -1,19 +1,15 @@
 import { Bar, ComposedChart, Line } from "recharts";
 
-import {
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
+import { ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import type { XDomain } from "@/lib/chartData";
 import { Frame } from "./frame";
-import { colorOf, configOf, dayLabel, timeAxes, type Series } from "./parts";
+import { bandAxes, colorOf, configOf, dayLabel, unitTooltip, type Series } from "./parts";
 
 /**
- * Bars on the shared date axis, optionally with one line over them (bugs
- * created against completed). The line has point markers, so the two marks
- * differ in form, not only colour.
+ * One band per bucket (rows carry `label` and `t`), optionally with one line
+ * over the bars (bugs created against completed). The line has point markers,
+ * so the two marks differ in form, not only colour. The bands are the window's
+ * buckets, so `domain` still names the window the chart covers.
  */
 export function BarSeries({
   label,
@@ -21,6 +17,7 @@ export function BarSeries({
   bar,
   line,
   domain,
+  yTitle,
   legend = false,
 }: {
   label: string;
@@ -28,29 +25,34 @@ export function BarSeries({
   bar: Series;
   line?: Series;
   domain: XDomain;
+  yTitle: string;
   legend?: boolean;
 }) {
   const series = line ? [bar, line] : [bar];
   return (
-    <Frame label={label} config={configOf(series)} domain={domain}>
-      <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        {timeAxes(domain)}
-        <ChartTooltip content={<ChartTooltipContent labelFormatter={dayLabel} />} />
+    <Frame label={label} config={configOf(series)} xKind="category" domain={domain}>
+      <ComposedChart
+        data={data}
+        barCategoryGap="20%"
+        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+      >
+        {bandAxes(yTitle)}
+        {unitTooltip(series, "item", dayLabel)}
         {legend ? <ChartLegend content={<ChartLegendContent />} /> : null}
         <Bar
           dataKey={bar.key}
           fill={colorOf(bar.key)}
           radius={[4, 4, 0, 0]}
-          maxBarSize={20}
           isAnimationActive={false}
         />
         {line ? (
           <Line
             dataKey={line.key}
-            type="linear"
+            type="monotone"
             stroke={colorOf(line.key)}
             strokeWidth={2}
             dot={{ r: 3, fill: colorOf(line.key) }}
+            activeDot={{ r: 4 }}
             isAnimationActive={false}
           />
         ) : null}

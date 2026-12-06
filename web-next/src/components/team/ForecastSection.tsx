@@ -7,7 +7,7 @@ import { useForecastAccuracy, type ForecastAccuracy } from "@/api/snapshots";
 import { Distribution } from "@/components/charts/Distribution";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { forecastDistribution } from "@/lib/chartData";
+import { forecastDistribution, forecastTooltip } from "@/lib/chartData";
 import { formatDay } from "@/lib/dates";
 import {
   forecastConfidence,
@@ -193,6 +193,9 @@ function Body({
         rows={rows}
         marks={marks}
         seriesLabel="Simulations"
+        yTitle="Simulations"
+        xTitle="Finish date"
+        describe={(row) => forecastTooltip(row, completion.trials)}
       />
     </>
   );

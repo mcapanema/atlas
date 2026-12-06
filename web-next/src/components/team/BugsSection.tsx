@@ -192,6 +192,7 @@ export function BugsSection({
                   bar={{ key: "completed", label: "Completed", token: 1 }}
                   line={{ key: "created", label: "Created", token: 3 }}
                   domain={windowDomain(data.window_start, data.window_end)}
+                  yTitle="Items"
                   legend
                 />
               ) : (

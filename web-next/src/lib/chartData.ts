@@ -1,3 +1,5 @@
+import { formatDay } from "./dates";
+
 export interface DailyFlowCount {
   day: string;
   todo: number;
@@ -93,13 +95,16 @@ export function throughputTitle(bucketDays: number, windowLabel: string): string
   return `${bucketDays === 1 ? "Daily" : "Weekly"} throughput (${windowLabel})`;
 }
 
+/** A bucket's band: `t` keeps the tooltip's full date, `label` names the band on the axis. */
+const bucketAt = (end: string) => ({ t: dayStart(end), label: tickDay(dayStart(end)) });
+
 export function throughputRows(buckets: ThroughputBucket[]) {
-  return buckets.map((b) => ({ t: dayStart(b.end), completed: b.completed, start: b.start }));
+  return buckets.map((b) => ({ ...bucketAt(b.end), completed: b.completed, start: b.start }));
 }
 
 export function bugRows(buckets: BugBucket[]) {
   return buckets.map((b) => ({
-    t: dayStart(b.end),
+    ...bucketAt(b.end),
     created: b.created,
     completed: b.completed,
     start: b.start,
@@ -116,6 +121,8 @@ export interface LeadTimeHistogram {
 export interface DistributionRow {
   label: string;
   count: number;
+  /** The bar's full date ("6 Jan 2027"), on date-labelled bars only. */
+  date?: string;
 }
 
 export interface DistributionMark {
@@ -124,8 +131,21 @@ export interface DistributionMark {
   text: string;
 }
 
+/**
+ * One bar per bin, with every bin after the one holding the 95th-percentile item
+ * folded into a final "≥ Nd" bar: one outlier would otherwise stretch the axis
+ * and squash the shape of the other 95% into its first few bars.
+ */
 export function leadTimeRows(histogram: LeadTimeHistogram): DistributionRow[] {
-  return histogram.bins.map((b) => ({ label: `${b.start_days}d`, count: b.count }));
+  const { bins } = histogram;
+  const total = bins.reduce((sum, b) => sum + b.count, 0);
+  const p95Rank = Math.ceil(0.95 * total);
+  let seen = 0;
+  const last = bins.findIndex((b) => (seen += b.count) >= p95Rank);
+  const rows = bins.map((b) => ({ label: `${b.start_days}d`, count: b.count }));
+  if (total === 0 || last === bins.length - 1) return rows;
+  const tail = bins.slice(last + 1).reduce((sum, b) => sum + b.count, 0);
+  return [...rows.slice(0, last + 1), { label: `≥ ${bins[last + 1].start_days}d`, count: tail }];
 }
 
 /** P50 and P85 on the bins holding them; one "P50 = P85" label when they share a bin (F13). */
@@ -179,6 +199,7 @@ export function forecastDistribution(
   const originDay = Date.parse(windowEnd.slice(0, 10));
   const rows = outcomes.map((o) => ({
     label: tickDay(originDay + o.days * DAY_MS),
+    date: formatDay(new Date(originDay + o.days * DAY_MS).toISOString()),
     count: o.trials,
   }));
   if (outcomes.length === 0) return { rows, marks: [] };
@@ -199,4 +220,13 @@ export function forecastDistribution(
     }
   }
   return { rows, marks };
+}
+
+/**
+ * "156 of 2,000 simulations finished on 6 Jan 2027 (7.8%)": a bare 156 reads as
+ * a quantity of work. A bar counts runs finishing *on* its day, not by it.
+ */
+export function forecastTooltip(row: DistributionRow, trials: number): string {
+  const share = ((row.count / trials) * 100).toFixed(1);
+  return `${row.count.toLocaleString("en-US")} of ${trials.toLocaleString("en-US")} simulations finished on ${row.date ?? row.label} (${share}%)`;
 }

@@ -5,6 +5,7 @@ import {
   bugRows,
   cfdRows,
   forecastDistribution,
+  forecastTooltip,
   leadTimeRows,
   percentileMarks,
   throughputRows,
@@ -120,5 +121,47 @@ describe("chartData", () => {
     });
     expect(on.marks.at(-1)).toEqual({ at: "15 Dec", text: "Target" });
     expect(forecastDistribution([], "2026-12-05", p).marks).toEqual([]);
+  });
+
+  it("folds the tail after the 95th-percentile item into one bin", () => {
+    // 21 items a day apart, then one 112-day outlier: the 95th-percentile item
+    // (the 21st of 22) sits in the 20d bin, so everything after folds.
+    const bins = Array.from({ length: 113 }, (_, d) => ({
+      start_days: d,
+      end_days: d + 1,
+      count: d <= 20 || d === 112 ? 1 : 0,
+    }));
+    const rows = leadTimeRows({ bins, p50_seconds: null, p85_seconds: null });
+    expect(rows).toHaveLength(22);
+    expect(rows[20]).toEqual({ label: "20d", count: 1 });
+    expect(rows.at(-1)).toEqual({ label: "≥ 21d", count: 1 });
+  });
+
+  it("leaves a histogram whose last bin holds the 95th percentile unfolded", () => {
+    expect(leadTimeRows(hist(null, null))).toHaveLength(4);
+    const empty = [0, 1, 2].map((d) => ({ start_days: d, end_days: d + 1, count: 0 }));
+    expect(leadTimeRows({ bins: empty, p50_seconds: null, p85_seconds: null })).toHaveLength(3);
+  });
+
+  it("labels each bucket by its end day", () => {
+    const end = "2026-11-12T00:00:00Z";
+    expect(throughputRows([{ start: "2026-11-05", end, completed: 3 }])[0].label).toBe("12 Nov");
+    expect(bugRows([{ start: "2026-11-05", end, created: 1, completed: 2 }])[0].label).toBe(
+      "12 Nov",
+    );
+  });
+
+  it("dates forecast bars in full for the tooltip", () => {
+    const { rows } = forecastDistribution([{ days: 32, trials: 156 }], "2026-12-05T00:00:00Z", {
+      p50Date: "2027-01-06",
+      p85Date: "2027-01-06",
+    });
+    expect(rows[0]).toMatchObject({ label: "6 Jan", date: "6 Jan 2027", count: 156 });
+  });
+
+  it("words a forecast bar as simulations finishing on its day", () => {
+    expect(forecastTooltip({ label: "6 Jan", date: "6 Jan 2027", count: 156 }, 2000)).toBe(
+      "156 of 2,000 simulations finished on 6 Jan 2027 (7.8%)",
+    );
   });
 });

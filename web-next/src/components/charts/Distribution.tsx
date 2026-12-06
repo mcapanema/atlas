@@ -1,30 +1,37 @@
-import { Bar, BarChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, ReferenceLine } from "recharts";
 
-import { ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import type { DistributionMark, DistributionRow } from "@/lib/chartData";
 import { Frame } from "./frame";
-import { colorOf, configOf } from "./parts";
+import { bandAxes, colorOf, configOf, sentenceTooltip, unitTooltip } from "./parts";
 
-/** A histogram on labelled bins with dashed, worded reference lines (P50, P85, Target). */
+/**
+ * A histogram on labelled bins with dashed, worded reference lines (P50, P85, Target).
+ * `describe` swaps the tooltip for one sentence per bar (the forecast's
+ * "156 of 2,000 simulations…"); otherwise it reads "12 items" under the bin.
+ */
 export function Distribution({
   label,
   rows,
   marks,
   seriesLabel,
+  yTitle,
+  xTitle,
+  describe,
 }: {
   label: string;
   rows: DistributionRow[];
   marks: DistributionMark[];
   seriesLabel: string;
+  yTitle: string;
+  xTitle: string;
+  describe?: (row: DistributionRow) => string;
 }) {
   const series = [{ key: "count", label: seriesLabel, token: 1 as const }];
   return (
-    <Frame label={label} config={configOf(series)}>
-      <BarChart data={rows} margin={{ top: 20, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} />
-        <XAxis dataKey="label" tickLine={false} interval="preserveStartEnd" minTickGap={16} />
-        <YAxis width={36} tickLine={false} axisLine={false} allowDecimals={false} />
-        <ChartTooltip content={<ChartTooltipContent />} />
+    <Frame label={label} config={configOf(series)} xKind="category">
+      <BarChart data={rows} barCategoryGap="20%" margin={{ top: 20, right: 8, left: 0, bottom: 0 }}>
+        {bandAxes(yTitle, xTitle)}
+        {describe ? sentenceTooltip(describe) : unitTooltip(series, "item")}
         <Bar
           dataKey="count"
           fill={colorOf("count")}

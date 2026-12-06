@@ -41,6 +41,8 @@ export function LeadTimeCharts({
               rows={leadTimeRows(distribution)}
               marks={percentileMarks(distribution)}
               seriesLabel="Completed items"
+              yTitle="Items"
+              xTitle="Lead time (days)"
             />
           ) : (
             <ChartEmpty>No items completed in this window.</ChartEmpty>
@@ -53,13 +55,15 @@ export function LeadTimeCharts({
               label="Lead time trend"
               data={points}
               series={[
-                { key: "p50", label: "P50 (days)", token: 1 },
-                { key: "p85", label: "P85 (days)", token: 3 },
+                { key: "p50", label: "P50", token: 1 },
+                { key: "p85", label: "P85", token: 3 },
               ]}
               domain={windowDomain(
                 new Date(points[0].t).toISOString(),
                 new Date(points[points.length - 1].t).toISOString(),
               )}
+              yTitle="Days"
+              unit="day"
               legend
             />
           ) : (

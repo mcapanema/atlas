@@ -60,11 +60,24 @@ describe("FlowCharts", () => {
     );
   });
 
-  it("draws daily counts with straight segments, never smoothed curves", () => {
+  it("draws WIP as a smooth line", () => {
     const { container } = render(<FlowCharts history={history([])} chartLabel="90d" />);
     const path = container.querySelector(".recharts-line-curve")?.getAttribute("d") ?? "";
-    expect(path).toMatch(/^M/);
-    expect(path).not.toMatch(/C/);
+    expect(path).toMatch(/^M.*C/);
+  });
+
+  it("draws throughput on one band per bucket, not a time scale", () => {
+    render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
+    expect(screen.getByRole("img", { name: "Daily throughput (90d)" }).dataset.xKind).toBe(
+      "category",
+    );
+    expect(screen.getByRole("img", { name: "WIP over time (90d)" }).dataset.xKind).toBe("time");
+  });
+
+  it("titles each chart's y axis", () => {
+    render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
+    expect(screen.getByText("Items in progress")).toBeInTheDocument();
+    expect(screen.getAllByText("Items")).toHaveLength(2);
   });
 
   it("draws no throughput chart for a single bucket", () => {

@@ -9,10 +9,10 @@ import { cfdRows, throughputRows, throughputTitle, windowDomain, wipRows } from 
 import { ChartCard, ChartEmpty } from "./ChartCard";
 
 // Stacked bottom to top. In progress is the accent (the work that matters now),
-// sandwiched between two neutrals so no band reads as its neighbour.
-const DONE = { key: "done", label: "Done", token: 3 } as const;
+// on a slate Done and under a teal To do, so no band reads as its neighbour.
+const DONE = { key: "done", label: "Done", token: 4 } as const;
 const IN_PROGRESS = { key: "inProgress", label: "In progress", token: 1 } as const;
-const TODO = { key: "todo", label: "To do", token: 4 } as const;
+const TODO = { key: "todo", label: "To do", token: 2 } as const;
 
 const DAILY_HELP =
   "Work items completed on each day of the window. Windows of 21 days or fewer bucket per day.";
@@ -42,6 +42,7 @@ function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLa
             data={cfdRows(history.days)}
             series={withTodo ? [DONE, IN_PROGRESS, TODO] : [DONE, IN_PROGRESS]}
             domain={windowDomain(history.window_start, history.window_end)}
+            yTitle="Items"
           />
           <div className="flex items-center gap-3">
             <Button
@@ -61,8 +62,8 @@ function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLa
 }
 
 /**
- * Cumulative flow, throughput and WIP over time. Throughput and WIP draw on
- * one x-domain (the window), so a date sits at the same x in both (F12).
+ * Cumulative flow, throughput and WIP over time, all over the window (F12).
+ * The CFD and WIP share one date axis; throughput draws one band per bucket.
  */
 export function FlowCharts({ history, chartLabel }: { history: FlowHistory; chartLabel: string }) {
   const domain = windowDomain(history.window_start, history.window_end);
@@ -81,6 +82,7 @@ export function FlowCharts({ history, chartLabel }: { history: FlowHistory; char
             data={throughputRows(history.buckets)}
             bar={{ key: "completed", label: "Completed", token: 1 }}
             domain={domain}
+            yTitle="Items"
           />
         </ChartCard>
       ) : null}
@@ -96,8 +98,9 @@ export function FlowCharts({ history, chartLabel }: { history: FlowHistory; char
           <LineSeries
             label={`WIP over time (${chartLabel})`}
             data={wipRows(history.days)}
-            series={[{ key: "wip", label: "Items in progress", token: 1 }]}
+            series={[{ key: "wip", label: "In progress", token: 1 }]}
             domain={domain}
+            yTitle="Items in progress"
           />
         )}
       </ChartCard>

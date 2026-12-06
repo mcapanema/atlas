@@ -1,44 +1,52 @@
 import { Line, LineChart } from "recharts";
 
-import {
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
+import { ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import type { XDomain } from "@/lib/chartData";
 import { Frame } from "./frame";
-import { colorOf, configOf, dayLabel, timeAxes, type Series } from "./parts";
+import {
+  colorOf,
+  configOf,
+  dayLabel,
+  timeAxes,
+  unitTooltip,
+  type Series,
+  type Unit,
+} from "./parts";
 
-/** Lines on the shared date axis; the second and later lines are dashed so colour is never the only cue. */
+/** Smooth lines on the shared date axis; the second and later lines are dashed so colour is never the only cue. */
 export function LineSeries({
   label,
   data,
   series,
   domain,
+  yTitle,
+  unit = "item",
   legend = false,
 }: {
   label: string;
   data: object[];
   series: Series[];
   domain: XDomain;
+  yTitle: string;
+  unit?: Unit;
   legend?: boolean;
 }) {
   return (
-    <Frame label={label} config={configOf(series)} domain={domain}>
+    <Frame label={label} config={configOf(series)} xKind="time" domain={domain}>
       <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        {timeAxes(domain)}
-        <ChartTooltip content={<ChartTooltipContent labelFormatter={dayLabel} />} />
+        {timeAxes(domain, yTitle)}
+        {unitTooltip(series, unit, dayLabel)}
         {legend ? <ChartLegend content={<ChartLegendContent />} /> : null}
         {series.map((s, i) => (
           <Line
             key={s.key}
             dataKey={s.key}
-            type="linear"
+            type="monotone"
             stroke={colorOf(s.key)}
             strokeWidth={2}
             strokeDasharray={i === 0 ? undefined : "5 4"}
             dot={false}
+            activeDot={{ r: 4 }}
             connectNulls
             isAnimationActive={false}
           />
