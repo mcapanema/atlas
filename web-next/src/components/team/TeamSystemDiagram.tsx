@@ -5,13 +5,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatDay } from "../../lib/dates";
 import { formatSeconds } from "../../lib/duration";
+import { forecastMeaning, loadMeaning, rateMeaning, stageMeaning } from "../../lib/meaning";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
-
-// One decimal below 10 so 0.4 doesn't read "0"; "−" only when the shown value isn't zero.
-function rate(n: number): string {
-  const shown = Math.abs(n) < 10 ? Math.abs(n).toFixed(1) : String(Math.round(Math.abs(n)));
-  return `${n < 0 && Number(shown) !== 0 ? "−" : ""}${shown}`;
-}
 
 function formatForecast(iso: string): string | null {
   return Number.isNaN(new Date(iso).getTime()) ? null : formatDay(iso);
@@ -33,7 +28,7 @@ function Figure({ children }: { children: ReactNode }) {
 }
 
 function Sub({ children }: { children: ReactNode }) {
-  return <p className="font-mono text-xs text-muted-foreground">{children}</p>;
+  return <p className="max-w-xs text-xs text-pretty text-muted-foreground">{children}</p>;
 }
 
 function Node({
@@ -62,13 +57,22 @@ function Node({
   );
 }
 
-function Rate({ value, why, note }: { value: number | null; why: string; note: string }) {
+function Rate({
+  value,
+  why,
+  meaning,
+  note,
+}: {
+  value: number | null;
+  why: string;
+  meaning: string;
+  note: string;
+}) {
   if (value === null) return <NotAvailable why={why} />;
   return (
     <>
-      <Figure>
-        {rate(value)} <span className="text-xs text-muted-foreground">/wk</span>
-      </Figure>
+      <Figure>{rateMeaning(value)}</Figure>
+      <Sub>{meaning}</Sub>
       {value < 0 ? <Sub>{note}</Sub> : null}
     </>
   );
@@ -82,10 +86,7 @@ function Stage({ s }: { s: StageReading }) {
       bottleneck={s.isBottleneck}
     >
       <Figure>{formatSeconds(s.medianSeconds)}</Figure>
-      <Sub>
-        {s.isWait ? "median wait" : "median time"} {"·"} {s.wip} now {"·"}{" "}
-        {Math.round(s.share * 100)}% of cycle
-      </Sub>
+      <Sub>{stageMeaning(s)}</Sub>
     </Node>
   );
 }
@@ -107,8 +108,9 @@ function Forecast({
     body = (
       <>
         <Figure>{date}</Figure>
-        {remaining === null ? null : <Sub>{remaining} remaining</Sub>}
-        {basisDays === null ? null : <Sub>{basisDays}-day basis</Sub>}
+        {remaining === null || basisDays === null ? null : (
+          <Sub>{forecastMeaning(remaining, basisDays)}</Sub>
+        )}
       </>
     );
   }
@@ -126,6 +128,7 @@ export function TeamSystemDiagram({ system }: { system: TeamSystem }) {
           <Rate
             value={system.arrivalsPerWeek}
             why="Too few days of history in this window."
+            meaning="New work coming in, average week in this period."
             note="net of reopened work"
           />
         </Node>
@@ -136,12 +139,13 @@ export function TeamSystemDiagram({ system }: { system: TeamSystem }) {
           <Rate
             value={system.completionsPerWeek}
             why="Too few days of history in this window."
+            meaning="Work finished, average week in this period."
             note="more items left Done than entered it"
           />
           {loadWeeks === null ? (
             <NotAvailable why="Load needs a positive completion rate." />
           ) : (
-            <Sub>{loadWeeks.toFixed(1)} weeks of work in flight</Sub>
+            <Sub>{loadMeaning(loadWeeks)}</Sub>
           )}
         </Node>
         <Forecast

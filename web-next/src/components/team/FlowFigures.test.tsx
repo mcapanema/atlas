@@ -41,18 +41,39 @@ function show(wait = true, ranged = false, metrics = flowMetricsFixture) {
 }
 
 describe("FlowFigures", () => {
-  it("pairs P50 and P85 in one figure", () => {
+  it("shows the P50 large and a meaning line carrying both percentiles", () => {
     show();
     const lead = screen.getByText("Lead time").closest("div")!;
     expect(lead).toHaveTextContent("3d");
-    expect(lead).toHaveTextContent("7d");
-    expect(lead).toHaveTextContent("P50 · P85");
-    expect(screen.getByText("Cycle time").closest("div")).toHaveTextContent("1d · 2d");
+    expect(lead).not.toHaveTextContent("P50 · P85");
+    expect(lead).toHaveTextContent(
+      "Half the work finished within 3d of being created; 85% within 7d.",
+    );
+    expect(screen.getByText("Cycle time").closest("div")).toHaveTextContent(
+      "Half the work finished within 1d of being started; 85% within 2d.",
+    );
   });
 
-  it("groups the figures as Speed, Flow and Volume", () => {
+  it("gives every figure a plain meaning line", () => {
     show();
-    for (const name of ["Speed", "Flow", "Volume"]) {
+    for (const line of [
+      "Typical wait before work starts.",
+      "Typical time from start to done, not counting waiting or blocked time.",
+      "Total time finished work spent blocked.",
+      "Items finished in this period.",
+      "Items started and not yet finished, right now.",
+    ]) {
+      expect(screen.getByText(line)).toBeInTheDocument();
+    }
+  });
+
+  it("groups the figures as questions", () => {
+    show();
+    for (const name of [
+      "How fast does work finish?",
+      "Where does work wait?",
+      "How much is moving?",
+    ]) {
       expect(screen.getByRole("heading", { name })).toBeInTheDocument();
     }
     expect(screen.getByText("Throughput (30d)").closest("div")).toHaveTextContent("24");
@@ -76,7 +97,8 @@ describe("FlowFigures", () => {
       touch_time: null,
     });
     expect(screen.getByText("WIP (at range end)")).toBeInTheDocument();
-    expect(screen.getByText("Lead time").closest("div")).toHaveTextContent("— · —");
+    expect(screen.getByText("Lead time").closest("div")).toHaveTextContent("—");
+    expect(screen.getAllByText("No work finished in this period.")).toHaveLength(2);
     expect(screen.getByText("Queue time P50").closest("div")).toHaveTextContent("—");
   });
 

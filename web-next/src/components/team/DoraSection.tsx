@@ -28,6 +28,7 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 function Key({
   label,
   help,
+  meaning,
   value,
   band,
   sample,
@@ -37,6 +38,7 @@ function Key({
 }: {
   label: string;
   help: string;
+  meaning: string;
   value: string;
   band: DoraBand | null;
   sample: number;
@@ -51,6 +53,7 @@ function Key({
       </dt>
       <dd className="flex flex-col gap-1">
         <span className="font-mono text-xl font-medium tabular-nums">{value}</span>
+        <span className="max-w-xs text-xs text-pretty text-muted-foreground">{meaning}</span>
         <span className="text-xs text-muted-foreground">
           {band === null ? (
             `Too few ${tooFew} (${sample} of ${min})`
@@ -97,6 +100,7 @@ export function DoraSection({ data, window }: { data: DoraMetrics; window: strin
             <Key
               label="Deploy frequency"
               help="Successful deployments to production per week over the selected window."
+              meaning="Successful deployments to production, per week."
               value={`${data.deploys_per_week.toFixed(1)} / week`}
               band={data.deploy_frequency_band}
               sample={data.deployments}
@@ -108,6 +112,7 @@ export function DoraSection({ data, window }: { data: DoraMetrics; window: strin
             <Key
               label="Change lead time"
               help="Median time from a change's first commit to its deployment."
+              meaning="Typical time from a change's first commit to it being deployed."
               value={lead === null || data.lead_time_changes === 0 ? "—" : formatSeconds(lead)}
               band={data.lead_time_band}
               sample={data.lead_time_changes}
@@ -119,6 +124,7 @@ export function DoraSection({ data, window }: { data: DoraMetrics; window: strin
             <Key
               label="Change failure rate"
               help="Share of finished deployments that failed or were followed by an incident."
+              meaning="Share of deployments that failed or were followed by an incident."
               value={
                 rate === null || data.finished_deployments === 0
                   ? "—"
@@ -134,6 +140,7 @@ export function DoraSection({ data, window }: { data: DoraMetrics; window: strin
             <Key
               label="Time to restore"
               help="Median time to recover: from an incident opening to its resolution, or from a failed deployment to the next successful one."
+              meaning="Typical time to recover from a failure or incident."
               value={restore === null || data.restores === 0 ? "—" : formatSeconds(restore)}
               band={data.restore_band}
               sample={data.restores}

@@ -32,6 +32,18 @@ describe("DoraSection", () => {
     expect(screen.getByText("Too few restores (3 of 5)")).toBeInTheDocument();
   });
 
+  it("says in one plain sentence what each key means", () => {
+    renderWithClient(<DoraSection data={doraFixture} window="30d" />);
+    for (const line of [
+      "Successful deployments to production, per week.",
+      "Typical time from a change's first commit to it being deployed.",
+      "Share of deployments that failed or were followed by an incident.",
+      "Typical time to recover from a failure or incident.",
+    ]) {
+      expect(screen.getByText(line)).toBeInTheDocument();
+    }
+  });
+
   it("dashes values without a sample and names every band", () => {
     renderWithClient(
       <DoraSection

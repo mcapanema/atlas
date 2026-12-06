@@ -54,6 +54,7 @@ describe("TeamSystemDiagram", () => {
   it("shows Not available for null load", () => {
     render(<TeamSystemDiagram system={{ ...base, loadWeeks: null }} />);
     expect(screen.getByText("Not available")).toBeInTheDocument();
+    expect(screen.queryByText(/of work in progress/)).not.toBeInTheDocument();
   });
 
   it("shows Not available for a null forecast and null arrivals", () => {
@@ -83,7 +84,7 @@ describe("TeamSystemDiagram", () => {
 
   it("labels the forecast with the history it replays", () => {
     render(<TeamSystemDiagram system={base} />);
-    expect(items()[4]?.textContent).toContain("90-day basis");
+    expect(items()[4]?.textContent).toContain("based on the last 90 days");
   });
 
   it("says why stage counts add up to less than the work in progress", () => {
@@ -154,7 +155,23 @@ describe("TeamSystemDiagram", () => {
 
   it("shows how many items the forecast counts", () => {
     render(<TeamSystemDiagram system={base} />);
-    expect(screen.getByText("227 remaining")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "85% chance the 227 remaining items are done by then, based on the last 90 days.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says what each node's figure means", () => {
+    render(<TeamSystemDiagram system={base} />);
+    const text = items().map((li) => li.textContent ?? "");
+    expect(text[0]).toContain("70 a week");
+    expect(text[0]).toContain("New work coming in, average week in this period.");
+    expect(text[1]).toContain("Typical wait here · 3 here now · 25% of in-progress time");
+    expect(text[2]).toContain("Typical time here · 3 here now · 25% of in-progress time");
+    expect(text[3]).toContain("72 a week");
+    expect(text[3]).toContain("Work finished, average week in this period.");
+    expect(text[3]).toContain("About 1.5 weeks of work in progress at this pace.");
   });
 
   it("says nothing remains instead of showing a date", () => {

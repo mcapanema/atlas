@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import type { DurationStats, FlowMetrics, StateTimes } from "@/api/metrics";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatSeconds } from "@/lib/duration";
+import { percentileMeaning } from "@/lib/meaning";
 import { flowEfficiencyReading } from "@/lib/readings";
 import { HelpLabel } from "./HelpLabel";
 
@@ -13,12 +14,12 @@ const dur = (stats: DurationStats | null, key: keyof DurationStats) =>
 function Figure({
   label,
   help,
-  sub,
+  meaning,
   children,
 }: {
   label: string;
   help: string[];
-  sub?: string;
+  meaning: string;
   children: ReactNode;
 }) {
   return (
@@ -28,7 +29,7 @@ function Figure({
       </dt>
       <dd className="flex flex-col">
         <span className="font-mono text-xl font-medium tabular-nums">{children}</span>
-        {sub ? <span className="font-mono text-xs text-muted-foreground">{sub}</span> : null}
+        <span className="max-w-xs text-xs text-pretty text-muted-foreground">{meaning}</span>
       </dd>
     </div>
   );
@@ -43,15 +44,15 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Pair({ stats }: { stats: DurationStats | null }) {
-  return `${dur(stats, "p50_seconds")} · ${dur(stats, "p85_seconds")}`;
-}
+const percentiles = (stats: DurationStats | null, from: "created" | "started") =>
+  percentileMeaning(stats?.p50_seconds ?? null, stats?.p85_seconds ?? null, from);
 
 function FlowEfficiency({ metrics, stateTimes }: { metrics: FlowMetrics; stateTimes: StateTimes }) {
   const reading = flowEfficiencyReading(metrics, stateTimes);
   return (
     <Figure
       label="Flow efficiency"
+      meaning="Share of in-progress time spent neither blocked nor waiting."
       help={[
         "For each completed item, the share of its in-progress time that was not blocked and not in a waiting state, averaged across items. Waiting before work started isn't counted here (see Queue time). Waiting states such as In Review are listed per team in Metric rules; a team that lists none and rarely marks work blocked reads close to 100%.",
       ]}
@@ -70,7 +71,7 @@ function FlowEfficiency({ metrics, stateTimes }: { metrics: FlowMetrics; stateTi
   );
 }
 
-/** The window's flow figures in three groups: Speed, Flow, Volume. */
+/** The window's flow figures in three questions: how fast, where it waits, how much. */
 export function FlowFigures({
   metrics,
   stateTimes,
@@ -86,31 +87,32 @@ export function FlowFigures({
     <section aria-label="Flow figures">
       <Card>
         <CardContent className="flex flex-wrap gap-x-10 gap-y-6">
-          <Group title="Speed">
+          <Group title="How fast does work finish?">
             <Figure
               label="Lead time"
-              sub="P50 · P85"
+              meaning={percentiles(metrics.lead_time, "created")}
               help={[
                 "Median time from an item arriving to being completed. It arrives when created, or when it leaves Triage if the team's metric rules say so. Half of completed items took less than this.",
                 "85% of items went from arriving to completed in this time or less. The number to quote when committing to a date.",
               ]}
             >
-              <Pair stats={metrics.lead_time} />
+              {dur(metrics.lead_time, "p50_seconds")}
             </Figure>
             <Figure
               label="Cycle time"
-              sub="P50 · P85"
+              meaning={percentiles(metrics.cycle_time, "started")}
               help={[
                 "Median time from work starting on an item to it being completed. Excludes the wait before it was picked up.",
                 "85% of items went from started to completed in this time or less.",
               ]}
             >
-              <Pair stats={metrics.cycle_time} />
+              {dur(metrics.cycle_time, "p50_seconds")}
             </Figure>
           </Group>
-          <Group title="Flow">
+          <Group title="Where does work wait?">
             <Figure
               label="Queue time P50"
+              meaning="Typical wait before work starts."
               help={[
                 "Median time an item spent waiting: from arriving until work started, plus any time it was blocked or in a waiting state (Metric rules) while in progress.",
               ]}
@@ -119,6 +121,7 @@ export function FlowFigures({
             </Figure>
             <Figure
               label="Touch time P50"
+              meaning="Typical time from start to done, not counting waiting or blocked time."
               help={[
                 "Median time an item was in progress, not blocked and not in a waiting state.",
               ]}
@@ -128,6 +131,7 @@ export function FlowFigures({
             <FlowEfficiency metrics={metrics} stateTimes={stateTimes} />
             <Figure
               label={`Blocked time (${windowText})`}
+              meaning="Total time finished work spent blocked."
               help={[
                 `Time the items completed in the last ${windowText} spent blocked while in progress (start to done), summed across items.`,
               ]}
@@ -135,9 +139,10 @@ export function FlowFigures({
               {formatSeconds(metrics.blocked_seconds)}
             </Figure>
           </Group>
-          <Group title="Volume">
+          <Group title="How much is moving?">
             <Figure
               label={`Throughput (${windowText})`}
+              meaning="Items finished in this period."
               help={[
                 `Work items completed in the last ${windowText}. Counted at the moment an item reached a done state. Items created already done (logged after the fact) are left out of every metric, unless the team's metric rules include them.`,
               ]}
@@ -146,6 +151,11 @@ export function FlowFigures({
             </Figure>
             <Figure
               label={ranged ? "WIP (at range end)" : "WIP (now)"}
+              meaning={
+                ranged
+                  ? "Items started and not yet finished, at the end of the range."
+                  : "Items started and not yet finished, right now."
+              }
               help={[
                 ranged
                   ? "Work items in progress at the end of the selected range: started, and not yet completed, moved back, or canceled by then. Not an average over the range."
