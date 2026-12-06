@@ -39,11 +39,33 @@ describe("compareToPrevious", () => {
     expect(compareToPrevious(0.425, 0.42, "higher", 30, "points").kind).toBe("same");
   });
   it("no earlier data", () => {
-    expect(compareToPrevious(5, 0, "higher", 30)).toEqual({ kind: "none" });
     expect(compareToPrevious(5, null, "lower", 30)).toEqual({ kind: "none" });
     expect(compareToPrevious(null, 5, "lower", 30)).toEqual({ kind: "none" });
   });
   it("one day is singular", () => {
     expect(compareToPrevious(2, 1, "higher", 1)).toMatchObject({ text: "↑ 100% vs previous day" });
+  });
+  it("zero against zero is the same", () => {
+    expect(compareToPrevious(0, 0, "lower", 30)).toEqual({
+      kind: "same",
+      text: "About the same as the previous 30 days",
+    });
+    expect(compareToPrevious(0, 0, "higher", 1)).toEqual({
+      kind: "same",
+      text: "About the same as the previous day",
+    });
+  });
+  it("up from zero has no percentage and keeps its tone", () => {
+    expect(compareToPrevious(5, 0, "higher", 30)).toEqual({
+      kind: "change",
+      text: "↑ from 0 vs previous 30 days",
+      tone: "better",
+    });
+    expect(compareToPrevious(7_200, 0, "lower", 7)).toEqual({
+      kind: "change",
+      text: "↑ from 0 vs previous 7 days",
+      tone: "worse",
+    });
+    expect(compareToPrevious(3, 0, "neither", 30)).toMatchObject({ tone: "neutral" });
   });
 });

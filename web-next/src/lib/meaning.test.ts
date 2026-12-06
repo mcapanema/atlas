@@ -6,6 +6,7 @@ import {
   percentileMeaning,
   rateMeaning,
   stageMeaning,
+  throughputSentence,
 } from "./meaning";
 
 const DAY = 86_400;
@@ -127,5 +128,14 @@ describe("forecastMeaning", () => {
     expect(forecastMeaning(1, 90)).toBe(
       "85% chance the 1 remaining item is done by then, based on the last 90 days.",
     );
+  });
+});
+
+describe("throughputSentence", () => {
+  it("names the day a daily bucket finished on, and the week a weekly one ends", () => {
+    const bucket = { start: "2026-12-03T00:00:00Z", end: "2026-12-04T00:00:00Z", completed: 3 };
+    expect(throughputSentence(bucket, 1)).toBe("3 finished on 3 Dec 2026");
+    const week = { start: "2026-11-27T00:00:00Z", end: "2026-12-04T00:00:00Z", completed: 9 };
+    expect(throughputSentence(week, 7)).toBe("9 finished in the week to 4 Dec 2026");
   });
 });

@@ -357,8 +357,13 @@ describe("TeamPage", () => {
     "shows all eight flow figures while the previous period is %s",
     async (how) => {
       // Only the previous-period flow request carries start= on the default view.
-      stubApi({ [how]: "/api/metrics?team_id=t1&start=" });
+      const stubbed = "/api/metrics?team_id=t1&start=";
+      const fetchSpy = stubApi({ [how]: stubbed });
       show("/teams?team=t1");
+      // The stub must really catch the previous-period request, or this test proves nothing.
+      await waitFor(() =>
+        expect(fetchSpy.mock.calls.some(([u]) => requestUrl(u).startsWith(stubbed))).toBe(true),
+      );
       const flow = await screen.findByRole("region", { name: "Flow figures" });
       expect(await within(flow).findAllByRole("article")).toHaveLength(8);
       expect(within(flow).queryByText(/vs previous|couldn't load/)).toBeNull();

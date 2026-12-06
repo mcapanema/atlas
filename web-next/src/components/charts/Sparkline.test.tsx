@@ -29,4 +29,14 @@ describe("Sparkline", () => {
       "var(--color-value)",
     );
   });
+
+  it("marks only the latest point, in the accent colour", () => {
+    const { container } = render(
+      <Sparkline points={[...pts, { t: 3, value: 4 }]} label="Trend" describe={() => ""} />,
+    );
+    const dots = container.querySelectorAll("circle");
+    expect(dots).toHaveLength(1);
+    expect(dots[0]).toHaveAttribute("fill", "var(--chart-1)");
+    expect(dots[0]).toHaveAttribute("r", "3");
+  });
 });

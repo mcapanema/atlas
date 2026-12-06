@@ -245,4 +245,18 @@ describe("FlowFigures", () => {
     });
     expect(tile("Flow efficiency")).toHaveTextContent("↑ 12 pts vs previous 30 days");
   });
+
+  it("zero blocked time against zero reads about the same", () => {
+    show(true, false, { ...flowMetricsFixture, blocked_seconds: 0 }, "in the last 30 days", {
+      previous: { ...flowMetricsFixture, blocked_seconds: 0 },
+    });
+    expect(tile("Blocked time")).toHaveTextContent("About the same as the previous 30 days");
+  });
+
+  it("a missing current P50 has no delta row, even with earlier data", () => {
+    show(true, false, { ...flowMetricsFixture, lead_time: null }, "in the last 30 days", {
+      previous: flowMetricsFixture,
+    });
+    expect(tile("Lead time P50")).not.toHaveTextContent(/vs previous|About the same|No earlier/);
+  });
 });

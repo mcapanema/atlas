@@ -13,14 +13,14 @@ import { formatDay, formatRange } from "@/lib/dates";
 import { compareToPrevious } from "@/lib/deltas";
 import type { Better } from "@/lib/deltas";
 import { formatSeconds } from "@/lib/duration";
-import { percentileMeaning } from "@/lib/meaning";
+import { percentileMeaning, throughputSentence } from "@/lib/meaning";
 import { isRanged, periodDays } from "@/lib/metricsFilters";
 import { flowEfficiencyReading } from "@/lib/readings";
 import { StatTile } from "./StatTile";
 
 type DurationKey = "lead_time" | "cycle_time" | "queue_time" | "touch_time";
 
-/** The change vs the previous period, or no row at all while it's missing (loading or failed). */
+/** The change vs the previous period; undefined draws no row. */
 type Compare = (
   pick: (m: FlowMetrics) => number | null,
   better: Better,
@@ -112,10 +112,8 @@ function throughputTrend(history: FlowHistory | undefined) {
   return (
     <Sparkline
       label={`Items finished per ${bucket} across the period`}
-      points={history.buckets.map((b) => ({ t: Date.parse(b.end), value: b.completed }))}
-      describe={(p) =>
-        `${p.value} finished in the ${bucket} to ${formatDay(new Date(p.t).toISOString())}`
-      }
+      points={history.buckets.map((b) => ({ t: Date.parse(b.end), value: b.completed, b }))}
+      describe={(p) => throughputSentence(p.b, history.bucket_days)}
     />
   );
 }
@@ -158,8 +156,11 @@ export function FlowFigures({
 }) {
   const days = periodDays(view);
   const ranged = isRanged(view);
+  // No row while the previous period is missing, nor when this period has no figure to compare.
   const compare: Compare = (pick, better, unit) =>
-    previous ? compareToPrevious(pick(metrics), pick(previous), better, days, unit) : undefined;
+    previous && pick(metrics) !== null
+      ? compareToPrevious(pick(metrics), pick(previous), better, days, unit)
+      : undefined;
   const meta = { metrics, compare };
   return (
     <section aria-label="Flow figures" className="flex flex-col gap-4">

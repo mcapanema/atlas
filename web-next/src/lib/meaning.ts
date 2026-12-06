@@ -1,3 +1,5 @@
+import type { ThroughputBucket } from "./chartData";
+import { formatDay } from "./dates";
 import { formatSeconds } from "./duration";
 import type { StageReading } from "./teamSystem";
 
@@ -55,3 +57,9 @@ export const REMAINING_HELP =
 /** REMAINING_HELP, short, for the diagram's forecast node. */
 export const REMAINING_SHORT =
   "Remaining: open items not yet done or canceled, as Metric rules count them.";
+
+/** A daily bucket ends at the next midnight, so name its start; a week reads "to" its end. */
+export function throughputSentence(bucket: ThroughputBucket, bucketDays: number): string {
+  if (bucketDays === 1) return `${bucket.completed} finished on ${formatDay(bucket.start)}`;
+  return `${bucket.completed} finished in the week to ${formatDay(bucket.end)}`;
+}

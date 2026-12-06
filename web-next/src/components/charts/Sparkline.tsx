@@ -1,4 +1,4 @@
-import { Line, LineChart, ReferenceDot } from "recharts";
+import { Line, LineChart } from "recharts";
 
 import { ChartContainer } from "@/components/ui/chart";
 import { colorOf, sentenceTooltip } from "./parts";
@@ -9,17 +9,18 @@ export interface SparkPoint {
 }
 
 /** A tiny trend line with its latest point marked and one sentence on hover. */
-export function Sparkline({
+export function Sparkline<P extends SparkPoint>({
   points,
   label,
   describe,
 }: {
-  points: SparkPoint[];
+  /** Extra fields ride along to `describe`, which hovers the whole point. */
+  points: P[];
   label: string;
-  describe: (p: SparkPoint) => string;
+  describe: (p: P) => string;
 }) {
   if (points.length < 2) return null;
-  const last = points[points.length - 1];
+  const lastIndex = points.length - 1;
   return (
     <ChartContainer
       config={{ value: { label, color: "var(--chart-4)" } }}
@@ -33,10 +34,16 @@ export function Sparkline({
           dataKey="value"
           stroke={colorOf("value")}
           strokeWidth={2}
-          dot={false}
+          // A ReferenceDot needs axes to place itself, and a sparkline has none: mark the last point here.
+          dot={({ index, cx, cy }: { index: number; cx?: number; cy?: number }) =>
+            index === lastIndex ? (
+              <circle key="last" cx={cx} cy={cy} r={3} fill="var(--chart-1)" stroke="none" />
+            ) : (
+              <g key={index} />
+            )
+          }
           isAnimationActive={false}
         />
-        <ReferenceDot x={last.t} y={last.value} r={3} fill="var(--chart-1)" stroke="none" />
         {sentenceTooltip(describe)}
       </LineChart>
     </ChartContainer>

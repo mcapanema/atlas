@@ -8,7 +8,8 @@ export type Delta =
 
 /**
  * The change versus the previous period. Percent change by default; "points"
- * for a 0–1 ratio. Under 5% (or 1 point) reads as the same.
+ * for a 0–1 ratio. Under 5% (or 1 point) reads as the same. Up from zero reads
+ * "↑ from 0"; zero against zero is the same.
  */
 // eslint-disable-next-line max-params -- the five-argument signature is the contract the stat cards call
 export function compareToPrevious(
@@ -18,9 +19,14 @@ export function compareToPrevious(
   days: number,
   unit: "percent" | "points" = "percent",
 ): Delta {
-  if (current === null || previous === null || previous === 0) return { kind: "none" };
+  if (current === null || previous === null) return { kind: "none" };
   const label = days === 1 ? "previous day" : `previous ${days} days`;
   const diff = current - previous;
+  if (previous === 0) {
+    // No percentage of zero: "↑ from 0", or the same when both are zero.
+    if (diff === 0) return { kind: "same", text: `About the same as the ${label}` };
+    return { kind: "change", text: `↑ from 0 vs ${label}`, tone: toneOf(true, better) };
+  }
   const points = unit === "points";
   const size = (points ? Math.abs(diff) : Math.abs(diff) / previous) * 100;
   if (size < (points ? 1 : 5)) return { kind: "same", text: `About the same as the ${label}` };
