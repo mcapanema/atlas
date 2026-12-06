@@ -7,7 +7,9 @@ import {
   hasActiveFilters,
   itemFilters,
   isRanged,
+  periodDays,
   periodText,
+  previousPeriod,
   windowLabel,
   windowPhrase,
 } from "./metricsFilters";
@@ -148,5 +150,25 @@ describe("windowPhrase", () => {
     expect(windowPhrase({ start: "2025-12-20", end: "2026-01-05" })).toBe(
       "between 20 Dec 2025 and 5 Jan 2026",
     );
+  });
+});
+
+describe("previous period", () => {
+  it("previousPeriod: a 30-day window maps to the 30 calendar days before it", () => {
+    expect(previousPeriod({ windowDays: 30, types: ["bug"] }, new Date(2026, 11, 6, 10))).toEqual({
+      start: "2026-10-08",
+      end: "2026-11-06",
+      types: ["bug"],
+      excludeStates: undefined,
+    });
+  });
+  it("previousPeriod: a custom range maps to the same-length range before it", () => {
+    expect(
+      previousPeriod({ start: "2026-11-20", end: "2026-12-05" }, new Date(2026, 11, 6)),
+    ).toMatchObject({ start: "2026-11-04", end: "2026-11-19" });
+  });
+  it("periodDays counts a range inclusively", () => {
+    expect(periodDays({ start: "2026-11-20", end: "2026-12-05" })).toBe(16);
+    expect(periodDays({ windowDays: 7 })).toBe(7);
   });
 });

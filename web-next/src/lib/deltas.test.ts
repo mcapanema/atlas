@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+
+import { compareToPrevious } from "./deltas";
+
+describe("compareToPrevious", () => {
+  it("lower-is-better duration that fell reads as better", () => {
+    expect(compareToPrevious(82, 100, "lower", 30)).toEqual({
+      kind: "change",
+      text: "↓ 18% vs previous 30 days",
+      tone: "better",
+    });
+  });
+  it("higher-is-better count that fell reads as worse", () => {
+    expect(compareToPrevious(60, 80, "higher", 7)).toEqual({
+      kind: "change",
+      text: "↓ 25% vs previous 7 days",
+      tone: "worse",
+    });
+  });
+  it("neither direction is neutral", () => {
+    expect(compareToPrevious(12, 9, "neither", 30)).toEqual({
+      kind: "change",
+      text: "↑ 33% vs previous 30 days",
+      tone: "neutral",
+    });
+  });
+  it("under 5% is about the same", () => {
+    expect(compareToPrevious(103, 100, "lower", 30)).toEqual({
+      kind: "same",
+      text: "About the same as the previous 30 days",
+    });
+  });
+  it("points for a ratio, under 1 point is the same", () => {
+    expect(compareToPrevious(0.48, 0.42, "higher", 30, "points")).toEqual({
+      kind: "change",
+      text: "↑ 6 pts vs previous 30 days",
+      tone: "better",
+    });
+    expect(compareToPrevious(0.425, 0.42, "higher", 30, "points").kind).toBe("same");
+  });
+  it("no earlier data", () => {
+    expect(compareToPrevious(5, 0, "higher", 30)).toEqual({ kind: "none" });
+    expect(compareToPrevious(5, null, "lower", 30)).toEqual({ kind: "none" });
+    expect(compareToPrevious(null, 5, "lower", 30)).toEqual({ kind: "none" });
+  });
+  it("one day is singular", () => {
+    expect(compareToPrevious(2, 1, "higher", 1)).toMatchObject({ text: "↑ 100% vs previous day" });
+  });
+});

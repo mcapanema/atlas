@@ -1,0 +1,39 @@
+/** Which direction of change is good for a figure. */
+export type Better = "lower" | "higher" | "neither";
+
+export type Delta =
+  | { kind: "none" }
+  | { kind: "same"; text: string }
+  | { kind: "change"; text: string; tone: "better" | "worse" | "neutral" };
+
+/**
+ * The change versus the previous period. Percent change by default; "points"
+ * for a 0–1 ratio. Under 5% (or 1 point) reads as the same.
+ */
+// eslint-disable-next-line max-params -- the five-argument signature is the contract the stat cards call
+export function compareToPrevious(
+  current: number | null,
+  previous: number | null,
+  better: Better,
+  days: number,
+  unit: "percent" | "points" = "percent",
+): Delta {
+  if (current === null || previous === null || previous === 0) return { kind: "none" };
+  const label = days === 1 ? "previous day" : `previous ${days} days`;
+  const diff = current - previous;
+  const points = unit === "points";
+  const size = (points ? Math.abs(diff) : Math.abs(diff) / previous) * 100;
+  if (size < (points ? 1 : 5)) return { kind: "same", text: `About the same as the ${label}` };
+  const up = diff > 0;
+  const amount = `${Math.round(size)}${points ? " pts" : "%"}`;
+  return {
+    kind: "change",
+    text: `${up ? "↑" : "↓"} ${amount} vs ${label}`,
+    tone: toneOf(up, better),
+  };
+}
+
+function toneOf(up: boolean, better: Better): "better" | "worse" | "neutral" {
+  if (better === "neither") return "neutral";
+  return up === (better === "higher") ? "better" : "worse";
+}

@@ -95,3 +95,53 @@ export function periodText(
   const days = filters.windowDays ?? STATS_WINDOW_DAYS;
   return `Last ${days} days · ${formatRange(window.window_start, window.window_end)}`;
 }
+
+/** Local-calendar `YYYY-MM-DD` (never toISOString, which is UTC and shifts the day). */
+function localIso(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function parseLocal(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** Days in the period: the window, or a custom range counted inclusively. */
+export function periodDays(view: MetricsFilters): number {
+  if (view.start && view.end) {
+    const ms = parseLocal(view.end).getTime() - parseLocal(view.start).getTime();
+    // Round: a DST change makes a local day 23 or 25 hours.
+    return Math.round(ms / 86_400_000) + 1;
+  }
+  return view.windowDays ?? STATS_WINDOW_DAYS;
+}
+
+/**
+ * The same-length period immediately before `view`, as explicit local dates.
+ * A range's previous period ends the day before it starts; a window ends now,
+ * so its previous period ends N days back.
+ */
+export function previousPeriod(view: MetricsFilters, today: Date): MetricsFilters {
+  const days = periodDays(view);
+  const end =
+    view.start && view.end
+      ? parseLocal(view.start)
+      : new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const prevEnd = new Date(
+    end.getFullYear(),
+    end.getMonth(),
+    end.getDate() - (view.start ? 1 : days),
+  );
+  const prevStart = new Date(
+    prevEnd.getFullYear(),
+    prevEnd.getMonth(),
+    prevEnd.getDate() - (days - 1),
+  );
+  return {
+    start: localIso(prevStart),
+    end: localIso(prevEnd),
+    types: view.types,
+    excludeStates: view.excludeStates,
+  };
+}
