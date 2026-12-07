@@ -167,12 +167,14 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
             onRetry={() => failed.forEach((q) => void q.refetch())}
           />
         ) : system ? (
-          <TeamSystemDiagram
-            system={system}
-            ranged={isRanged(filters)}
-            onRetryBugs={bugs.isError ? () => void bugs.refetch() : undefined}
-            onRetryForecast={forecast.isError ? () => void forecast.refetch() : undefined}
-          />
+          <section aria-labelledby="how-work-moves">
+            <TeamSystemDiagram
+              system={system}
+              ranged={isRanged(filters)}
+              onRetryBugs={bugs.isError ? () => void bugs.refetch() : undefined}
+              onRetryForecast={forecast.isError ? () => void forecast.refetch() : undefined}
+            />
+          </section>
         ) : (
           <Skeleton className="h-32 w-full" />
         )}

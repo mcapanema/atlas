@@ -17,6 +17,8 @@ export interface TeamSystem {
   bugShare: number | null;
   stages: StageReading[];
   bottleneck: string | null;
+  /** The two states whose shares are within BOTTLENECK_MARGIN, when no one state leads. */
+  split: [string, string] | null;
   forecastP85: string | null;
   /** Items the forecast counts; 0 means nothing is left to forecast. Null without a forecast. */
   forecastRemaining: number | null;
@@ -59,7 +61,30 @@ function bugShare(bugs: BugMetrics | undefined): number | null {
   return total > 0 ? bugs.completed / total : null;
 }
 
-function orderedStages(stateTimes: StateTimes, stateOrder: string[]): StageReading[] {
+/** A state must lead the next by this much share of in-progress time to be named the bottleneck. */
+export const BOTTLENECK_MARGIN = 0.05;
+
+/**
+ * The API's named bottleneck, kept only when it leads the runner-up by the margin; closer than
+ * that, no state is named and the top two are reported as a split.
+ */
+export function periodBottleneck(
+  stages: Array<Pick<StageReading, "state" | "share">>,
+  named: string | null,
+): { state: string | null; split: [string, string] | null } {
+  if (named === null) return { state: null, split: null };
+  const [top, second] = [...stages].sort((a, b) => b.share - a.share);
+  if (top && second && top.share - second.share < BOTTLENECK_MARGIN - 1e-9) {
+    return { state: null, split: [top.state, second.state] };
+  }
+  return { state: named, split: null };
+}
+
+function orderedStages(
+  stateTimes: StateTimes,
+  stateOrder: string[],
+  bottleneck: string | null,
+): StageReading[] {
   const rank = (state: string) => {
     const i = stateOrder.indexOf(state);
     return i === -1 ? stateOrder.length : i;
@@ -73,7 +98,7 @@ function orderedStages(stateTimes: StateTimes, stateOrder: string[]): StageReadi
       medianSeconds: s.median_seconds,
       share: s.share,
       isWait: s.wait_state,
-      isBottleneck: s.state === stateTimes.bottleneck,
+      isBottleneck: s.state === bottleneck,
     }));
 }
 
@@ -88,13 +113,18 @@ export function deriveTeamSystem(i: Input): TeamSystem {
   const days = i.history.days;
   const arrivalsPerWeek = weeklyRate(days.map((d) => d.in_progress + d.done));
   const completionsPerWeek = weeklyRate(days.map((d) => d.done));
+  const { state: bottleneck, split } = periodBottleneck(
+    i.stateTimes.states,
+    i.stateTimes.bottleneck,
+  );
   return {
     arrivalsPerWeek,
     completionsPerWeek,
     loadWeeks: loadWeeks(i.metrics.wip, completionsPerWeek),
     bugShare: bugShare(i.bugs),
-    stages: orderedStages(i.stateTimes, i.stateOrder),
-    bottleneck: i.stateTimes.bottleneck,
+    stages: orderedStages(i.stateTimes, i.stateOrder, bottleneck),
+    bottleneck,
+    split,
     forecastP85: i.forecast?.completion?.p85_date ?? null,
     forecastRemaining: i.forecast?.remaining ?? null,
     wip: i.metrics.wip,

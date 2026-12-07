@@ -11,6 +11,7 @@ const sys = (o: Partial<TeamSystem>): TeamSystem => ({
   bugShare: null,
   stages: [],
   bottleneck: null,
+  split: null,
   forecastP85: null,
   forecastRemaining: null,
   wip: 0,

@@ -28,19 +28,17 @@ function noBottleneck(data: StateTimes): string {
     : "No bottleneck yet: no in-cycle time measured.";
 }
 
-/** The diagram's bottleneck over the selected period, and its share of in-progress time. */
+/** The diagram's bottleneck over the selected period. */
 export interface PeriodBottleneck {
   state: string;
-  share: number;
 }
 
-function Row({ row, bottleneck, order }: { row: StateTime; bottleneck: boolean; order: string[] }) {
+function Row({ row, order }: { row: StateTime; order: string[] }) {
   return (
     <TableRow>
       <TableCell variant="wrap">
         <span className="flex flex-wrap items-center gap-2">
           <StateBadge state={row.state} order={order} />
-          {bottleneck ? <Badge>90-day bottleneck</Badge> : null}
           {row.wait_state ? <Badge variant="outline">wait</Badge> : null}
         </span>
       </TableCell>
@@ -53,9 +51,8 @@ function Row({ row, bottleneck, order }: { row: StateTime; bottleneck: boolean; 
 }
 
 /**
- * Time in each workflow state, with the computed bottleneck named in words.
- * `period` is the diagram's bottleneck over the selected period: named under
- * the description when it isn't this table's 90-day one.
+ * Time in each workflow state. `period` is the diagram's bottleneck over the selected period;
+ * the 90-day leader is a plain note when it isn't that one (the diagram carries the one badge).
  */
 export function StateTimeSection({
   data,
@@ -66,16 +63,19 @@ export function StateTimeSection({
   order: string[];
   period?: PeriodBottleneck | null;
 }) {
+  const leader = data.states.find(
+    (r) => r.state === data.bottleneck && r.team === data.bottleneck_team,
+  );
   return (
     <ChartCard
       title="Time in state"
       help={[HELP]}
       description={`Where work spent its time over the last ${CHART_WINDOW_DAYS} days, whatever period is selected above.`}
     >
-      {period && period.state !== data.bottleneck ? (
+      {leader && leader.state !== period?.state ? (
         <p className="text-sm text-muted-foreground">
-          In the selected period, {period.state} holds the most in-progress time (
-          {formatShare(period.share)}).
+          Over the last {CHART_WINDOW_DAYS} days, {leader.state} holds the most time (
+          {formatShare(leader.share)}).
         </p>
       ) : null}
       {data.bottleneck === null ? (
@@ -93,12 +93,7 @@ export function StateTimeSection({
         </TableHeader>
         <TableBody>
           {data.states.map((row) => (
-            <Row
-              key={`${row.team ?? ""}\u0000${row.state}`}
-              row={row}
-              bottleneck={row.state === data.bottleneck && row.team === data.bottleneck_team}
-              order={order}
-            />
+            <Row key={`${row.team ?? ""}\u0000${row.state}`} row={row} order={order} />
           ))}
         </TableBody>
       </Table>

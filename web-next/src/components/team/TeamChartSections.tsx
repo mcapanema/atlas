@@ -16,6 +16,7 @@ import { FlowCharts } from "@/components/team/FlowCharts";
 import { ForecastSection } from "@/components/team/ForecastSection";
 import { LeadTimeCharts } from "@/components/team/LeadTimeCharts";
 import { QuerySection } from "@/components/team/QuerySection";
+import { periodBottleneck } from "@/lib/teamSystem";
 import { StateTimeSection } from "@/components/team/StateTimeSection";
 import { itemFilters, windowLabel, windowPhrase } from "@/lib/metricsFilters";
 import { CHART_WINDOW_DAYS } from "@/lib/windows";
@@ -49,13 +50,10 @@ export function TeamChartSections({
   const aging = useAgingWip(scope, items);
   // The diagram's state times (same query, so cached): its bottleneck over the selected period.
   const periodTimes = useStateTimes(scope, view).data;
-  const periodShare = periodTimes?.states.find(
-    (s) => s.state === periodTimes.bottleneck && s.team === periodTimes.bottleneck_team,
-  )?.share;
-  const period =
-    periodTimes?.bottleneck && periodShare !== undefined
-      ? { state: periodTimes.bottleneck, share: periodShare }
-      : null;
+  const periodState = periodTimes
+    ? periodBottleneck(periodTimes.states, periodTimes.bottleneck).state
+    : null;
+  const period = periodState === null ? null : { state: periodState };
   const chartLabel = windowLabel(view);
   return (
     <>

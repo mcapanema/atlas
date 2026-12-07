@@ -19,6 +19,7 @@ const badgeVariants = cva(
         todo: "border-dashed border-border text-muted-foreground",
         started: "bg-primary/10 text-accent-strong",
         done: "bg-secondary text-secondary-foreground",
+        watch: "border-status-watch text-status-watch",
         canceled: "border-border text-muted-foreground line-through",
       },
     },

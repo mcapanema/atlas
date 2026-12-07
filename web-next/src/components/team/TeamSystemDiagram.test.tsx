@@ -21,6 +21,7 @@ const base: TeamSystem = {
   bugShare: 0.19,
   stages: [stage("To do", { isWait: true }), stage("In Review", { isBottleneck: true })],
   bottleneck: "In Review",
+  split: null,
   forecastP85: "2027-02-02",
   forecastRemaining: 227,
   wip: 6,
@@ -42,6 +43,47 @@ describe("TeamSystemDiagram", () => {
     expect(text[3]).toContain("Completions");
     expect(text[4]).toContain("Forecast P85");
     expect(text[4]).toContain("2 Feb 2027");
+  });
+
+  it("shows each stage's share as its figure and badges the bottleneck in the watch tone", () => {
+    const { container } = render(
+      <TeamSystemDiagram
+        system={{
+          ...base,
+          stages: [stage("In Review", { share: 0.39, isBottleneck: true })],
+        }}
+      />,
+    );
+    expect(items()[1]).toHaveTextContent("39%");
+    expect(screen.getByText("Bottleneck").className).toContain("text-status-watch");
+    expect(container.innerHTML).not.toContain("ring-primary");
+  });
+
+  it("says the time splits when no state leads by the margin", () => {
+    render(
+      <TeamSystemDiagram
+        system={{
+          ...base,
+          bottleneck: null,
+          split: ["In Progress", "In Review"],
+          stages: [stage("In Progress", { share: 0.39 }), stage("In Review", { share: 0.38 })],
+        }}
+      />,
+    );
+    expect(
+      screen.getByText("In Progress and In Review split the in-progress time (39% / 38%)."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Bottleneck")).not.toBeInTheDocument();
+  });
+
+  it("has a heading and an unplaced-items sentence a reader can parse", () => {
+    render(<TeamSystemDiagram system={{ ...base, wip: 17, stages: [stage("A", { wip: 13 })] }} />);
+    expect(screen.getByRole("heading", { name: "How work moves" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "4 of the 17 items in progress have no state history, so no stage shows them.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("marks the bottleneck with text", () => {
@@ -89,7 +131,9 @@ describe("TeamSystemDiagram", () => {
 
   it("says why stage counts add up to less than the work in progress", () => {
     const { rerender } = render(<TeamSystemDiagram system={{ ...base, wip: 17 }} />);
-    expect(screen.getByText(/place 6 of the 17 items in progress/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/11 of the 17 items in progress have no state history/),
+    ).toBeInTheDocument();
     rerender(<TeamSystemDiagram system={base} />);
     expect(screen.queryByText(/items in progress/)).not.toBeInTheDocument();
   });
@@ -167,8 +211,8 @@ describe("TeamSystemDiagram", () => {
     const text = items().map((li) => li.textContent ?? "");
     expect(text[0]).toContain("70 a week");
     expect(text[0]).toContain("New work coming in, average week in this period.");
-    expect(text[1]).toContain("Typical wait here · 3 here now · 25% of in-progress time");
-    expect(text[2]).toContain("Typical time here · 3 here now · 25% of in-progress time");
+    expect(text[1]).toContain("of in-progress time · typical wait here 1d 2h · 3 here now");
+    expect(text[2]).toContain("of in-progress time · typical time here 1d 2h · 3 here now");
     expect(text[3]).toContain("72 a week");
     expect(text[3]).toContain("Work finished, average week in this period.");
     expect(text[3]).toContain("About 1.5 weeks of work in progress at this pace.");
@@ -177,7 +221,9 @@ describe("TeamSystemDiagram", () => {
   it("counts stage items at the range end under a custom range", () => {
     render(<TeamSystemDiagram system={base} ranged />);
     const text = items().map((li) => li.textContent ?? "");
-    expect(text[2]).toContain("Typical time here · 3 here at range end · 25% of in-progress time");
+    expect(text[2]).toContain(
+      "of in-progress time · typical time here 1d 2h · 3 here at range end",
+    );
     expect(text[2]).not.toContain("here now");
   });
 

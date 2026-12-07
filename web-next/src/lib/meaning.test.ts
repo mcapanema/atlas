@@ -91,23 +91,23 @@ describe("loadMeaning", () => {
 });
 
 describe("stageMeaning", () => {
-  const stage = { state: "In Review", wip: 8, medianSeconds: DAY, share: 0.53 };
+  const stage = { state: "In Review", wip: 8, medianSeconds: 74_880, share: 0.38 };
 
-  it("describes a working stage", () => {
+  it("leads a stage with its typical time and count, the share being the figure", () => {
     expect(stageMeaning({ ...stage, isWait: false, isBottleneck: false })).toBe(
-      "Typical time here · 8 here now · 53% of in-progress time",
+      "of in-progress time · typical time here 20h 48m · 8 here now",
     );
   });
 
   it("says wait for a waiting state", () => {
     expect(stageMeaning({ ...stage, isWait: true, isBottleneck: false })).toBe(
-      "Typical wait here · 8 here now · 53% of in-progress time",
+      "of in-progress time · typical wait here 20h 48m · 8 here now",
     );
   });
 
   it("counts at the range end under a custom range", () => {
     expect(stageMeaning({ ...stage, isWait: false, isBottleneck: false }, true)).toBe(
-      "Typical time here · 8 here at range end · 53% of in-progress time",
+      "of in-progress time · typical time here 20h 48m · 8 here at range end",
     );
   });
 });

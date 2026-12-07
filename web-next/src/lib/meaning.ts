@@ -41,11 +41,11 @@ export function loadMeaning(loadWeeks: number | null): string {
   return loadWeeks === null ? "—" : `${loadPhrase(loadWeeks)}.`;
 }
 
-/** `ranged`: a custom range, whose stage counts are taken at its end, not today. */
+/** `ranged`: a custom range, whose stage counts are taken at its end, not today. The share is the card's figure. */
 export function stageMeaning(s: StageReading, ranged = false): string {
-  const typical = s.isWait ? "Typical wait here" : "Typical time here";
+  const typical = s.isWait ? "typical wait here" : "typical time here";
   const when = ranged ? "at range end" : "now";
-  return `${typical} · ${s.wip} here ${when} · ${Math.round(s.share * 100)}% of in-progress time`;
+  return `of in-progress time · ${typical} ${formatSeconds(s.medianSeconds)} · ${s.wip} here ${when}`;
 }
 
 export function forecastMeaning(remaining: number, basisDays: number): string {

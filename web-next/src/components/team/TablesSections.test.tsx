@@ -145,10 +145,9 @@ const times = (over: Partial<StateTimes> = {}): StateTimes => ({
 });
 
 describe("StateTimeSection", () => {
-  it("names the bottleneck and wait states in words", () => {
+  it("names wait states in words, with no second bottleneck badge", () => {
     render(<StateTimeSection data={times()} order={order} />);
-    // Same accent badge as the diagram; red is reserved for breach.
-    expect(screen.getByText("90-day bottleneck")).toHaveClass("bg-primary");
+    expect(screen.queryByText("90-day bottleneck")).not.toBeInTheDocument();
     expect(screen.getByText("wait")).toBeInTheDocument();
     expect(screen.getByText("<1%")).toBeInTheDocument();
     expect(screen.getByText("50%")).toBeInTheDocument();
@@ -164,25 +163,15 @@ describe("StateTimeSection", () => {
     expect(screen.getByRole("columnheader", { name: "In this state now" })).toBeInTheDocument();
   });
 
-  it("names the selected period's bottleneck when it differs from the 90-day one", () => {
+  it("notes the 90-day leader plainly when the period's differs", () => {
     const { rerender } = render(
-      <StateTimeSection
-        data={times()}
-        order={order}
-        period={{ state: "In Progress", share: 0.62 }}
-      />,
+      <StateTimeSection data={times()} order={order} period={{ state: "In Progress" }} />,
     );
     expect(
-      screen.getByText(
-        "In the selected period, In Progress holds the most in-progress time (62%).",
-      ),
+      screen.getByText("Over the last 90 days, In Review holds the most time (<1%)."),
     ).toBeInTheDocument();
-    rerender(
-      <StateTimeSection data={times()} order={order} period={{ state: "In Review", share: 0.4 }} />,
-    );
-    expect(screen.queryByText(/In the selected period/)).not.toBeInTheDocument();
-    rerender(<StateTimeSection data={times()} order={order} period={null} />);
-    expect(screen.queryByText(/In the selected period/)).not.toBeInTheDocument();
+    rerender(<StateTimeSection data={times()} order={order} period={{ state: "In Review" }} />);
+    expect(screen.queryByText(/Over the last 90 days/)).not.toBeInTheDocument();
   });
 
   it("explains a missing bottleneck", () => {

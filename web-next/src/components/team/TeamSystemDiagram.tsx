@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -5,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatDay } from "../../lib/dates";
-import { formatSeconds } from "../../lib/duration";
 import {
   forecastMeaning,
   loadMeaning,
@@ -56,24 +56,31 @@ function Node({
   label,
   help,
   badge,
-  bottleneck,
+  arrow = false,
   children,
 }: {
   label: string;
   help?: string;
   badge?: string;
-  bottleneck?: boolean;
+  /** A chevron before the card, from `sm` up: work flows into this node from the one before. */
+  arrow?: boolean;
   children: ReactNode;
 }) {
   return (
-    <li className={`min-w-0 flex-1 basis-40 rounded-xl ${bottleneck ? "ring-2 ring-primary" : ""}`}>
-      <Card size="sm" className="h-full">
+    <li className="flex min-w-0 flex-1 basis-40 items-center gap-1">
+      {arrow ? (
+        <ChevronRight
+          aria-hidden
+          className="hidden size-4 shrink-0 text-muted-foreground sm:block"
+        />
+      ) : null}
+      <Card size="sm" className="h-full min-w-0 flex-1">
         <CardContent className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-xs wrap-anywhere text-muted-foreground">
               {help ? <HelpLabel label={label} help={[help]} /> : label}
             </span>
-            {badge ? <Badge>{badge}</Badge> : null}
+            {badge ? <Badge variant="watch">{badge}</Badge> : null}
           </div>
           {children}
         </CardContent>
@@ -105,12 +112,8 @@ function Rate({
 
 function Stage({ s, ranged }: { s: StageReading; ranged: boolean }) {
   return (
-    <Node
-      label={s.state}
-      badge={s.isBottleneck ? "Bottleneck" : undefined}
-      bottleneck={s.isBottleneck}
-    >
-      <Figure>{formatSeconds(s.medianSeconds)}</Figure>
+    <Node arrow label={s.state} badge={s.isBottleneck ? "Bottleneck" : undefined}>
+      <Figure>{Math.round(s.share * 100)}%</Figure>
       <Sub>{stageMeaning(s, ranged)}</Sub>
     </Node>
   );
@@ -144,7 +147,7 @@ function Forecast({
     );
   }
   return (
-    <Node label="Forecast P85" help={REMAINING_SHORT}>
+    <Node arrow label="Forecast P85" help={REMAINING_SHORT}>
       {body}
     </Node>
   );
@@ -167,10 +170,22 @@ export function TeamSystemDiagram({
 }) {
   const { loadWeeks, bugShare, wip } = system;
   const placed = system.stages.reduce((sum, s) => sum + s.wip, 0);
+  const shareOf = (state: string) =>
+    Math.round((system.stages.find((s) => s.state === state)?.share ?? 0) * 100);
+  const splitShares = system.split
+    ? `${shareOf(system.split[0])}% / ${shareOf(system.split[1])}%`
+    : "";
   const forecastDate = system.forecastP85 === null ? null : formatForecast(system.forecastP85);
   return (
     <div className="flex flex-col gap-3">
-      <ol role="list" aria-label="How work moves through the team" className="flex flex-wrap gap-3">
+      <h2 id="how-work-moves" className="text-base font-medium">
+        How work moves
+      </h2>
+      <ol
+        role="list"
+        aria-label="How work moves through the team"
+        className="flex flex-col gap-3 sm:flex-row sm:flex-wrap"
+      >
         <Node label="Arrivals">
           <Rate
             value={system.arrivalsPerWeek}
@@ -182,7 +197,7 @@ export function TeamSystemDiagram({
         {system.stages.map((s) => (
           <Stage key={s.state} s={s} ranged={ranged} />
         ))}
-        <Node label="Completions">
+        <Node label="Completions" arrow>
           <Rate
             value={system.completionsPerWeek}
             why="Too few days of history in this window."
@@ -205,8 +220,13 @@ export function TeamSystemDiagram({
       {placed < wip && system.stages.length > 0 ? (
         // Queue counts replay each item's state events; an in-progress item with none can't be placed.
         <p className="max-w-prose text-sm text-pretty text-muted-foreground">
-          The stages above place {placed} of the {wip} items in progress by the state their history
-          shows now; the rest can&rsquo;t be placed.
+          {wip - placed} of the {wip} items in progress have no state history, so no stage shows
+          them.
+        </p>
+      ) : null}
+      {system.split ? (
+        <p className="max-w-prose text-sm text-pretty text-muted-foreground">
+          {system.split[0]} and {system.split[1]} split the in-progress time ({splitShares}).
         </p>
       ) : null}
       {onRetryBugs ? (

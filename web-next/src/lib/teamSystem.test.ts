@@ -2,7 +2,34 @@ import { describe, expect, it } from "vitest";
 
 import type { Forecast } from "../api/forecasts";
 import type { BugMetrics, FlowHistory, FlowMetrics, StateTimes } from "../api/metrics";
-import { deriveTeamSystem } from "./teamSystem";
+import { deriveTeamSystem, periodBottleneck } from "./teamSystem";
+
+const stage = (state: string, share: number) => ({ state, share });
+
+describe("periodBottleneck", () => {
+  it("names no bottleneck when the top two shares are within the margin", () => {
+    const r = periodBottleneck(
+      [stage("In Progress", 0.39), stage("In Review", 0.38), stage("QA", 0.23)],
+      "In Progress",
+    );
+    expect(r).toEqual({ state: null, split: ["In Progress", "In Review"] });
+  });
+
+  it("keeps the named bottleneck when it leads by the margin or more", () => {
+    expect(periodBottleneck([stage("A", 0.5), stage("B", 0.45)], "A")).toEqual({
+      state: "A",
+      split: null,
+    });
+  });
+
+  it("never calls one state a split, and follows the API's null", () => {
+    expect(periodBottleneck([stage("A", 1)], "A")).toEqual({ state: "A", split: null });
+    expect(periodBottleneck([stage("A", 0.6), stage("B", 0.4)], null)).toEqual({
+      state: null,
+      split: null,
+    });
+  });
+});
 
 // A 7-day window is 8 history points: a baseline day plus 7 days (7 deltas).
 function history(points: Array<[number, number]>): FlowHistory {
@@ -43,7 +70,7 @@ function stateTimes(rows: Array<[string, boolean]>, bottleneck: string | null): 
       wait_state,
       queue: i + 1,
       median_seconds: 100 * (i + 1),
-      share: 0.25,
+      share: 0.5 - 0.2 * i,
       total_seconds: 1,
       items: 1,
       team: null,
@@ -134,7 +161,7 @@ describe("deriveTeamSystem", () => {
       state: "Review",
       wip: 1,
       medianSeconds: 100,
-      share: 0.25,
+      share: 0.5,
       isWait: true,
       isBottleneck: true,
     });
