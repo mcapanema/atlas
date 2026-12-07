@@ -19,7 +19,10 @@ export function TeamRiskSections({
   order,
   forecast,
   netNote,
+  clears,
 }: {
+  /** False when the backlog isn't shrinking at this pace. */
+  clears?: boolean | null;
   /** Net-pace sentence for the forecast card, when worth saying. */
   netNote?: string | null;
   scope: Required<Pick<MetricsScope, "teamId">>;
@@ -37,7 +40,13 @@ export function TeamRiskSections({
       <QuerySection title="In progress now" query={aging}>
         {(a) => (a.items.length > 0 ? <AgingWorkSection data={a} order={order} /> : null)}
       </QuerySection>
-      <ForecastSection scope={scope} filters={items} forecast={forecast} netNote={netNote} />
+      <ForecastSection
+        scope={scope}
+        filters={items}
+        forecast={forecast}
+        netNote={netNote}
+        clears={clears}
+      />
     </ChartGroup>
   );
 }

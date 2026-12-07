@@ -39,14 +39,20 @@ const accuracy = (evaluated: number, hit: number | null = 1) => ({
 });
 
 // The page owns the one forecast query and hands it to the section.
-function Harness({ netNote }: { netNote?: string | null }) {
+function Harness({ netNote, clears }: { netNote?: string | null; clears?: boolean | null }) {
   const forecast = useForecast({ teamId: "t1" }, { filters: {} });
   return (
-    <ForecastSection scope={{ teamId: "t1" }} filters={{}} forecast={forecast} netNote={netNote} />
+    <ForecastSection
+      scope={{ teamId: "t1" }}
+      filters={{}}
+      forecast={forecast}
+      netNote={netNote}
+      clears={clears}
+    />
   );
 }
 
-function show(f: object, acc: object, netNote?: string | null) {
+function show(f: object, acc: object, netNote?: string | null, clears?: boolean | null) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
     if (url.startsWith("/api/forecasts/accuracy")) return jsonResponse(acc);
@@ -69,7 +75,7 @@ function show(f: object, acc: object, netNote?: string | null) {
     }
     return jsonResponse({}, 404);
   });
-  return renderWithClient(<Harness netNote={netNote} />);
+  return renderWithClient(<Harness netNote={netNote} clears={clears} />);
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -94,6 +100,21 @@ describe("ForecastSection", () => {
       "Half the simulations finished by this date.",
     );
     expect(document.querySelector("dt[title]")).toBeNull();
+  });
+
+  it("warns above the dates when the forecast won't clear", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82), null, false);
+    const warning = await screen.findByText(
+      "Won't clear at this pace. The dates below assume nothing new arrives.",
+    );
+    const p50 = screen.getByText("P50 finish");
+    expect(warning.compareDocumentPosition(p50) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it.each([true, null])("does not warn when clears is %s", async (clears) => {
+    show(forecast(ago(2)), accuracy(12, 0.82), null, clears);
+    await screen.findByText("P50 finish");
+    expect(screen.queryByText(/Won't clear at this pace/)).not.toBeInTheDocument();
   });
 
   it("shows the net note under the forecast date", async () => {

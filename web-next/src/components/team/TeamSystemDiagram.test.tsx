@@ -317,3 +317,26 @@ it("does not flag a forecast when arrivals are well below completions", () => {
   render(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: 10, completionsPerWeek: 72 }} />);
   expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
 });
+
+it("leads with won't-clear when the backlog isn't shrinking", () => {
+  render(
+    <TeamSystemDiagram
+      system={{ ...base, arrivalsPerWeek: 53, completionsPerWeek: 53, forecastP85: "2027-01-12" }}
+    />,
+  );
+  const node = items()[4];
+  expect(within(node).getByText("Won't clear at this pace")).toBeInTheDocument();
+  expect(node.textContent).toContain("Only if nothing new arrives:");
+  expect(node.textContent).toContain("by 12 Jan 2027");
+  expect(within(node).getByText("Assumes no new work")).toBeInTheDocument();
+  expect(node.querySelector(".font-mono")).toBeNull();
+});
+
+it("shows the date when the pace is unknown", () => {
+  render(
+    <TeamSystemDiagram system={{ ...base, arrivalsPerWeek: null, forecastP85: "2027-01-12" }} />,
+  );
+  const node = items()[4];
+  expect(within(node).getByText("12 Jan 2027")).toBeInTheDocument();
+  expect(within(node).queryByText("Won't clear at this pace")).not.toBeInTheDocument();
+});

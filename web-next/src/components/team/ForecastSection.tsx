@@ -19,7 +19,7 @@ import {
 } from "@/lib/readings";
 import { basisDays } from "@/lib/teamSystem";
 import { firstSentence } from "@/lib/firstSentence";
-import { NO_NEW_WORK, REMAINING_HELP } from "@/lib/meaning";
+import { NO_NEW_WORK, REMAINING_HELP, WONT_CLEAR } from "@/lib/meaning";
 import { ChartCard, ChartEmpty } from "./ChartCard";
 import { HelpLabel } from "./HelpLabel";
 import { QuerySection } from "./QuerySection";
@@ -197,8 +197,10 @@ function Body({
   target,
   onTarget,
   netNote,
+  clears,
 }: {
   netNote?: string | null;
+  clears?: boolean | null;
   forecast: Forecast;
   /** The real backlog size, shown beside the what-if input. */
   real: number;
@@ -231,6 +233,11 @@ function Body({
   });
   return (
     <>
+      {clears === false ? (
+        <p className="text-sm font-medium">
+          {WONT_CLEAR}. The dates below assume nothing new arrives.
+        </p>
+      ) : null}
       <dl className="flex flex-wrap gap-x-8 gap-y-4">
         <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
           <dt className="text-xs text-muted-foreground">
@@ -294,7 +301,10 @@ export function ForecastSection({
   filters,
   forecast,
   netNote,
+  clears,
 }: {
+  /** False when the backlog isn't shrinking at this pace, so the dates are conditional. */
+  clears?: boolean | null;
   scope: Required<Pick<MetricsScope, "teamId">>;
   filters: MetricsFilters;
   /** Net-pace sentence when the forecast's no-new-work assumption is a stretch. */
@@ -342,6 +352,7 @@ export function ForecastSection({
               target={target}
               onTarget={setTarget}
               netNote={netNote}
+              clears={clears}
             />
           </ChartCard>
         );

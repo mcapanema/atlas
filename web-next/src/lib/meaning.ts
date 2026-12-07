@@ -44,9 +44,37 @@ export function stageMeaning(s: StageReading, ranged = false): string {
   return `of in-progress time · ${typical} ${formatSeconds(s.medianSeconds)} · ${s.wip} here ${when}`;
 }
 
+function remainingItems(remaining: number): string {
+  return remaining === 1 ? "1 remaining item is" : `${remaining} remaining items are`;
+}
+
+function lastDays(basisDays: number): string {
+  return `the last ${basisDays} ${basisDays === 1 ? "day" : "days"}`;
+}
+
 export function forecastMeaning(remaining: number, basisDays: number): string {
-  const items = remaining === 1 ? "1 remaining item is" : `${remaining} remaining items are`;
-  return `85% chance the ${items} done by then if nothing new arrives, based on the last ${basisDays} ${basisDays === 1 ? "day" : "days"}.`;
+  return `85% chance the ${remainingItems(remaining)} done by then if nothing new arrives, based on ${lastDays(basisDays)}.`;
+}
+
+export const WONT_CLEAR = "Won't clear at this pace";
+
+/** The forecast date worded as conditional, for a backlog that isn't shrinking. */
+export function onlyIfNothingArrives(remaining: number, basisDays: number, date: string): string {
+  return `Only if nothing new arrives: 85% chance the ${remainingItems(remaining)} done by ${date}, based on ${lastDays(basisDays)}.`;
+}
+
+/** Net weekly change at or beyond which the backlog counts as shrinking or growing. */
+const NET_THRESHOLD = 0.5;
+
+/** Whether completions outpace arrivals; null when either rate is unknown or nothing completes. */
+export function backlogShrinks(
+  arrivalsPerWeek: number | null,
+  completionsPerWeek: number | null,
+): boolean | null {
+  if (arrivalsPerWeek === null || completionsPerWeek === null || completionsPerWeek <= 0) {
+    return null;
+  }
+  return completionsPerWeek - arrivalsPerWeek >= NET_THRESHOLD;
 }
 
 /** Arrivals at or above this share of completions make "if nothing new arrives" a stretch. */
@@ -64,8 +92,9 @@ export function netFlowDetail(
   }
   if (arrivalsPerWeek < ARRIVALS_FLAG_SHARE * completionsPerWeek) return null;
   const net = completionsPerWeek - arrivalsPerWeek;
-  if (net >= 0.5) return `The backlog shrinks by about ${rateMeaning(net)} net in this period.`;
-  if (net <= -0.5) {
+  if (net >= NET_THRESHOLD)
+    return `The backlog shrinks by about ${rateMeaning(net)} net in this period.`;
+  if (net <= -NET_THRESHOLD) {
     return `Arrivals outpace completions, so the backlog grows by about ${rateMeaning(-net)} net in this period.`;
   }
   return "Arrivals keep pace with completions in this period, so the backlog isn't shrinking.";

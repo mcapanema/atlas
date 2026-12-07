@@ -7,12 +7,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatDay } from "../../lib/dates";
 import {
+  backlogShrinks,
   forecastMeaning,
   netFlowDetail,
   NO_NEW_WORK,
+  onlyIfNothingArrives,
   rateMeaning,
   REMAINING_SHORT,
   stageMeaning,
+  WONT_CLEAR,
 } from "../../lib/meaning";
 import type { ForecastConfidence } from "../../lib/readings";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
@@ -137,12 +140,43 @@ function shownOnlyWithDate(
   return !node.failed && node.remaining !== 0 && node.date !== null ? detail : null;
 }
 
+/** The date as a figure, or, when the backlog won't clear, the verdict first and the date as a condition. */
+function ForecastDate({
+  date,
+  remaining,
+  basisDays,
+  clears,
+  netDetail,
+}: {
+  date: string;
+  remaining: number | null;
+  basisDays: number | null;
+  clears: boolean | null;
+  netDetail: string | null;
+}) {
+  const wontClear = clears === false;
+  return (
+    <>
+      {wontClear ? <p className="text-sm font-medium">{WONT_CLEAR}</p> : <Figure>{date}</Figure>}
+      {remaining === null || basisDays === null ? null : (
+        <Sub>
+          {wontClear
+            ? onlyIfNothingArrives(remaining, basisDays, date)
+            : forecastMeaning(remaining, basisDays)}
+        </Sub>
+      )}
+      {netDetail ? <Sub>{netDetail}</Sub> : null}
+    </>
+  );
+}
+
 function Forecast({
   date,
   remaining,
   basisDays,
   confidence,
   netDetail: netDetailIfAny,
+  clears,
   onRetry,
 }: {
   date: string | null;
@@ -150,6 +184,7 @@ function Forecast({
   basisDays: number | null;
   confidence?: ForecastConfidence;
   netDetail: string | null;
+  clears: boolean | null;
   onRetry?: () => void;
 }) {
   const netDetail = shownOnlyWithDate(netDetailIfAny, { date, remaining, failed: !!onRetry });
@@ -161,13 +196,13 @@ function Forecast({
     body = <NotAvailable why="Not enough delivery history to forecast." />;
   } else {
     body = (
-      <>
-        <Figure>{date}</Figure>
-        {remaining === null || basisDays === null ? null : (
-          <Sub>{forecastMeaning(remaining, basisDays)}</Sub>
-        )}
-        {netDetail ? <Sub>{netDetail}</Sub> : null}
-      </>
+      <ForecastDate
+        date={date}
+        remaining={remaining}
+        basisDays={basisDays}
+        clears={clears}
+        netDetail={netDetail}
+      />
     );
   }
   return (
@@ -240,6 +275,7 @@ export function TeamSystemDiagram({
           basisDays={system.forecastBasisDays}
           confidence={confidence}
           netDetail={netFlowDetail(system.arrivalsPerWeek, system.completionsPerWeek)}
+          clears={backlogShrinks(system.arrivalsPerWeek, system.completionsPerWeek)}
           onRetry={onRetryForecast}
         />
       </ol>

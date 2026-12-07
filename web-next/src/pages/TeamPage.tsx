@@ -41,7 +41,7 @@ import {
   periodText,
   previousPeriod,
 } from "@/lib/metricsFilters";
-import { netFlowDetail } from "@/lib/meaning";
+import { backlogShrinks, netFlowDetail } from "@/lib/meaning";
 import { forecastConfidence, freshness, type ForecastConfidence } from "@/lib/readings";
 import { deriveTeamSystem, type TeamSystem } from "@/lib/teamSystem";
 
@@ -271,6 +271,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           order={stateOrder}
           forecast={forecast}
           netNote={system ? netFlowDetail(system.arrivalsPerWeek, system.completionsPerWeek) : null}
+          clears={system ? backlogShrinks(system.arrivalsPerWeek, system.completionsPerWeek) : null}
         />
         <TeamMetricSections
           scope={scope}

@@ -572,7 +572,7 @@ describe("TeamPage", () => {
     show("/teams?team=t1");
     await screen.findByRole("region", { name: "Completion forecast" });
     const diagram = await screen.findByRole("list", { name: /how work moves/i });
-    expect(within(diagram).getByText("10 Jan 2027")).toBeInTheDocument();
+    expect(within(diagram).getByText(/done by 10 Jan 2027/)).toBeInTheDocument();
     const section = screen.getByRole("region", { name: "Completion forecast" });
     expect(await within(section).findByText("10 Jan 2027")).toBeInTheDocument();
     const forecastCalls = fetchSpy.mock.calls.filter(([input]) => {
@@ -615,7 +615,7 @@ describe("TeamPage", () => {
     expect(within(section).getByText("10 Jan 2027")).toBeInTheDocument();
     expect(within(section).queryByText("11 Jan 2027")).not.toBeInTheDocument();
     const diagram = screen.getByRole("list", { name: /how work moves/i });
-    expect(within(diagram).getByText("10 Jan 2027")).toBeInTheDocument();
+    expect(within(diagram).getByText(/done by 10 Jan 2027/)).toBeInTheDocument();
   });
 
   it("switches team through the URL", async () => {

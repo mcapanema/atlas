@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   forecastMeaning,
+  backlogShrinks,
   netFlowDetail,
+  onlyIfNothingArrives,
   rateMeaning,
   spreadMeaning,
   stageMeaning,
@@ -140,5 +142,26 @@ describe("netFlowDetail", () => {
     expect(netFlowDetail(null, 69)).toBeNull();
     expect(netFlowDetail(63, null)).toBeNull();
     expect(netFlowDetail(5, 0)).toBeNull();
+  });
+});
+
+describe("backlogShrinks", () => {
+  it("says whether the backlog shrinks at this pace", () => {
+    expect(backlogShrinks(63, 69)).toBe(true);
+    expect(backlogShrinks(53, 53)).toBe(false);
+    expect(backlogShrinks(80, 60)).toBe(false);
+    expect(backlogShrinks(null, 60)).toBeNull();
+    expect(backlogShrinks(5, 0)).toBeNull();
+  });
+});
+
+describe("onlyIfNothingArrives", () => {
+  it("words the date as conditional", () => {
+    expect(onlyIfNothingArrives(225, 90, "12 Jan 2027")).toBe(
+      "Only if nothing new arrives: 85% chance the 225 remaining items are done by 12 Jan 2027, based on the last 90 days.",
+    );
+    expect(onlyIfNothingArrives(1, 1, "12 Jan 2027")).toBe(
+      "Only if nothing new arrives: 85% chance the 1 remaining item is done by 12 Jan 2027, based on the last 1 day.",
+    );
   });
 });
