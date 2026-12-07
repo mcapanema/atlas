@@ -342,6 +342,16 @@ it("says why an inline part failed", () => {
   expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(2);
 });
 
+it("shows no cause for an unknown failure", () => {
+  render(
+    <TeamSystemDiagram
+      system={base}
+      forecastFailure={{ error: new Error("x"), retry: () => {} }}
+    />,
+  );
+  expect(screen.getByText("Couldn't load.")).toBeInTheDocument();
+});
+
 it("does not flag a forecast when arrivals are well below completions", () => {
   render(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: 10, completionsPerWeek: 72 }} />);
   expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();

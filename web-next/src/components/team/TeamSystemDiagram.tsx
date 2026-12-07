@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { errorCause } from "./SectionError";
+import { errorCause } from "@/lib/errorCause";
 import { formatDay } from "../../lib/dates";
 import {
   backlogShrinks,
@@ -47,7 +47,7 @@ function LoadFailed({ failure, label }: { failure: Failure; label?: string }) {
     <div className="flex flex-wrap items-center gap-2">
       {label ? <span className="text-sm text-muted-foreground">{label}</span> : null}
       <span className="text-sm text-destructive">
-        Couldn&apos;t load. {errorCause(failure.error)}
+        {`Couldn't load. ${errorCause(failure.error)}`.trim()}
       </span>
       <Button variant="outline" size="sm" onClick={failure.retry}>
         Retry
