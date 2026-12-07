@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { cn } from "cn";
 
 import { useForecast, type Forecast } from "@/api/forecasts";
+import { useForecastAccuracy } from "@/api/snapshots";
 import {
   useBugMetrics,
   useDeliveryHealth,
@@ -38,7 +39,7 @@ import {
   periodText,
   previousPeriod,
 } from "@/lib/metricsFilters";
-import { freshness } from "@/lib/readings";
+import { forecastConfidence, freshness, type ForecastConfidence } from "@/lib/readings";
 import { deriveTeamSystem, type TeamSystem } from "@/lib/teamSystem";
 
 /** The team the URL names, else the last one viewed, else the first: never a blank picker (F7). */
@@ -124,6 +125,15 @@ function signalsOf(
   };
 }
 
+/** Undefined until both the forecast and its accuracy history have loaded. */
+function confidenceOf(
+  forecast: Q<Forecast>,
+  accuracy: ReturnType<typeof useForecastAccuracy>,
+): ForecastConfidence | undefined {
+  if (!forecast.data || !accuracy.data) return undefined;
+  return forecastConfidence(forecast.data, accuracy.data, new Date());
+}
+
 /**
  * Health and the previous period shape the sentence, so it waits for both (loaded or
  * failed) and writes once; a failed previous period only drops the regression. A period
@@ -181,6 +191,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const stateOrder = states.data ?? [];
   const bugs = useBugMetrics(team.id, view);
   const forecast = useForecast(scope, { filters: itemFilters(filters) });
+  const accuracy = useForecastAccuracy(scope);
 
   const { system, failed } = readSystem({ history, metrics, stateTimes, states, bugs, forecast });
   // A new period or filter keeps the last reading on screen, dimmed, until the new one
@@ -220,6 +231,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
             <TeamSystemDiagram
               system={system}
               ranged={isRanged(filters)}
+              confidence={confidenceOf(forecast, accuracy)}
               onRetryBugs={bugs.isError ? () => void bugs.refetch() : undefined}
               onRetryForecast={forecast.isError ? () => void forecast.refetch() : undefined}
             />

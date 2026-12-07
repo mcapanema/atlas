@@ -50,7 +50,7 @@ export function stageMeaning(s: StageReading, ranged = false): string {
 
 export function forecastMeaning(remaining: number, basisDays: number): string {
   const items = remaining === 1 ? "1 remaining item is" : `${remaining} remaining items are`;
-  return `85% chance the ${items} done by then, based on the last ${basisDays} ${basisDays === 1 ? "day" : "days"}.`;
+  return `85% chance the ${items} done by then if nothing new arrives, based on the last ${basisDays} ${basisDays === 1 ? "day" : "days"}.`;
 }
 
 /** What the forecast's Remaining counts (the forecasting service's open count and remaining rules). */

@@ -201,7 +201,7 @@ describe("TeamSystemDiagram", () => {
     render(<TeamSystemDiagram system={base} />);
     expect(
       screen.getByText(
-        "85% chance the 227 remaining items are done by then, based on the last 90 days.",
+        "85% chance the 227 remaining items are done by then if nothing new arrives, based on the last 90 days.",
       ),
     ).toBeInTheDocument();
   });
@@ -249,5 +249,19 @@ describe("TeamSystemDiagram", () => {
   it("gives an honest reason when the forecast failed to load", () => {
     render(<TeamSystemDiagram system={{ ...base, forecastP85: null, forecastRemaining: null }} />);
     expect(screen.getByText("Not available")).toBeInTheDocument();
+  });
+
+  it("flags a low-confidence forecast with a badge", () => {
+    render(
+      <TeamSystemDiagram system={base} confidence={{ level: "low", reasons: ["few-evaluated"] }} />,
+    );
+    expect(within(items()[4]).getByText("Low confidence")).toBeInTheDocument();
+  });
+
+  it("shows no badge when confidence is ok or unknown", () => {
+    const { rerender } = render(<TeamSystemDiagram system={base} confidence={{ level: "ok" }} />);
+    expect(screen.queryByText("Low confidence")).not.toBeInTheDocument();
+    rerender(<TeamSystemDiagram system={base} />);
+    expect(screen.queryByText("Low confidence")).not.toBeInTheDocument();
   });
 });

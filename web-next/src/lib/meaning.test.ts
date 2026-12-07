@@ -115,19 +115,19 @@ describe("stageMeaning", () => {
 describe("forecastMeaning", () => {
   it("names the forecast's own basis", () => {
     expect(forecastMeaning(227, 90)).toBe(
-      "85% chance the 227 remaining items are done by then, based on the last 90 days.",
+      "85% chance the 227 remaining items are done by then if nothing new arrives, based on the last 90 days.",
     );
   });
 
   it("is singular for one day of basis", () => {
     expect(forecastMeaning(5, 1)).toBe(
-      "85% chance the 5 remaining items are done by then, based on the last 1 day.",
+      "85% chance the 5 remaining items are done by then if nothing new arrives, based on the last 1 day.",
     );
   });
 
   it("is singular for one item", () => {
     expect(forecastMeaning(1, 90)).toBe(
-      "85% chance the 1 remaining item is done by then, based on the last 90 days.",
+      "85% chance the 1 remaining item is done by then if nothing new arrives, based on the last 90 days.",
     );
   });
 });

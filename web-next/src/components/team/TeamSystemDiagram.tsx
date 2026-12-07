@@ -13,6 +13,7 @@ import {
   REMAINING_SHORT,
   stageMeaning,
 } from "../../lib/meaning";
+import type { ForecastConfidence } from "../../lib/readings";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
 import { HelpLabel } from "./HelpLabel";
 
@@ -123,11 +124,13 @@ function Forecast({
   date,
   remaining,
   basisDays,
+  confidence,
   onRetry,
 }: {
   date: string | null;
   remaining: number | null;
   basisDays: number | null;
+  confidence?: ForecastConfidence;
   onRetry?: () => void;
 }) {
   let body: ReactNode;
@@ -147,7 +150,12 @@ function Forecast({
     );
   }
   return (
-    <Node arrow label="Forecast P85" help={REMAINING_SHORT}>
+    <Node
+      arrow
+      label="Forecast P85"
+      help={REMAINING_SHORT}
+      badge={confidence?.level === "low" ? "Low confidence" : undefined}
+    >
       {body}
     </Node>
   );
@@ -162,9 +170,11 @@ export function TeamSystemDiagram({
   ranged = false,
   onRetryBugs,
   onRetryForecast,
+  confidence,
 }: {
   system: TeamSystem;
   ranged?: boolean;
+  confidence?: ForecastConfidence;
   onRetryBugs?: () => void;
   onRetryForecast?: () => void;
 }) {
@@ -214,6 +224,7 @@ export function TeamSystemDiagram({
           date={forecastDate}
           remaining={system.forecastRemaining}
           basisDays={system.forecastBasisDays}
+          confidence={confidence}
           onRetry={onRetryForecast}
         />
       </ol>
