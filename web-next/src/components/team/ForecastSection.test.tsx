@@ -216,7 +216,7 @@ describe("ForecastSection", () => {
       expect(screen.getByText("Actual: 227")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Use actual" })).not.toBeInTheDocument();
       // Mounted and empty before any what-if, so its first announcement isn't lost.
-      const live = input.parentElement?.querySelector("[aria-live='polite']");
+      const live = document.querySelector("p[aria-live='polite']");
       expect(live).toBeInTheDocument();
       expect(live).toBeEmptyDOMElement();
       vi.useFakeTimers();
@@ -271,17 +271,29 @@ describe("ForecastSection", () => {
       expect(forecastCalls().some((u) => u.includes("remaining="))).toBe(false);
     });
   });
-});
 
-it("folds the what-if and the distribution, leaving the dates and evidence out", async () => {
-  show(forecast(ago(2)), accuracy(12, 0.82));
-  const summary = await screen.findByText("Explore the forecast");
-  const details = summary.closest("details");
-  expect(summary.tagName).toBe("SUMMARY");
-  expect(details).not.toHaveAttribute("open");
-  expect(details).toContainElement(screen.getByLabelText("Chance of finishing by"));
-  expect(details).toContainElement(screen.getByLabelText("Assume remaining items"));
-  expect(details).toContainElement(screen.getByRole("img", { name: /Forecast finish dates/ }));
-  expect(details).not.toContainElement(screen.getByText("P50 finish"));
-  expect(details).not.toContainElement(screen.getByText(/^Based on /));
+  it("folds the what-if and the distribution, leaving the dates and evidence out", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    const summary = await screen.findByText("Explore the forecast");
+    const details = summary.closest("details");
+    expect(summary.tagName).toBe("SUMMARY");
+    expect(details).not.toHaveAttribute("open");
+    expect(details).toContainElement(screen.getByLabelText("Chance of finishing by"));
+    expect(details).toContainElement(screen.getByLabelText("Assume remaining items"));
+    expect(details).toContainElement(screen.getByRole("img", { name: /Forecast finish dates/ }));
+    expect(details).not.toContainElement(screen.getByText("P50 finish"));
+    expect(details).not.toContainElement(screen.getByText(/^Based on /));
+  });
+
+  it("keeps the what-if's explanation and reset outside the fold", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    const input = await screen.findByLabelText("Assume remaining items");
+    fireEvent.change(input, { target: { value: "100" } });
+    const note = await screen.findByText("Assuming 100 remaining items instead of 227.");
+    const details = note.closest("details");
+    expect(details).toBeNull();
+    const reset = screen.getByRole("button", { name: "Use actual" });
+    expect(reset.closest("details")).toBeNull();
+    expect(screen.getByText("Explore the forecast").closest("details")).not.toHaveAttribute("open");
+  });
 });

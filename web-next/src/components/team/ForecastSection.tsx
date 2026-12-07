@@ -145,12 +145,8 @@ function AssumeRemaining({
   real,
   draft,
   onDraft,
-  assumed,
-  busy,
 }: {
   real: number;
-  assumed: number | undefined;
-  busy: boolean;
   draft: string;
   onDraft: (value: string) => void;
 }) {
@@ -167,11 +163,26 @@ function AssumeRemaining({
         onChange={(e) => onDraft(e.target.value)}
       />
       <span className="text-sm text-muted-foreground">Actual: {real}</span>
-      {draft !== "" ? (
-        <Button variant="ghost" size="sm" onClick={() => onDraft("")}>
-          Use actual
-        </Button>
-      ) : null}
+    </div>
+  );
+}
+
+/** Why the dates changed, kept beside them (not in the fold) with the way back to the real backlog. */
+function AssumedNote({
+  real,
+  draft,
+  onDraft,
+  assumed,
+  busy,
+}: {
+  real: number;
+  assumed: number | undefined;
+  busy: boolean;
+  draft: string;
+  onDraft: (value: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
       {/* Always mounted: a live region added together with its first text may not be announced. */}
       <p aria-live="polite" className="text-sm text-muted-foreground">
         {assumed === undefined
@@ -180,6 +191,11 @@ function AssumeRemaining({
             ? "Updating…"
             : `Assuming ${assumed} remaining items instead of ${real}.`}
       </p>
+      {draft !== "" ? (
+        <Button variant="ghost" size="sm" onClick={() => onDraft("")}>
+          Use actual
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -273,6 +289,7 @@ function Body({
           iso={completion.p95_date}
         />
       </dl>
+      <AssumedNote real={real} draft={draft} onDraft={onDraft} assumed={assumed} busy={busy} />
       {netNote && forecast.remaining > 0 ? (
         <p className="text-sm text-muted-foreground">
           {NO_NEW_WORK}. {netNote}
@@ -287,13 +304,7 @@ function Body({
       ) : null}
       {accuracy ? <Accuracy accuracy={accuracy} trusted={confidence.level === "ok"} /> : null}
       <Explore>
-        <AssumeRemaining
-          real={real}
-          draft={draft}
-          onDraft={onDraft}
-          assumed={assumed}
-          busy={busy}
-        />
+        <AssumeRemaining real={real} draft={draft} onDraft={onDraft} />
         <TargetOdds
           scope={scope}
           filters={filters}
