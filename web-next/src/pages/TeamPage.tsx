@@ -1,5 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { cn } from "cn";
 
@@ -24,7 +24,8 @@ import { TeamHeader } from "@/components/team/TeamHeader";
 import { TeamMetricSections } from "@/components/team/TeamMetricSections";
 import { TeamSystemDiagram } from "@/components/team/TeamSystemDiagram";
 import { Skeleton } from "@/components/ui/skeleton";
-import { teamHeadline } from "@/lib/headline";
+import { bugSpike } from "@/lib/bugs";
+import { teamHeadline, worstRegression } from "@/lib/headline";
 import { useLastTeam } from "@/lib/lastTeam";
 import {
   applyFiltersToSearchParams,
@@ -32,7 +33,9 @@ import {
   filtersFromSearchParams,
   isRanged,
   itemFilters,
+  periodDays,
   periodText,
+  previousPeriod,
 } from "@/lib/metricsFilters";
 import { freshness } from "@/lib/readings";
 import { deriveTeamSystem } from "@/lib/teamSystem";
@@ -105,6 +108,21 @@ function readSystem(q: {
   return { system, failed };
 }
 
+/** What the headline may lead with: the worst regression, a bug spike, and what it is compared with. */
+function signalsOf(
+  view: MetricsFilters,
+  now: FlowMetrics | undefined,
+  previous: FlowMetrics | undefined,
+  bugs: BugMetrics | undefined,
+) {
+  const days = periodDays(view);
+  return {
+    regression: now ? worstRegression(now, previous) : null,
+    bugSpike: bugSpike(bugs),
+    comparedWith: days === 1 ? "the previous day" : `the previous ${days} days`,
+  };
+}
+
 function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [last, setLast] = useLastTeam();
@@ -128,6 +146,9 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const stateTimes = useStateTimes(scope, view);
   const states = useWorkItemStates(scope);
   const health = useDeliveryHealth(scope, view);
+  // One "today" per mount, so the previous period's query key stays stable across renders.
+  const [today] = useState(() => new Date());
+  const previousFlow = useFlowMetrics(scope, previousPeriod(view, today));
   const stateOrder = states.data ?? [];
   const bugs = useBugMetrics(team.id, view);
   const forecast = useForecast(scope, { filters: itemFilters(filters) });
@@ -147,7 +168,15 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         filters={filters}
         states={stateOrder}
         // Health shapes the sentence, so it waits for health (loaded or failed) and writes once.
-        headline={system && !health.isPending ? teamHeadline(system, health.data) : null}
+        headline={
+          system && !health.isPending
+            ? teamHeadline(
+                system,
+                health.data,
+                signalsOf(view, metrics.data, previousFlow.data, bugs.data),
+              )
+            : null
+        }
         period={periodText(filters, metrics.data)}
         fresh={freshness(history.data?.data_as_of ?? null, new Date())}
         // State options belong to the team, so its excluded states don't carry over.
@@ -178,7 +207,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         ) : (
           <Skeleton className="h-32 w-full" />
         )}
-        <TeamMetricSections scope={scope} view={view} health={health} />
+        <TeamMetricSections scope={scope} view={view} health={health} previous={previousFlow} />
         <TeamChartSections scope={scope} view={view} order={stateOrder} forecast={forecast} />
       </div>
     </div>

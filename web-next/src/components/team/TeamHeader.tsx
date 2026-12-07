@@ -1,8 +1,9 @@
 import { TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
 
 import type { MetricsFilters } from "@/api/metrics";
 import type { Team } from "@/api/teams";
+import { BandWord } from "@/components/team/BandWord";
+import type { Headline } from "@/lib/headline";
 import { CheckFilter, PeriodControl } from "@/components/team/FilterControls";
 import { Button } from "@/components/ui/button";
 import { TeamSyncButton } from "@/components/team/TeamSyncButton";
@@ -32,6 +33,21 @@ function FreshnessStamp({ fresh }: { fresh: Freshness }) {
   );
 }
 
+/** What got worse in the watch tone (a word carries it, not only the tint), then the rest. */
+function HeadlineText({ headline: { risk, rest } }: { headline: Headline }) {
+  return (
+    <>
+      {risk ? (
+        <BandWord tone="watch" size="text-lg">
+          {risk}
+        </BandWord>
+      ) : null}
+      {risk && rest ? " " : null}
+      {rest ? <span className="text-muted-foreground">{rest}</span> : null}
+    </>
+  );
+}
+
 /** The page's lead: headline, then team, period and item filters, with Sync last. */
 export function TeamHeader({
   teams,
@@ -48,7 +64,7 @@ export function TeamHeader({
   team: Team;
   filters: MetricsFilters;
   states: string[];
-  headline: ReactNode;
+  headline: Headline | null;
   period: string | null;
   fresh: Freshness | null;
   onTeamChange: (id: string) => void;
@@ -60,7 +76,9 @@ export function TeamHeader({
   return (
     <header className="flex flex-col gap-3">
       <h1 className="text-2xl font-semibold tracking-tight">{team.name}</h1>
-      <p className="min-h-6 max-w-prose text-lg text-balance text-muted-foreground">{headline}</p>
+      <p className="min-h-6 max-w-prose text-lg font-medium text-balance">
+        {headline ? <HeadlineText headline={headline} /> : null}
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         <Select value={team.id} onValueChange={(id) => id && onTeamChange(id)} items={teamItems}>
           <SelectTrigger aria-label="Team" className="w-52">

@@ -107,6 +107,8 @@ interface Setup {
   forecast?: object;
   /** Answers a forecast asked about a target date, as a second Monte Carlo run would. */
   targeted?: object;
+  /** Answers the flow metrics asked for a period that starts in October (the previous one). */
+  previous?: object;
 }
 
 function stubApi({
@@ -116,6 +118,7 @@ function stubApi({
   hanging,
   forecast = { completion: null },
   targeted,
+  previous,
 }: Setup) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
@@ -131,7 +134,9 @@ function stubApi({
       return jsonResponse({ ...healthFixture, band: "warning" });
     if (url.startsWith("/api/metrics/dora")) return jsonResponse(doraFixture);
     if (url.startsWith("/api/metrics/bugs")) return jsonResponse({ state: "no_mapping" });
-    if (url.startsWith("/api/metrics?")) return jsonResponse(metrics);
+    if (url.startsWith("/api/metrics?")) {
+      return jsonResponse(previous && url.includes("start=2026-10") ? previous : metrics);
+    }
     if (url.startsWith("/api/work-items/states")) return jsonResponse(["To do", "In Review"]);
     if (url.startsWith("/api/metrics/lead-time-distribution")) return jsonResponse(distribution);
     if (url.startsWith("/api/metrics/aging-wip")) return jsonResponse(aging);
@@ -300,6 +305,20 @@ describe("TeamPage", () => {
     const diagram = screen.getByRole("list", { name: /how work moves/i });
     expect(within(diagram).getByText("Bottleneck")).toBeInTheDocument();
     expect(screen.getByText("Last 30 days · 5 Nov – 5 Dec 2026")).toBeInTheDocument();
+  });
+
+  it("names a custom range's comparison in the headline", async () => {
+    const lead = flowMetricsFixture.lead_time;
+    if (!lead) throw new Error("fixture has no lead time");
+    const half = { p50_seconds: lead.p50_seconds / 2 };
+    stubApi({
+      previous: { ...metrics, lead_time: { ...lead, ...half } },
+    });
+    show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
+    expect(
+      await screen.findByText(/Lead time P50 up 100% on the previous 31 days\./),
+    ).toBeVisible();
+    expect(screen.getByText(/In Review holds the most in-progress time\./)).toBeVisible();
   });
 
   it("labels the default view's range with the window it names", async () => {

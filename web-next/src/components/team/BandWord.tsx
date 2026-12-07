@@ -16,8 +16,17 @@ const FILL: Record<Tone, string> = {
 };
 
 /** A band as its word, tinted: the word carries the meaning, the tint backs it up. */
-export function BandWord({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return <span className={`text-xs font-medium ${TEXT[tone]}`}>{children}</span>;
+export function BandWord({
+  tone,
+  size = "text-xs",
+  children,
+}: {
+  tone: Tone;
+  /** `text-lg` inside the headline. */
+  size?: "text-xs" | "text-lg";
+  children: ReactNode;
+}) {
+  return <span className={`${size} font-medium ${TEXT[tone]}`}>{children}</span>;
 }
 
 /** A 0–100 bar drawn as SVG (no inline style, no arbitrary width). */

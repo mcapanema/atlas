@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { DeliveryHealth } from "../api/metrics";
-import { teamHeadline } from "./headline";
+import type { DeliveryHealth, FlowMetrics } from "../api/metrics";
+import { teamHeadline, worstRegression } from "./headline";
 import type { TeamSystem } from "./teamSystem";
 
 const sys = (o: Partial<TeamSystem>): TeamSystem => ({
@@ -19,27 +19,88 @@ const sys = (o: Partial<TeamSystem>): TeamSystem => ({
   ...o,
 });
 const healthy = { band: "healthy", score: 96.8 } as DeliveryHealth;
+const calm = { regression: null, bugSpike: null, comparedWith: "the previous 30 days" };
+const worse = { ...calm, regression: "Lead time P50 up 80%" };
 
 describe("teamHeadline", () => {
   it("names the bottleneck for a healthy team", () => {
-    expect(teamHeadline(sys({ bottleneck: "In Review" }), healthy)).toBe(
-      "Healthy (97) — watch the In Review queue.",
-    );
+    expect(teamHeadline(sys({ bottleneck: "In Review" }), healthy, calm)).toEqual({
+      risk: null,
+      rest: "Healthy (97), watch the In Review queue.",
+    });
   });
   it("names the bottleneck as the constraint without a healthy band", () => {
-    expect(teamHeadline(sys({ bottleneck: "In Review" }), undefined)).toBe(
+    expect(teamHeadline(sys({ bottleneck: "In Review" }), undefined, calm).rest).toBe(
       "In Review is the constraint and it sets the forecast.",
     );
   });
   it("flags arrivals exceeding completions", () => {
-    expect(teamHeadline(sys({ arrivalsPerWeek: 8, bottleneck: "In Review" }), healthy)).toBe(
-      "Arrivals exceed completions, and In Review is the constraint.",
-    );
-    expect(teamHeadline(sys({ arrivalsPerWeek: 8 }), undefined)).toBe(
-      "Arrivals exceed completions.",
-    );
+    expect(
+      teamHeadline(sys({ arrivalsPerWeek: 8, bottleneck: "In Review" }), healthy, calm),
+    ).toEqual({
+      risk: "Arrivals exceed completions.",
+      rest: "In Review holds the most in-progress time.",
+    });
+    expect(teamHeadline(sys({ arrivalsPerWeek: 8 }), undefined, calm)).toEqual({
+      risk: "Arrivals exceed completions.",
+      rest: "",
+    });
   });
   it("without a bottleneck says flow is steady", () => {
-    expect(teamHeadline(sys({}), healthy)).toBe("Flow is steady.");
+    expect(teamHeadline(sys({}), healthy, calm)).toEqual({ risk: null, rest: "Flow is steady." });
+  });
+  it("leads with the worst regression and names the comparison", () => {
+    expect(teamHeadline(sys({ bottleneck: "In Review" }), healthy, worse)).toEqual({
+      risk: "Lead time P50 up 80% on the previous 30 days.",
+      rest: "In Review holds the most in-progress time.",
+    });
+  });
+  it("never says Healthy while something got worse", () => {
+    const { risk, rest } = teamHeadline(sys({ bottleneck: "In Review" }), healthy, worse);
+    expect(`${risk} ${rest}`).not.toContain("Healthy");
+  });
+  it("joins a regression and a bug spike in one risk sentence", () => {
+    const spike = "Bug inflow last week was 4× the period's weekly average";
+    expect(teamHeadline(sys({}), healthy, { ...worse, bugSpike: spike }).risk).toBe(
+      "Lead time P50 up 80% on the previous 30 days; bug inflow last week was 4× the period's weekly average.",
+    );
+    expect(teamHeadline(sys({}), healthy, { ...calm, bugSpike: spike }).risk).toBe(`${spike}.`);
+  });
+  it("says the time splits when there is no single bottleneck", () => {
+    expect(teamHeadline(sys({ split: ["In Progress", "In Review"] }), healthy, worse).rest).toBe(
+      "In Progress and In Review split the in-progress time.",
+    );
+  });
+});
+
+const stats = (p50: number, p85: number) => ({
+  p50_seconds: p50,
+  p75_seconds: p85,
+  p85_seconds: p85,
+  p95_seconds: p85,
+  mean_seconds: p50,
+});
+const metrics = (o: { lead50?: number; lead85?: number; cycle85?: number; completed?: number }) =>
+  ({
+    completed: o.completed ?? 100,
+    lead_time: stats(o.lead50 ?? 100, o.lead85 ?? 200),
+    cycle_time: stats(50, o.cycle85 ?? 100),
+  }) as unknown as FlowMetrics;
+
+describe("worstRegression", () => {
+  it("ignores regressions when the previous period finished nothing", () => {
+    expect(worstRegression(metrics({ lead50: 100 }), metrics({ completed: 0 }))).toBeNull();
+    expect(worstRegression(metrics({}), undefined)).toBeNull();
+  });
+  it("picks the largest worsening at or above 25%", () => {
+    expect(worstRegression(metrics({ lead50: 180, cycle85: 195 }), metrics({}))).toBe(
+      "Cycle time P85 up 95%",
+    );
+  });
+  it("is null when everything moved under 25%", () => {
+    expect(worstRegression(metrics({ lead50: 120, lead85: 220 }), metrics({}))).toBeNull();
+  });
+  it("reports throughput falling", () => {
+    expect(worstRegression(metrics({ completed: 70 }), metrics({}))).toBe("Throughput down 30%");
   });
 });

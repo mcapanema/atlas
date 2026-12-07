@@ -1,19 +1,88 @@
-import type { DeliveryHealth } from "../api/metrics";
+import type { DeliveryHealth, DurationStats, FlowMetrics } from "../api/metrics";
 import type { TeamSystem } from "./teamSystem";
 
 const ARRIVALS_MARGIN = 1.1;
+export const REGRESSION_THRESHOLD = 0.25;
 
-/** One sentence; never states a number the inputs don't carry. */
-export function teamHeadline(system: TeamSystem, health: DeliveryHealth | undefined): string {
-  const { arrivalsPerWeek: a, completionsPerWeek: c, bottleneck } = system;
+export interface Headline {
+  /** What got worse, in the watch tone; null when nothing did. */
+  risk: string | null;
+  rest: string;
+}
+
+/** The figure that worsened most against the previous period, if by at least 25%. */
+export function worstRegression(
+  now: FlowMetrics,
+  previous: FlowMetrics | undefined,
+): string | null {
+  if (!previous || previous.completed === 0) return null;
+  const candidates = [
+    ...durations("Lead time", now.lead_time, previous.lead_time),
+    ...durations("Cycle time", now.cycle_time, previous.cycle_time),
+    worsening("Throughput", now.completed, previous.completed, "down"),
+  ];
+  const worst = candidates.reduce<Worsening | null>(
+    (best, c) => (c && c.size >= REGRESSION_THRESHOLD && c.size > (best?.size ?? 0) ? c : best),
+    null,
+  );
+  return worst ? `${worst.label} ${worst.dir} ${Math.round(worst.size * 100)}%` : null;
+}
+
+interface Worsening {
+  label: string;
+  size: number;
+  dir: "up" | "down";
+}
+
+/** How much worse `cur` is than `prev`, as a share of `prev`; null when it can't be said. */
+function worsening(label: string, cur: number, prev: number, dir: "up" | "down"): Worsening | null {
+  if (!prev) return null;
+  return { label, size: (dir === "up" ? cur - prev : prev - cur) / prev, dir };
+}
+
+function durations(label: string, cur: DurationStats | null, prev: DurationStats | null) {
+  if (!cur || !prev) return [];
+  return [
+    worsening(`${label} P50`, cur.p50_seconds, prev.p50_seconds, "up"),
+    worsening(`${label} P85`, cur.p85_seconds, prev.p85_seconds, "up"),
+  ];
+}
+
+function riskSentence(
+  system: TeamSystem,
+  signals: { regression: string | null; bugSpike: string | null; comparedWith: string },
+): string | null {
+  const { arrivalsPerWeek: a, completionsPerWeek: c } = system;
+  const parts: string[] = [];
   if (a !== null && c !== null && a > 0 && a > c * ARRIVALS_MARGIN) {
-    return bottleneck
-      ? `Arrivals exceed completions, and ${bottleneck} is the constraint.`
-      : "Arrivals exceed completions.";
+    parts.push("Arrivals exceed completions");
+  } else if (signals.regression) {
+    parts.push(`${signals.regression} on ${signals.comparedWith}`);
   }
-  if (!bottleneck) return "Flow is steady.";
+  if (signals.bugSpike) {
+    parts.push(
+      parts.length ? signals.bugSpike.replace(/^./, (ch) => ch.toLowerCase()) : signals.bugSpike,
+    );
+  }
+  return parts.length ? `${parts.join("; ")}.` : null;
+}
+
+/** Leads with what got worse; the calm sentence only when nothing did. Never states a number the inputs don't carry. */
+export function teamHeadline(
+  system: TeamSystem,
+  health: DeliveryHealth | undefined,
+  signals: { regression: string | null; bugSpike: string | null; comparedWith: string },
+): Headline {
+  const { bottleneck, split } = system;
+  const risk = riskSentence(system, signals);
+  if (risk) {
+    if (bottleneck) return { risk, rest: `${bottleneck} holds the most in-progress time.` };
+    if (split) return { risk, rest: `${split[0]} and ${split[1]} split the in-progress time.` };
+    return { risk, rest: "" };
+  }
+  if (!bottleneck) return { risk, rest: "Flow is steady." };
   if (health?.band === "healthy" && health.score !== null) {
-    return `Healthy (${Math.round(health.score)}) — watch the ${bottleneck} queue.`;
+    return { risk, rest: `Healthy (${Math.round(health.score)}), watch the ${bottleneck} queue.` };
   }
-  return `${bottleneck} is the constraint and it sets the forecast.`;
+  return { risk, rest: `${bottleneck} is the constraint and it sets the forecast.` };
 }
