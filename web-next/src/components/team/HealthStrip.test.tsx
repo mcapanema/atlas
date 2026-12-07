@@ -85,7 +85,7 @@ describe("HealthStrip", () => {
     expect(screen.queryByText(/vs previous/)).not.toBeInTheDocument();
   });
 
-  it("names the flow component the throughput trend", () => {
+  it("names the flow component throughput within the period", () => {
     render(<HealthStrip health={healthFixture} days={30} />);
     expect(screen.getByText("Throughput within the period")).toBeInTheDocument();
   });
