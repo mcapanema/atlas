@@ -59,11 +59,16 @@ export function HealthStrip({
   health,
   previous,
   days,
+  regression,
+  comparedWith,
 }: {
   health: DeliveryHealth;
   /** The previous period's health; loading or failing only drops the change. */
   previous?: DeliveryHealth;
   days: number;
+  /** The change the headline reports, when it does; health scores this period alone. */
+  regression?: string | null;
+  comparedWith?: string;
 }) {
   const { score, band } = health;
   const before = previous?.score ?? null;
@@ -91,6 +96,12 @@ export function HealthStrip({
                 <BandWord tone={TONE[band]}>{WORD[band]}</BandWord>
               </div>
               {delta && <DeltaRow delta={delta} />}
+              {regression && (
+                <p className="text-sm text-muted-foreground">
+                  Scored on this period alone; against {comparedWith},{" "}
+                  {regression.replace(/^./, (ch) => ch.toLowerCase())}.
+                </p>
+              )}
               <ul
                 className={`grid gap-x-6 gap-y-4 ${COLUMNS[health.components.length] ?? COLUMNS[5]}`}
               >

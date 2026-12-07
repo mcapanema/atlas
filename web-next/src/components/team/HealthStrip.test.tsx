@@ -33,6 +33,24 @@ describe("HealthStrip", () => {
     expect(reason).toHaveClass("text-pretty");
   });
 
+  it("says health scores the period alone when the headline reports a change", () => {
+    const { rerender } = render(
+      <HealthStrip
+        health={healthFixture}
+        days={30}
+        regression="Cycle time P85 up 93%"
+        comparedWith="the previous 30 days"
+      />,
+    );
+    expect(
+      screen.getByText(
+        "Scored on this period alone; against the previous 30 days, cycle time P85 up 93%.",
+      ),
+    ).toBeInTheDocument();
+    rerender(<HealthStrip health={healthFixture} days={30} regression={null} />);
+    expect(screen.queryByText(/Scored on this period alone/)).not.toBeInTheDocument();
+  });
+
   it("says so when health is not scored", () => {
     render(<HealthStrip health={{ ...healthFixture, score: null, band: null }} days={30} />);
     expect(screen.getByRole("heading", { name: "Health" })).toBeInTheDocument();

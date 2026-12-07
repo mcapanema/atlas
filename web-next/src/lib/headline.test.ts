@@ -40,7 +40,7 @@ describe("teamHeadline", () => {
       teamHeadline(sys({ arrivalsPerWeek: 8, bottleneck: "In Review" }), healthy, calm),
     ).toEqual({
       risk: "Arrivals exceed completions.",
-      rest: "In Review holds the most in-progress time.",
+      rest: "Health still scores 97; In Review holds the most in-progress time.",
     });
     expect(teamHeadline(sys({ arrivalsPerWeek: 8 }), undefined, calm)).toEqual({
       risk: "Arrivals exceed completions.",
@@ -53,7 +53,7 @@ describe("teamHeadline", () => {
   it("leads with the worst regression and names the comparison", () => {
     expect(teamHeadline(sys({ bottleneck: "In Review" }), healthy, worse)).toEqual({
       risk: "Lead time P50 up 80% on the previous 30 days.",
-      rest: "In Review holds the most in-progress time.",
+      rest: "Health still scores 97; In Review holds the most in-progress time.",
     });
   });
   it("never says Healthy while something got worse", () => {
@@ -79,8 +79,19 @@ describe("teamHeadline", () => {
   });
   it("says the time splits when there is no single bottleneck", () => {
     expect(teamHeadline(sys({ split: ["In Progress", "In Review"] }), healthy, worse).rest).toBe(
+      "Health still scores 97; In Progress and In Review split the in-progress time.",
+    );
+  });
+  it("keeps health out of the risk headline unless healthy", () => {
+    const warn = { band: "warning", score: 60 } as DeliveryHealth;
+    const split = sys({ split: ["In Progress", "In Review"] });
+    expect(teamHeadline(split, warn, worse).rest).toBe(
       "In Progress and In Review split the in-progress time.",
     );
+    expect(
+      teamHeadline(split, { band: "healthy", score: null } as DeliveryHealth, worse).rest,
+    ).toBe("In Progress and In Review split the in-progress time.");
+    expect(teamHeadline(sys({}), healthy, worse).rest).toBe("Health still scores 97.");
   });
 });
 
@@ -91,11 +102,18 @@ const stats = (p50: number, p85: number) => ({
   p95_seconds: p85,
   mean_seconds: p50,
 });
-const metrics = (o: { lead50?: number; lead85?: number; cycle85?: number; completed?: number }) =>
+const metrics = (o: {
+  lead50?: number;
+  lead85?: number;
+  cycle85?: number;
+  completed?: number;
+  queue50?: number | null;
+}) =>
   ({
     completed: o.completed ?? 100,
     lead_time: stats(o.lead50 ?? 100, o.lead85 ?? 200),
     cycle_time: stats(50, o.cycle85 ?? 100),
+    queue_time: o.queue50 === null ? null : stats(o.queue50 ?? 100, 100),
   }) as unknown as FlowMetrics;
 
 describe("worstRegression", () => {
@@ -118,6 +136,16 @@ describe("worstRegression", () => {
     expect(worstRegression(metrics({ lead50: 180, cycle85: 195 }), metrics({}))).toBe(
       "Cycle time P85 up 95%",
     );
+  });
+  it("ranks queue time with lead and cycle time", () => {
+    expect(worstRegression(metrics({ queue50: 551, cycle85: 193 }), metrics({}))).toBe(
+      "Queue time P50 up 451%",
+    );
+  });
+  it("ranks queue time only when both periods have it", () => {
+    expect(
+      worstRegression(metrics({ queue50: 551, cycle85: 193 }), metrics({ queue50: null })),
+    ).toBe("Cycle time P85 up 93%");
   });
   it("is null when everything moved under 25%", () => {
     expect(worstRegression(metrics({ lead50: 120, lead85: 220 }), metrics({}))).toBeNull();

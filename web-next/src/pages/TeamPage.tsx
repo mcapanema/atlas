@@ -176,6 +176,11 @@ function headlineOf(
   );
 }
 
+/** Health names the regression only when the headline does (it leads with arrivals otherwise). */
+function reportedRegression(headline: { risk: string | null } | null, regression: string | null) {
+  return regression && headline?.risk?.startsWith(regression) ? regression : null;
+}
+
 function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [last, setLast] = useLastTeam();
@@ -214,6 +219,9 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   // aging) usually land with them. Lift their flags up if they visibly lag.
   const refreshing = [history, metrics, stateTimes, health, bugs].some((q) => q.isPlaceholderData);
 
+  const headline = headlineOf(system, view, { health, metrics, previous: previousFlow, bugs });
+  const { regression, comparedWith } = signalsOf(view, metrics.data, previousFlow.data, undefined);
+
   return (
     <div className="flex flex-col gap-6">
       <TeamHeader
@@ -221,7 +229,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         team={team}
         filters={filters}
         states={stateOrder}
-        headline={headlineOf(system, view, { health, metrics, previous: previousFlow, bugs })}
+        headline={headline}
         period={periodText(filters, metrics.data)}
         fresh={freshness(history.data?.data_as_of ?? null, new Date())}
         // State options belong to the team, so its excluded states don't carry over.
@@ -269,6 +277,8 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           health={health}
           previous={previousFlow}
           today={today}
+          regression={reportedRegression(headline, regression)}
+          comparedWith={comparedWith}
         />
         <TeamChartSections scope={scope} view={view} order={stateOrder} today={today} />
       </div>

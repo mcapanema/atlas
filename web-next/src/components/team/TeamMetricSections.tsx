@@ -22,6 +22,8 @@ export function TeamMetricSections({
   health,
   previous,
   today,
+  regression,
+  comparedWith,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
   /** The page's period, named explicitly (see effectiveFilters). */
@@ -31,6 +33,9 @@ export function TeamMetricSections({
   previous: UseQueryResult<FlowMetrics>;
   /** The page's one "today", so the previous period's query key stays stable. */
   today: Date;
+  /** The regression the headline reports, if it does; health notes it scores one period alone. */
+  regression?: string | null;
+  comparedWith?: string;
 }) {
   const previousHealth = useDeliveryHealth(scope, previousPeriod(view, today));
   const dora = useDora(scope.teamId, view);
@@ -45,7 +50,15 @@ export function TeamMetricSections({
     <>
       <div id="health" className="scroll-mt-4">
         <QuerySection title="Delivery health" query={health}>
-          {(h) => <HealthStrip health={h} previous={previousHealth.data} days={periodDays(view)} />}
+          {(h) => (
+            <HealthStrip
+              health={h}
+              previous={previousHealth.data}
+              days={periodDays(view)}
+              regression={regression}
+              comparedWith={comparedWith}
+            />
+          )}
         </QuerySection>
       </div>
       <QuerySection title="Delivery performance" query={dora}>

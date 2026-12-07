@@ -24,6 +24,7 @@ export function worstRegression(
   const candidates = [
     ...durations("Lead time", now.lead_time, previous.lead_time),
     ...durations("Cycle time", now.cycle_time, previous.cycle_time),
+    ...durations("Queue time", now.queue_time, previous.queue_time),
     worsening("Throughput", now.completed, previous.completed, "down"),
   ];
   const worst = candidates.reduce<Worsening | null>(
@@ -72,6 +73,18 @@ function riskSentence(
   return parts.length ? `${parts.join("; ")}.` : null;
 }
 
+/** What follows a risk: a healthy score named beside it, so the two never read as a contradiction, then the stage clause. */
+function riskRest({ bottleneck, split }: TeamSystem, healthy: DeliveryHealth | null): string {
+  const clause = bottleneck
+    ? `${bottleneck} holds the most in-progress time.`
+    : split
+      ? `${split[0]} and ${split[1]} split the in-progress time.`
+      : "";
+  if (!healthy) return clause;
+  const still = `Health still scores ${Math.round(healthy.score ?? 0)}`;
+  return clause ? `${still}; ${clause}` : `${still}.`;
+}
+
 /** Leads with what got worse; the calm sentence only when nothing did. Never states a number the inputs don't carry. */
 export function teamHeadline(
   system: TeamSystem,
@@ -80,12 +93,8 @@ export function teamHeadline(
 ): Headline {
   const { bottleneck, split } = system;
   const risk = riskSentence(system, signals);
-  if (risk) {
-    if (bottleneck) return { risk, rest: `${bottleneck} holds the most in-progress time.` };
-    if (split) return { risk, rest: `${split[0]} and ${split[1]} split the in-progress time.` };
-    return { risk, rest: "" };
-  }
   const healthy = health?.band === "healthy" && health.score !== null ? health : null;
+  if (risk) return { risk, rest: riskRest(system, healthy) };
   const lead = healthy ? `Healthy (${Math.round(healthy.score ?? 0)}), ` : "";
   if (split)
     return { risk, rest: `${lead}${split[0]} and ${split[1]} split the in-progress time.` };
