@@ -110,7 +110,7 @@ export function FlowCharts({ history, chartLabel }: { history: FlowHistory; char
           >
             <BarSeries
               label={`${throughputTitle(history.bucket_days)} (${chartLabel})`}
-              data={throughputRows(history.buckets)}
+              data={throughputRows(history.buckets, history.bucket_days)}
               bar={{ key: "completed", label: "Completed", token: 1 }}
               domain={domain}
               yTitle="Items"
@@ -134,6 +134,7 @@ export function FlowCharts({ history, chartLabel }: { history: FlowHistory; char
               series={[{ key: "wip", label: "In progress", token: 1 }]}
               domain={domain}
               yTitle="Items in progress"
+              curve="linear"
             />
           )}
         </ChartCard>

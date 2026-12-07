@@ -71,10 +71,25 @@ describe("FlowCharts", () => {
     expect(chip("In progress")).toBeEnabled();
   });
 
-  it("draws WIP as a smooth line", () => {
+  it("draws WIP as straight segments: a count between days is not a curve", () => {
     const { container } = render(<FlowCharts history={history([])} chartLabel="90d" />);
     const path = container.querySelector(".recharts-line-curve")?.getAttribute("d") ?? "";
-    expect(path).toMatch(/^M.*C/);
+    expect(path).toMatch(/^M/);
+    expect(path).not.toMatch(/C/);
+  });
+
+  it("fades a short oldest bucket and names its length on the axis", () => {
+    const weekly = {
+      ...history([
+        { start: "2026-11-06T00:00:00Z", end: "2026-11-08T00:00:00Z", completed: 7 },
+        { start: "2026-11-08T00:00:00Z", end: "2026-11-15T00:00:00Z", completed: 3 },
+      ]),
+      bucket_days: 7,
+    };
+    const { container } = render(<FlowCharts history={weekly} chartLabel="90d" />);
+    const bars = [...container.querySelectorAll(".recharts-bar-rectangle path")];
+    expect(bars.map((b) => b.getAttribute("fill-opacity"))).toEqual(["0.4", "1"]);
+    expect(within(container).getAllByText("8 Nov (2d)").length).toBeGreaterThan(0);
   });
 
   it("draws throughput on one band per bucket, not a time scale", () => {
@@ -142,8 +157,10 @@ const snap = (day: number, lead: number | null): MetricSnapshot => ({
 });
 
 describe("LeadTimeCharts", () => {
+  const threeSnaps = [snap(5, 2), snap(6, 3), snap(7, 1)];
+
   it("pairs the distribution and the trend under a Lead time heading", () => {
-    render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={[]} chartLabel="30d" />);
+    render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={threeSnaps} chartLabel="30d" />);
     expect(screen.getByRole("heading", { level: 2, name: "Lead time" })).toBeVisible();
     const dh = screen.getByRole("heading", { level: 3, name: "Lead time distribution" });
     const th = screen.getByRole("heading", { level: 3, name: "Lead time trend" });
@@ -164,6 +181,10 @@ describe("LeadTimeCharts", () => {
     );
     expect(screen.getByText(/Not enough daily snapshots/)).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: "Lead time trend" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Lead time trend" })).not.toBeInTheDocument();
+    // The distribution spans the row, not half of a pair.
+    const dh = screen.getByRole("heading", { level: 3, name: "Lead time distribution" });
+    expect(dh.closest(".grid")).toBeNull();
     rerender(
       <LeadTimeCharts
         distribution={dist(1, 2)}
@@ -224,15 +245,13 @@ describe("LeadTimeCharts", () => {
   });
 
   it("describes the trend by its help's first sentence, with the filter note once beneath", () => {
-    render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={[]} chartLabel="30d" />);
+    render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={threeSnaps} chartLabel="30d" />);
     const card = screen.getByRole("region", { name: "Lead time trend" });
     expect(
       within(card).getByText("The P50 and P85 lead time on each day, from saved snapshots."),
     ).toBeInTheDocument();
     expect(within(card).getAllByText(/filters do not apply|filters don't apply/i)).toHaveLength(1);
-    expect(
-      within(card).getByText("Type and state filters don't apply to snapshots."),
-    ).toBeInTheDocument();
+    expect(within(card).getByText(/^3 saved snapshots; .*don't apply\.$/)).toBeInTheDocument();
   });
 
   it("equal P50 and P85 render one merged label", () => {

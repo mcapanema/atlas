@@ -35,37 +35,46 @@ export function LeadTimeCharts({
   const to = distribution.window_end.slice(0, 10);
   const points = trendRows(snapshots.filter((s) => s.captured_on >= from && s.captured_on <= to));
   const completed = distribution.bins.some((b) => b.count > 0);
+  const trended = points.length >= MIN_TREND_POINTS;
+  const distributionCard = (
+    <ChartCard
+      title="Lead time distribution"
+      window={chartLabel}
+      help={[DIST_HELP]}
+      description={firstSentence(DIST_HELP)}
+      level={3}
+    >
+      {completed ? (
+        <Distribution
+          label={label}
+          rows={leadTimeRows(distribution)}
+          marks={percentileMarks(distribution)}
+          seriesLabel="Completed items"
+          yTitle="Items"
+          xTitle="Lead time (days)"
+          describe={leadTimeTooltip}
+        />
+      ) : (
+        <ChartEmpty>No items completed in this window.</ChartEmpty>
+      )}
+      {trended ? null : (
+        <p className="text-xs text-muted-foreground">
+          Not enough daily snapshots in this period to draw a trend.
+        </p>
+      )}
+    </ChartCard>
+  );
   return (
     <ChartGroup title="Lead time">
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ChartCard
-          title="Lead time distribution"
-          window={chartLabel}
-          help={[DIST_HELP]}
-          description={firstSentence(DIST_HELP)}
-          level={3}
-        >
-          {completed ? (
-            <Distribution
-              label={label}
-              rows={leadTimeRows(distribution)}
-              marks={percentileMarks(distribution)}
-              seriesLabel="Completed items"
-              yTitle="Items"
-              xTitle="Lead time (days)"
-              describe={leadTimeTooltip}
-            />
-          ) : (
-            <ChartEmpty>No items completed in this window.</ChartEmpty>
-          )}
-        </ChartCard>
-        <ChartCard
-          title="Lead time trend"
-          help={[TREND_HELP]}
-          description={firstSentence(TREND_HELP)}
-          level={3}
-        >
-          {points.length >= MIN_TREND_POINTS ? (
+      {trended ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {distributionCard}
+          <ChartCard
+            title="Lead time trend"
+            help={[TREND_HELP]}
+            description={firstSentence(TREND_HELP)}
+            level={3}
+          >
             <LineSeries
               label="Lead time trend"
               data={points}
@@ -82,16 +91,14 @@ export function LeadTimeCharts({
               legend
               points
             />
-          ) : (
-            <ChartEmpty>Not enough daily snapshots in this period to draw a trend.</ChartEmpty>
-          )}
-          <p className="text-xs text-muted-foreground">
-            {points.length >= MIN_TREND_POINTS
-              ? `${points.length} saved snapshots; each point covers the ${STATS_WINDOW_DAYS} days before it. Type and state filters don't apply.`
-              : "Type and state filters don't apply to snapshots."}
-          </p>
-        </ChartCard>
-      </div>
+            <p className="text-xs text-muted-foreground">
+              {`${points.length} saved snapshots; each point covers the ${STATS_WINDOW_DAYS} days before it. Type and state filters don't apply.`}
+            </p>
+          </ChartCard>
+        </div>
+      ) : (
+        distributionCard
+      )}
     </ChartGroup>
   );
 }

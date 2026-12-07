@@ -318,9 +318,42 @@ describe("FlowFigures", () => {
     ).toBeInTheDocument();
   });
 
+  it("leaves a partial oldest bucket out of the throughput sparkline", () => {
+    const [a, b, c] = flowHistoryFixture.buckets;
+    const weekly = (buckets: FlowHistory["buckets"]): FlowHistory => ({
+      ...flowHistoryFixture,
+      bucket_days: 7,
+      buckets,
+    });
+    const short = { ...a, start: "2026-11-30T00:00:00Z", end: "2026-12-02T00:00:00Z" };
+    const week = (x: typeof b, start: string, end: string) => ({ ...x, start, end });
+    // One full bucket beside a two-day one is not a line.
+    const { unmount } = show(true, false, flowMetricsFixture, "in the last 30 days", {
+      history: weekly([short, week(b, "2026-11-25T00:00:00Z", "2026-12-02T00:00:00Z")]),
+    });
+    expect(screen.queryByRole("img", { name: /Items finished per week/ })).not.toBeInTheDocument();
+    unmount();
+    show(true, false, flowMetricsFixture, "in the last 30 days", {
+      history: weekly([
+        short,
+        week(b, "2026-11-25T00:00:00Z", "2026-12-02T00:00:00Z"),
+        week(c, "2026-12-02T00:00:00Z", "2026-12-09T00:00:00Z"),
+      ]),
+    });
+    expect(screen.getByRole("img", { name: /Items finished per week/ })).toBeInTheDocument();
+  });
+
   it("names a weekly throughput bucket", () => {
     show(true, false, flowMetricsFixture, "in the last 30 days", {
-      history: { ...flowHistoryFixture, bucket_days: 7 },
+      history: {
+        ...flowHistoryFixture,
+        bucket_days: 7,
+        buckets: flowHistoryFixture.buckets.map((b, i) => ({
+          ...b,
+          start: `2026-11-${String(10 + 7 * i).padStart(2, "0")}T00:00:00Z`,
+          end: `2026-11-${String(17 + 7 * i).padStart(2, "0")}T00:00:00Z`,
+        })),
+      },
     });
     expect(screen.getByRole("img", { name: /Items finished per week/ })).toBeInTheDocument();
   });

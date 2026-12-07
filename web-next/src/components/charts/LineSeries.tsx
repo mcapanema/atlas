@@ -27,6 +27,7 @@ export function LineSeries({
   unit = "item",
   legend = false,
   points = false,
+  curve = "monotone",
 }: {
   label: string;
   data: object[];
@@ -36,6 +37,8 @@ export function LineSeries({
   unit?: Unit;
   legend?: boolean;
   points?: boolean;
+  /** "linear" for counts: a smooth curve between whole numbers implies values that never existed. */
+  curve?: "monotone" | "linear";
 }) {
   const motion = useChangeMotion();
   return (
@@ -48,7 +51,7 @@ export function LineSeries({
           <Line
             key={s.key}
             dataKey={s.key}
-            type={points ? "linear" : "monotone"}
+            type={points ? "linear" : curve}
             stroke={colorOf(s.key)}
             strokeWidth={2}
             strokeDasharray={i === 0 ? undefined : "5 4"}

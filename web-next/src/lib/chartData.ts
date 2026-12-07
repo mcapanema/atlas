@@ -107,24 +107,39 @@ export function bucketHeading(start: string, end: string): string {
   return days === 7 ? `Week to ${day}` : `${days} days to ${day}`;
 }
 
-/** A bucket's band: `label` names it on the axis, `heading` in the tooltip. */
-const bucketAt = (start: string, end: string) => ({
-  t: dayStart(end),
-  label: tickDay(dayStart(end)),
-  heading: bucketHeading(start, end),
-});
+/** True when a bucket covers fewer days than `bucketDays`: the oldest one, cut by the window's start. */
+const spanDays = (start: string, end: string) =>
+  Math.round((Date.parse(end) - Date.parse(start)) / DAY_MS);
 
-export function throughputRows(buckets: ThroughputBucket[]) {
+export const isPartialBucket = (start: string, end: string, bucketDays: number) =>
+  spanDays(start, end) < bucketDays;
+
+/**
+ * A bucket's band: `label` names it on the axis ("8 Nov (2d)" when partial), `heading` in the
+ * tooltip. `partial` lets the chart fade a bar that covers fewer days than its neighbours.
+ */
+const bucketAt = (start: string, end: string, bucketDays: number) => {
+  const partial = isPartialBucket(start, end, bucketDays);
+  const day = tickDay(dayStart(end));
+  return {
+    t: dayStart(end),
+    label: partial ? `${day} (${spanDays(start, end)}d)` : day,
+    heading: bucketHeading(start, end),
+    partial,
+  };
+};
+
+export function throughputRows(buckets: ThroughputBucket[], bucketDays: number) {
   return buckets.map((b) => ({
-    ...bucketAt(b.start, b.end),
+    ...bucketAt(b.start, b.end, bucketDays),
     completed: b.completed,
     start: b.start,
   }));
 }
 
-export function bugRows(buckets: BugBucket[]) {
+export function bugRows(buckets: BugBucket[], bucketDays: number) {
   return buckets.map((b) => ({
-    ...bucketAt(b.start, b.end),
+    ...bucketAt(b.start, b.end, bucketDays),
     created: b.created,
     completed: b.completed,
     start: b.start,

@@ -421,7 +421,6 @@ describe("TeamPage", () => {
       "WIP over time",
       "Lead time",
       "Lead time distribution",
-      "Lead time trend",
       "Bugs",
       "Time in state",
     ];

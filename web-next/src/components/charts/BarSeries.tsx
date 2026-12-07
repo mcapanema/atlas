@@ -1,4 +1,4 @@
-import { Bar, ComposedChart, Line } from "recharts";
+import { Bar, Cell, ComposedChart, Line } from "recharts";
 
 import { ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import type { XDomain } from "@/lib/chartData";
@@ -41,11 +41,16 @@ export function BarSeries({
         {bandAxes(yTitle)}
         {unitTooltip(series, "item", dayLabel, { bands: data.length })}
         {legend ? <ChartLegend content={<ChartLegendContent />} /> : null}
-        <Bar dataKey={bar.key} fill={colorOf(bar.key)} radius={[4, 4, 0, 0]} {...motion} />
+        <Bar dataKey={bar.key} fill={colorOf(bar.key)} radius={[4, 4, 0, 0]} {...motion}>
+          {/* A bucket shorter than its neighbours is faded: its bar is not comparable. */}
+          {(data as { partial?: boolean }[]).map((row, i) => (
+            <Cell key={i} fillOpacity={row.partial ? 0.4 : 1} />
+          ))}
+        </Bar>
         {line ? (
           <Line
             dataKey={line.key}
-            type="monotone"
+            type="linear"
             stroke={colorOf(line.key)}
             strokeWidth={2}
             dot={{ r: 3, fill: colorOf(line.key) }}

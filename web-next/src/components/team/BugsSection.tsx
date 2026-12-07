@@ -222,7 +222,7 @@ export function BugsSection({
               {data.buckets.length > 1 ? (
                 <BarSeries
                   label="Bugs created and completed"
-                  data={bugRows(data.buckets)}
+                  data={bugRows(data.buckets, data.bucket_days)}
                   bar={{ key: "completed", label: "Completed", token: 1 }}
                   line={{ key: "created", label: "Created", token: 3 }}
                   domain={windowDomain(data.window_start, data.window_end)}

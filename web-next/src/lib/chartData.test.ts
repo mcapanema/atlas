@@ -40,7 +40,7 @@ describe("chartData", () => {
     const [from, to] = windowDomain("2026-11-05T00:00:00Z", "2026-12-05T00:00:00Z");
     expect(to - from).toBe(30 * DAY);
     expect(wipRows(days)[0].t).toBe(from);
-    expect(throughputRows([{ start: "2026-11-05", end: "2026-11-12", completed: 3 }])[0].t).toBe(
+    expect(throughputRows([{ start: "2026-11-05", end: "2026-11-12", completed: 3 }], 7)[0].t).toBe(
       from + 7 * DAY,
     );
   });
@@ -64,12 +64,12 @@ describe("chartData", () => {
   });
 
   it("maps bug buckets", () => {
-    expect(bugRows([{ start: "a", end: "2026-11-05", created: 2, completed: 1 }])[0]).toMatchObject(
-      {
-        created: 2,
-        completed: 1,
-      },
-    );
+    expect(
+      bugRows([{ start: "a", end: "2026-11-05", created: 2, completed: 1 }], 7)[0],
+    ).toMatchObject({
+      created: 2,
+      completed: 1,
+    });
   });
 
   it("trend rows keep snapshots with a lead time, in days", () => {
@@ -147,8 +147,8 @@ describe("chartData", () => {
 
   it("labels each bucket by its end day", () => {
     const end = "2026-11-12T00:00:00Z";
-    expect(throughputRows([{ start: "2026-11-05", end, completed: 3 }])[0].label).toBe("12 Nov");
-    expect(bugRows([{ start: "2026-11-05", end, created: 1, completed: 2 }])[0].label).toBe(
+    expect(throughputRows([{ start: "2026-11-05", end, completed: 3 }], 7)[0].label).toBe("12 Nov");
+    expect(bugRows([{ start: "2026-11-05", end, created: 1, completed: 2 }], 7)[0].label).toBe(
       "12 Nov",
     );
   });
@@ -182,14 +182,30 @@ describe("chartData", () => {
     );
   });
 
+  it("marks a short oldest bucket as partial on the axis", () => {
+    const week = { start: "2026-11-08T14:00:00Z", end: "2026-11-15T14:00:00Z", completed: 3 };
+    const rows = throughputRows(
+      [{ start: "2026-11-06T14:00:00Z", end: "2026-11-08T14:00:00Z", completed: 7 }, week],
+      7,
+    );
+    expect(rows[0]).toMatchObject({ partial: true, label: "8 Nov (2d)" });
+    expect(rows[0].heading).toBe("2 days to 8 Nov 2026");
+    expect(rows[1]).toMatchObject({ partial: false, label: "15 Nov" });
+    const bugs = bugRows(
+      [{ start: "2026-11-06T14:00:00Z", end: "2026-11-08T14:00:00Z", created: 1, completed: 1 }],
+      7,
+    );
+    expect(bugs[0]).toMatchObject({ partial: true, label: "8 Nov (2d)" });
+  });
+
   it("heads a bucket by what it covers, not a bare end date", () => {
     const end = "2026-11-22T14:00:00Z";
     expect(bucketHeading("2026-11-21T14:00:00Z", end)).toBe("22 Nov 2026");
     expect(bucketHeading("2026-11-15T14:00:00Z", end)).toBe("Week to 22 Nov 2026");
     expect(bucketHeading("2026-11-19T14:00:00Z", end)).toBe("3 days to 22 Nov 2026");
-    expect(throughputRows([{ start: "2026-11-15T14:00:00Z", end, completed: 3 }])[0].heading).toBe(
-      "Week to 22 Nov 2026",
-    );
+    expect(
+      throughputRows([{ start: "2026-11-15T14:00:00Z", end, completed: 3 }], 7)[0].heading,
+    ).toBe("Week to 22 Nov 2026");
   });
 
   it("words a lead-time bin as how long its items took", () => {

@@ -10,7 +10,7 @@ import type {
 } from "@/api/metrics";
 import type { MetricSnapshot } from "@/api/snapshots";
 import { Sparkline } from "@/components/charts/Sparkline";
-import { MIN_TREND_POINTS } from "@/lib/chartData";
+import { isPartialBucket, MIN_TREND_POINTS } from "@/lib/chartData";
 import { formatDay, formatRange } from "@/lib/dates";
 import { compareToPrevious } from "@/lib/deltas";
 import type { Better, Delta } from "@/lib/deltas";
@@ -180,7 +180,10 @@ function throughputTrend(history: FlowHistory | undefined) {
   return (
     <Sparkline
       label={`Items finished per ${bucket} across the period`}
-      points={history.buckets.map((b) => ({ t: Date.parse(b.end), value: b.completed, b }))}
+      points={history.buckets
+        // A short oldest bucket would draw as a dip that isn't one.
+        .filter((b) => !isPartialBucket(b.start, b.end, history.bucket_days))
+        .map((b) => ({ t: Date.parse(b.end), value: b.completed, b }))}
       describe={(p) => throughputSentence(p.b, history.bucket_days)}
     />
   );
