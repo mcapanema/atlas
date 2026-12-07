@@ -36,7 +36,7 @@ const items = () =>
 
 it("sets a node's basis only from sm up, so phones stack compact nodes", () => {
   render(<TeamSystemDiagram system={base} />);
-  for (const li of items()) {
+  for (const li of items().slice(0, -1)) {
     expect(li).toHaveClass("sm:basis-40");
     expect(li).not.toHaveClass("basis-40");
   }
@@ -400,4 +400,19 @@ it("lets each diagram card keep its own height", () => {
   const list = screen.getByRole("list", { name: "How work moves through the team" });
   expect(list).toHaveClass("sm:items-start");
   expect(list.querySelector(".h-full")).toBeNull();
+});
+
+it("the forecast is the last step, on its own row", () => {
+  render(<TeamSystemDiagram system={base} />);
+  const last = items().at(-1)!;
+  expect(last).toHaveTextContent("Forecast P85");
+  expect(last).toHaveClass("sm:basis-full");
+  expect(last.querySelector("svg[aria-hidden]")).toBeNull();
+});
+
+it("a stage's figure sits in its header", () => {
+  render(<TeamSystemDiagram system={{ ...base, stages: [stage("In Review", { share: 0.42 })] }} />);
+  const header = screen.getByText("42%").closest(".flex-wrap");
+  expect(header).not.toBeNull();
+  expect(header).toContainElement(screen.getByText("In Review"));
 });

@@ -61,8 +61,9 @@ function Figure({ children }: { children: ReactNode }) {
   return <p className="font-mono text-xl font-medium tabular-nums">{children}</p>;
 }
 
-function Sub({ children }: { children: ReactNode }) {
-  return <p className="max-w-xs text-xs text-pretty text-muted-foreground">{children}</p>;
+function Sub({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+  const width = wide ? "max-w-prose" : "max-w-xs";
+  return <p className={`${width} text-xs text-pretty text-muted-foreground`}>{children}</p>;
 }
 
 function Node({
@@ -70,6 +71,8 @@ function Node({
   help,
   badges,
   arrow = false,
+  wide = false,
+  figure,
   children,
 }: {
   label: string;
@@ -77,11 +80,17 @@ function Node({
   badges?: string[];
   /** A chevron before the card, from `sm` up: work flows into this node from the one before. */
   arrow?: boolean;
+  /** Starts its own row from `sm` up, with no chevron: the node whose text needs the room. */
+  wide?: boolean;
+  /** The node's number: beside the label on a phone, on its own line from `sm` up. */
+  figure?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <li className="flex min-w-0 flex-1 items-center gap-1 sm:basis-40">
-      {arrow ? (
+    <li
+      className={`flex min-w-0 flex-1 items-center gap-1 ${wide ? "sm:basis-full" : "sm:basis-40"}`}
+    >
+      {arrow && !wide ? (
         <ChevronRight
           aria-hidden
           className="hidden size-4 shrink-0 text-muted-foreground sm:block"
@@ -98,12 +107,17 @@ function Node({
                 {b}
               </Badge>
             ))}
+            {figure ? <div className="ml-auto sm:ml-0 sm:basis-full">{figure}</div> : null}
           </div>
           {children}
         </CardContent>
       </Card>
     </li>
   );
+}
+
+function rateFigure(value: number | null): ReactNode {
+  return value === null ? null : <Figure>{rateMeaning(value)}</Figure>;
 }
 
 function Rate({
@@ -120,7 +134,6 @@ function Rate({
   if (value === null) return <NotAvailable why={why} />;
   return (
     <>
-      <Figure>{rateMeaning(value)}</Figure>
       <Sub>{meaning}</Sub>
       {value < 0 ? <Sub>{note}</Sub> : null}
     </>
@@ -129,8 +142,12 @@ function Rate({
 
 function Stage({ s, ranged, minSample }: { s: StageReading; ranged: boolean; minSample: number }) {
   return (
-    <Node arrow label={s.state} badges={s.isBottleneck ? ["Bottleneck"] : undefined}>
-      <Figure>{Math.round(s.share * 100)}%</Figure>
+    <Node
+      arrow
+      label={s.state}
+      badges={s.isBottleneck ? ["Bottleneck"] : undefined}
+      figure={<Figure>{Math.round(s.share * 100)}%</Figure>}
+    >
       <Sub>{stageMeaning(s, ranged)}</Sub>
       {showsFloorNote(s.items, minSample) ? (
         <Sub>{sampleNoteText(s.items, minSample, "items")}</Sub>
@@ -156,14 +173,14 @@ function forecastSentence(f: {
   if (f.remaining !== null && f.basisDays !== null) {
     const { remaining, basisDays } = f;
     return (
-      <Sub>
+      <Sub wide>
         {f.wontClear
           ? onlyIfNothingArrives(remaining, basisDays, f.date)
           : forecastMeaning(remaining, basisDays)}
       </Sub>
     );
   }
-  return f.wontClear ? <Sub>Only if nothing new arrives: by {f.date}.</Sub> : null;
+  return f.wontClear ? <Sub wide>Only if nothing new arrives: by {f.date}.</Sub> : null;
 }
 
 /** The date as a figure, or, when the backlog won't clear, the verdict first and the date as a condition. */
@@ -185,7 +202,7 @@ function ForecastDate({
     <>
       {wontClear ? <p className="text-sm font-medium">{WONT_CLEAR}</p> : <Figure>{date}</Figure>}
       {forecastSentence({ date, remaining, basisDays, wontClear })}
-      {netDetail ? <Sub>{netDetail}</Sub> : null}
+      {netDetail ? <Sub wide>{netDetail}</Sub> : null}
     </>
   );
 }
@@ -227,7 +244,7 @@ function Forecast({
   }
   return (
     <Node
-      arrow
+      wide
       label="Forecast P85"
       help={REMAINING_SHORT}
       badges={[
@@ -275,7 +292,7 @@ export function TeamSystemDiagram({
         aria-label="How work moves through the team"
         className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start"
       >
-        <Node label="Arrivals">
+        <Node label="Arrivals" figure={rateFigure(system.arrivalsPerWeek)}>
           <Rate
             value={system.arrivalsPerWeek}
             why="Too few days of history in this window."
@@ -286,7 +303,7 @@ export function TeamSystemDiagram({
         {system.stages.map((s) => (
           <Stage key={s.state} s={s} ranged={ranged} minSample={system.minSample} />
         ))}
-        <Node label="Completions" arrow>
+        <Node label="Completions" arrow figure={rateFigure(system.completionsPerWeek)}>
           <Rate
             value={system.completionsPerWeek}
             why="Too few days of history in this window."
