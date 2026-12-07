@@ -52,7 +52,7 @@ describe("teamHeadline", () => {
   });
   it("leads with the worst regression and names the comparison", () => {
     expect(teamHeadline(sys({ bottleneck: "In Review" }), healthy, worse)).toEqual({
-      risk: "Lead time P50 up 80% on the previous 30 days.",
+      risk: "Lead time P50 up 80% vs the previous 30 days.",
       rest: "Health still scores 97; In Review holds the most in-progress time.",
     });
   });
@@ -63,7 +63,7 @@ describe("teamHeadline", () => {
   it("joins a regression and a bug spike in one risk sentence", () => {
     const spike = "Bug inflow in the period's last week was 4× the earlier weeks' average";
     expect(teamHeadline(sys({}), healthy, { ...worse, bugSpike: spike }).risk).toBe(
-      "Lead time P50 up 80% on the previous 30 days; bug inflow in the period's last week was 4× the earlier weeks' average.",
+      "Lead time P50 up 80% vs the previous 30 days; bug inflow in the period's last week was 4× the earlier weeks' average.",
     );
     expect(teamHeadline(sys({}), healthy, { ...calm, bugSpike: spike }).risk).toBe(`${spike}.`);
   });
@@ -95,6 +95,8 @@ describe("teamHeadline", () => {
   });
 });
 
+const DAY = 86_400;
+const HOUR = 3_600;
 const stats = (p50: number, p85: number) => ({
   p50_seconds: p50,
   p75_seconds: p85,
@@ -108,10 +110,11 @@ const metrics = (o: {
   cycle85?: number;
   completed?: number;
   queue50?: number | null;
+  noLead?: boolean;
 }) =>
   ({
     completed: o.completed ?? 100,
-    lead_time: stats(o.lead50 ?? 100, o.lead85 ?? 200),
+    lead_time: o.noLead ? null : stats(o.lead50 ?? 100, o.lead85 ?? 200),
     cycle_time: stats(50, o.cycle85 ?? 100),
     queue_time: o.queue50 === null ? null : stats(o.queue50 ?? 100, 100),
   }) as unknown as FlowMetrics;
@@ -164,5 +167,25 @@ describe("worstRegression", () => {
     expect(worstRegression(metrics({ queue50: 82_800 }), metrics({ queue50: 14_400 }))).toBe(
       "Queue time P50 up 475% (4h → 23h)",
     );
+  });
+  it("a small queue-time rise doesn't outrank lead time", () => {
+    const prev = metrics({
+      lead50: 3 * DAY,
+      lead85: 7 * DAY,
+      queue50: 4 * HOUR + 19 * 60,
+      completed: 30,
+    });
+    const now = metrics({ lead50: 3 * DAY, lead85: 14 * DAY, queue50: DAY, completed: 30 });
+    expect(worstRegression(now, prev)).toBe("Lead time P85 up 100% (7d → 14d)");
+  });
+  it("a fast team's regression still leads", () => {
+    const prev = metrics({ lead85: 8 * HOUR, queue50: HOUR });
+    const now = metrics({ lead85: 16 * HOUR, queue50: 3 * HOUR });
+    expect(worstRegression(now, prev)).toBe("Lead time P85 up 100% (8h → 16h)");
+  });
+  it("no lead time skips the floor", () => {
+    const prev = metrics({ noLead: true, queue50: 4 * HOUR });
+    const now = metrics({ noLead: true, queue50: DAY });
+    expect(worstRegression(now, prev)).toBe("Queue time P50 up 500% (4h → 1d)");
   });
 });

@@ -4,6 +4,8 @@ import type { TeamSystem } from "./teamSystem";
 
 const ARRIVALS_MARGIN = 1.1;
 export const REGRESSION_THRESHOLD = 0.25;
+/** A duration must add at least this share of the lead-time P85 to count; a big percentage of a tiny figure is noise. */
+export const MIN_ADDED_SHARE = 0.25;
 /** Fewer completions in either period are too few to call a change a regression. */
 export const MIN_REGRESSION_COMPLETED = 10;
 
@@ -22,10 +24,11 @@ export function worstRegression(
   if (now.completed < MIN_REGRESSION_COMPLETED || previous.completed < MIN_REGRESSION_COMPLETED) {
     return null;
   }
+  const floor = MIN_ADDED_SHARE * (now.lead_time?.p85_seconds ?? 0);
   const candidates = [
-    ...durations("Lead time", now.lead_time, previous.lead_time),
-    ...durations("Cycle time", now.cycle_time, previous.cycle_time),
-    ...durations("Queue time", now.queue_time, previous.queue_time),
+    ...durations("Lead time", now.lead_time, previous.lead_time, floor),
+    ...durations("Cycle time", now.cycle_time, previous.cycle_time, floor),
+    ...durations("Queue time", now.queue_time, previous.queue_time, floor),
     worsening("Throughput", [now.completed, previous.completed], "down"),
   ];
   const worst = candidates.reduce<Worsening | null>(
@@ -58,11 +61,22 @@ function worsening(
   return { label, size, dir, before: fmt(prev), after: fmt(cur) };
 }
 
-function durations(label: string, cur: DurationStats | null, prev: DurationStats | null) {
+/** P50 and P85 candidates, each dropped when it added fewer than `floor` seconds. */
+function durations(
+  label: string,
+  cur: DurationStats | null,
+  prev: DurationStats | null,
+  floor: number,
+) {
   if (!cur || !prev) return [];
+  const added = (c: number, p: number) => c - p >= floor;
   return [
-    worsening(`${label} P50`, [cur.p50_seconds, prev.p50_seconds], "up", formatSeconds),
-    worsening(`${label} P85`, [cur.p85_seconds, prev.p85_seconds], "up", formatSeconds),
+    added(cur.p50_seconds, prev.p50_seconds)
+      ? worsening(`${label} P50`, [cur.p50_seconds, prev.p50_seconds], "up", formatSeconds)
+      : null,
+    added(cur.p85_seconds, prev.p85_seconds)
+      ? worsening(`${label} P85`, [cur.p85_seconds, prev.p85_seconds], "up", formatSeconds)
+      : null,
   ];
 }
 
@@ -75,7 +89,7 @@ function riskSentence(
   if (a !== null && c !== null && a > 0 && a > c * ARRIVALS_MARGIN) {
     parts.push("Arrivals exceed completions");
   } else if (signals.regression) {
-    parts.push(`${signals.regression} on ${signals.comparedWith}`);
+    parts.push(`${signals.regression} vs ${signals.comparedWith}`);
   }
   if (signals.bugSpike) {
     parts.push(

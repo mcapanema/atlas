@@ -312,13 +312,13 @@ describe("TeamPage", () => {
   it("names a custom range's comparison in the headline", async () => {
     const lead = flowMetricsFixture.lead_time;
     if (!lead) throw new Error("fixture has no lead time");
-    const half = { p50_seconds: lead.p50_seconds / 2 };
+    const half = { p85_seconds: lead.p85_seconds / 2 };
     stubApi({
       previous: { ...metrics, lead_time: { ...lead, ...half } },
     });
     show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
     expect(
-      await screen.findByText(/Lead time P50 up 100% \(1d 12h → 3d\) on the previous 31 days\./),
+      await screen.findByText(/Lead time P85 up 100% \(3d 12h → 7d\) vs the previous 31 days\./),
     ).toBeVisible();
     expect(screen.getByText(/In Review holds the most in-progress time\./)).toBeVisible();
   });
@@ -838,7 +838,7 @@ describe("TeamPage", () => {
     stubApi({ failing: "start=2026-10" });
     show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
     expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();
-    expect(screen.queryByText(/on the previous/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/vs the previous/)).not.toBeInTheDocument();
   });
 
   it("still writes the headline when health fails to load", async () => {
