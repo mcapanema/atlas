@@ -178,9 +178,33 @@ function headlineOf(
   );
 }
 
-/** Whether the backlog is shrinking; null without a system. */
-function clearsOf(system: TeamSystem | null) {
-  return system ? backlogShrinks(system.arrivalsPerWeek, system.completionsPerWeek) : null;
+/** Whether the backlog is shrinking; null without a system, and null when nothing remains (nothing to clear). */
+function clearsOf(system: TeamSystem | null, forecast: Q<Forecast>) {
+  if (!system || forecast.data?.remaining === 0) return null;
+  return backlogShrinks(system.arrivalsPerWeek, system.completionsPerWeek);
+}
+
+/** The copied summary; a failed forecast refetch drops its line instead of copying a stale one. */
+function summaryOf(i: {
+  team: string;
+  filters: MetricsFilters;
+  metrics: Q<FlowMetrics>;
+  headline: ReturnType<typeof headlineOf>;
+  health: Q<DeliveryHealth>;
+  forecast: Q<Forecast>;
+  clears: boolean | null;
+  confidence: ForecastConfidence | undefined;
+}) {
+  return pageSummary({
+    team: i.team,
+    period: periodText(i.filters, i.metrics.data),
+    headline: i.headline,
+    health: i.health.data,
+    forecast: i.forecast.isError ? undefined : i.forecast.data,
+    clears: i.clears,
+    ranged: isRanged(i.filters),
+    lowConfidence: i.confidence?.level === "low",
+  });
 }
 
 /** Health names the regression only when the headline does (it leads with arrivals otherwise). */
@@ -227,13 +251,17 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const refreshing = [history, metrics, stateTimes, health, bugs].some((q) => q.isPlaceholderData);
 
   const headline = headlineOf(system, view, { health, metrics, previous: previousFlow, bugs });
-  const summary = pageSummary({
+  const clears = clearsOf(system, forecast);
+  const confidence = confidenceOf(forecast, accuracy);
+  const summary = summaryOf({
     team: team.name,
-    period: periodText(filters, metrics.data),
+    filters,
+    metrics,
     headline,
-    health: health.data,
-    forecast: forecast.data,
-    clears: clearsOf(system),
+    health,
+    forecast,
+    clears,
+    confidence,
   });
   const { regression, comparedWith } = signalsOf(view, metrics.data, previousFlow.data, undefined);
 
@@ -272,7 +300,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
               <TeamSystemDiagram
                 system={system}
                 rangeEnd={rangeEnd(filters)}
-                confidence={confidenceOf(forecast, accuracy)}
+                confidence={confidence}
                 bugsFailure={
                   bugs.isError ? { error: bugs.error, retry: () => void bugs.refetch() } : undefined
                 }
@@ -302,7 +330,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           order={stateOrder}
           forecast={forecast}
           netNote={system ? netFlowDetail(system.arrivalsPerWeek, system.completionsPerWeek) : null}
-          clears={clearsOf(system)}
+          clears={clears}
         />
         <TeamMetricSections scope={scope} view={view} previous={previousFlow} />
         <TeamChartSections scope={scope} view={view} order={stateOrder} today={today} />

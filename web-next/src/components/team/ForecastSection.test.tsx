@@ -39,7 +39,15 @@ const accuracy = (evaluated: number, hit: number | null = 1) => ({
 });
 
 // The page owns the one forecast query and hands it to the section.
-function Harness({ netNote, clears }: { netNote?: string | null; clears?: boolean | null }) {
+function Harness({
+  netNote,
+  clears,
+  ranged,
+}: {
+  netNote?: string | null;
+  clears?: boolean | null;
+  ranged?: boolean;
+}) {
   const forecast = useForecast({ teamId: "t1" }, { filters: {} });
   return (
     <ForecastSection
@@ -48,11 +56,18 @@ function Harness({ netNote, clears }: { netNote?: string | null; clears?: boolea
       forecast={forecast}
       netNote={netNote}
       clears={clears}
+      ranged={ranged}
     />
   );
 }
 
-function show(f: object, acc: object, netNote?: string | null, clears?: boolean | null) {
+function show(
+  f: object,
+  acc: object,
+  netNote?: string | null,
+  clears?: boolean | null,
+  ranged?: boolean,
+) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
     if (url.startsWith("/api/forecasts/accuracy")) return jsonResponse(acc);
@@ -75,7 +90,7 @@ function show(f: object, acc: object, netNote?: string | null, clears?: boolean 
     }
     return jsonResponse({}, 404);
   });
-  return renderWithClient(<Harness netNote={netNote} clears={clears} />);
+  return renderWithClient(<Harness netNote={netNote} clears={clears} ranged={ranged} />);
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -109,6 +124,29 @@ describe("ForecastSection", () => {
     );
     const p50 = screen.getByText("P50 finish");
     expect(warning.compareDocumentPosition(p50) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("names the selected range's pace when ranged", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82), null, false, true);
+    expect(
+      await screen.findByText(
+        "Won't clear at the selected range's pace. The dates below assume nothing new arrives.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("does not warn when nothing remains", async () => {
+    show(forecast(ago(2), { remaining: 0 }), accuracy(12, 0.82), null, false);
+    await screen.findByText("P50 finish");
+    expect(screen.queryByText(/Won't clear/)).not.toBeInTheDocument();
+  });
+
+  it("does not warn once a what-if of 0 is shown", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82), null, false);
+    expect(await screen.findByText(/Won't clear at this pace/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Assume remaining items"), { target: { value: "0" } });
+    await screen.findByText(/Assuming 0 remaining items/);
+    expect(screen.queryByText(/Won't clear/)).not.toBeInTheDocument();
   });
 
   it.each([true, null])("does not warn when clears is %s", async (clears) => {

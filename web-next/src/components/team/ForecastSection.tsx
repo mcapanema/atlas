@@ -24,6 +24,8 @@ import { ChartCard, ChartEmpty } from "./ChartCard";
 import { HelpLabel } from "./HelpLabel";
 import { QuerySection } from "./QuerySection";
 
+const WONT_CLEAR_RANGED = "Won't clear at the selected range's pace";
+
 /** Why confidence is low; `evaluated` counts the past forecasts checked so far. */
 function reasonText(reason: ForecastConfidenceReason, evaluated: number): string {
   if (reason !== "few-evaluated") return REASON[reason];
@@ -226,9 +228,11 @@ function Body({
   onTarget,
   netNote,
   clears,
+  ranged,
 }: {
   netNote?: string | null;
   clears?: boolean | null;
+  ranged?: boolean;
   forecast: Forecast;
   /** The real backlog size, shown beside the what-if input. */
   real: number;
@@ -261,9 +265,9 @@ function Body({
   });
   return (
     <>
-      {clears === false ? (
+      {clears === false && forecast.remaining > 0 ? (
         <p className="text-sm font-medium">
-          {WONT_CLEAR}. The dates below assume nothing new arrives.
+          {ranged ? WONT_CLEAR_RANGED : WONT_CLEAR}. The dates below assume nothing new arrives.
         </p>
       ) : null}
       <dl className="flex flex-wrap gap-x-8 gap-y-4">
@@ -333,7 +337,10 @@ export function ForecastSection({
   forecast,
   netNote,
   clears,
+  ranged,
 }: {
+  /** A custom range is selected: the pace is that range's. */
+  ranged?: boolean;
   /** False when the backlog isn't shrinking at this pace, so the dates are conditional. */
   clears?: boolean | null;
   scope: Required<Pick<MetricsScope, "teamId">>;
@@ -384,6 +391,7 @@ export function ForecastSection({
               onTarget={setTarget}
               netNote={netNote}
               clears={clears}
+              ranged={ranged}
             />
           </ChartCard>
         );

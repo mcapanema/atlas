@@ -50,8 +50,10 @@ describe("pageSummary", () => {
     period: "8 Sep – 7 Dec 2026",
     headline: { risk: "Lead time P85 up 60%", rest: "on the previous 90 days." },
     health: { score: 95, band: "healthy" },
-    forecast: { completion: { p85_date: "2027-01-12" } },
-    clears: true,
+    forecast: { remaining: 40, completion: { p85_date: "2027-01-12" } },
+    clears: true as boolean | null,
+    ranged: false,
+    lowConfidence: false,
   };
 
   it("is null until a headline exists", () => {
@@ -71,5 +73,35 @@ describe("pageSummary", () => {
       "Alpha\nSteady.",
     );
     expect(pageSummary({ ...input, health: undefined })).not.toContain("Health");
+  });
+
+  const forecastLine = (over: object) => pageSummary({ ...input, ...over })?.split("\n")[3];
+
+  it("says it won't clear when the backlog isn't shrinking and work remains", () => {
+    expect(forecastLine({ clears: false })).toBe(
+      "Forecast P85: won't clear at this pace (12 Jan 2027 only if nothing new arrives)",
+    );
+  });
+
+  it("names the selected range's pace when ranged", () => {
+    expect(forecastLine({ clears: false, ranged: true })).toBe(
+      "Forecast P85: won't clear at the selected range's pace (12 Jan 2027 only if nothing new arrives)",
+    );
+  });
+
+  it("carries the low-confidence caveat, with or without won't-clear", () => {
+    expect(forecastLine({ clears: false, lowConfidence: true })).toBe(
+      "Forecast P85: won't clear at this pace (12 Jan 2027 only if nothing new arrives; low confidence)",
+    );
+    expect(forecastLine({ lowConfidence: true })).toBe(
+      "Forecast P85: 12 Jan 2027 (low confidence)",
+    );
+  });
+
+  it("says nothing remains, with no date or caveat", () => {
+    const forecast = { remaining: 0, completion: { p85_date: "2026-12-07" } };
+    expect(forecastLine({ forecast, clears: false, lowConfidence: true })).toBe(
+      "Forecast: nothing remaining",
+    );
   });
 });

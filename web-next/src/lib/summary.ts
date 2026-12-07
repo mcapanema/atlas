@@ -1,24 +1,44 @@
 import { formatDay } from "@/lib/dates";
 
-/** A paste-ready status note: team and period, the headline, then health and forecast when known. */
-export function teamSummary(p: {
-  team: string;
-  period: string;
-  headline: string;
-  health: { score: number; band: string } | null;
+type ForecastLine = {
   forecastP85: string | null;
   /** False when the backlog isn't shrinking: the page then says the work won't clear. */
   forecastClears?: boolean | null;
-}): string {
-  const forecast =
-    p.forecastClears === false
-      ? `Forecast P85: won't clear at this pace (${p.forecastP85} only if nothing new arrives)`
-      : `Forecast P85: ${p.forecastP85}`;
+  /** A custom range is selected, so "this pace" is the range's pace. */
+  ranged?: boolean;
+  /** The page shows its "Low confidence" badge. */
+  lowConfidence?: boolean;
+  /** The forecast has nothing left to forecast: no date, no caveat. */
+  nothingRemaining?: boolean;
+};
+
+/** The forecast's line, or null when there is nothing to say. */
+function forecastLine(p: ForecastLine): string | null {
+  if (p.nothingRemaining) return "Forecast: nothing remaining";
+  if (!p.forecastP85) return null;
+  const low = p.lowConfidence ? "low confidence" : null;
+  if (p.forecastClears !== false) {
+    return `Forecast P85: ${p.forecastP85}${low ? ` (${low})` : ""}`;
+  }
+  const pace = p.ranged ? "the selected range's pace" : "this pace";
+  const caveats = [`${p.forecastP85} only if nothing new arrives`, low].filter(Boolean);
+  return `Forecast P85: won't clear at ${pace} (${caveats.join("; ")})`;
+}
+
+/** A paste-ready status note: team and period, the headline, then health and forecast when known. */
+export function teamSummary(
+  p: ForecastLine & {
+    team: string;
+    period: string;
+    headline: string;
+    health: { score: number; band: string } | null;
+  },
+): string {
   return [
     p.period ? `${p.team}, ${p.period}` : p.team,
     p.headline,
     p.health ? `Health: ${p.health.score} (${p.health.band})` : null,
-    p.forecastP85 ? forecast : null,
+    forecastLine(p),
   ]
     .filter((line) => line !== null)
     .join("\n");
@@ -30,8 +50,10 @@ export function pageSummary(i: {
   period: string | null;
   headline: { risk: string | null; rest: string } | null;
   health: { score: number | null; band: string | null } | undefined;
-  forecast: { completion: { p85_date: string } | null } | undefined;
+  forecast: { remaining: number; completion: { p85_date: string } | null } | undefined;
   clears: boolean | null;
+  ranged: boolean;
+  lowConfidence: boolean;
 }): string | null {
   if (!i.headline) return null;
   const { score, band } = i.health ?? { score: null, band: null };
@@ -43,5 +65,8 @@ export function pageSummary(i: {
     health: score !== null && band ? { score, band } : null,
     forecastP85: p85 ? formatDay(p85) : null,
     forecastClears: i.clears,
+    ranged: i.ranged,
+    lowConfidence: i.lowConfidence,
+    nothingRemaining: i.forecast?.remaining === 0,
   });
 }

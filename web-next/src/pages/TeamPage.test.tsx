@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -339,7 +340,53 @@ describe("TeamPage", () => {
     stubApi({ failing: "/api/forecasts" });
     show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
     expect(await screen.findByText(/Stages as of 5 Dec 2026/)).toBeVisible();
-    expect(screen.getAllByRole("button", { name: "Retry" }).length).toBeGreaterThan(0);
+    const diagram = screen.getByRole("list", { name: /how work moves/i });
+    expect(within(diagram).getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("drops the forecast line from the copied summary once a refetch of it fails", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const completion = {
+      trials: 1000,
+      p50_date: "2026-12-20T00:00:00Z",
+      p75_date: "2026-12-28T00:00:00Z",
+      p85_date: "2027-01-12T00:00:00Z",
+      p95_date: "2027-01-20T00:00:00Z",
+      outcomes: [{ days: 15, trials: 200 }],
+    };
+    const full = {
+      window_start: "2026-09-06T00:00:00Z",
+      window_end: "2026-12-05T00:00:00Z",
+      remaining: 40,
+      iterations: [],
+      confidence: 0.8,
+      last_completed_at: null,
+      completion,
+    };
+    const real = stubApi({ forecast: full });
+    show("/teams?team=t1");
+    fireEvent.click(await screen.findByRole("button", { name: "Copy summary" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(writeText.mock.calls[0][0]).toContain("Forecast P85:");
+    // Same data, but the forecast now fails: its stale answer must not be copied.
+    const ok = real.getMockImplementation();
+    if (!ok) throw new Error("stubApi installs an implementation");
+    real.mockImplementation(async (input, init) =>
+      requestUrl(input).startsWith("/api/forecasts?")
+        ? jsonResponse({ detail: "boom" }, 500)
+        : ok(input, init),
+    );
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await screen.findAllByRole("button", { name: "Retry" });
+    // The first click's "Copied" label is still showing.
+    fireEvent.click(screen.getByRole("button", { name: /^(Copy summary|Copied)$/ }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+    expect(writeText.mock.calls[1][0]).not.toContain("Forecast");
+    vi.unstubAllGlobals();
   });
 
   it("labels the default view's range with the window it names", async () => {

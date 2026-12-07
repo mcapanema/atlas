@@ -53,6 +53,7 @@ export function TeamRiskSections({
         forecast={forecast}
         netNote={netNote}
         clears={clears}
+        ranged={ranged}
       />
     </ChartGroup>
   );

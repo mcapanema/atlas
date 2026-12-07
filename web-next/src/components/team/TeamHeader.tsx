@@ -66,15 +66,17 @@ function CopySummary({ summary }: { summary: string }) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setNote(""), 2000);
   };
+  // The result swaps the button's own label, so the row never changes width; the
+  // sr-only status carries the polite announcement.
   return (
-    <>
-      <Button variant="ghost" size="sm" onClick={() => void copy()}>
-        Copy summary
+    <div className="flex min-w-32">
+      <Button variant="ghost" size="sm" className="w-full" onClick={() => void copy()}>
+        {note || "Copy summary"}
       </Button>
-      <span role="status" className="text-sm text-muted-foreground">
+      <span role="status" className="sr-only">
         {note}
       </span>
-    </>
+    </div>
   );
 }
 

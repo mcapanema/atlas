@@ -96,6 +96,9 @@ describe("TeamHeader copy summary", () => {
     await copy(writeText);
     expect(writeText).toHaveBeenCalledWith("the summary");
     expect(screen.getByRole("status")).toHaveTextContent("Copied");
+    // Visible confirmation is the button's own label; the status is announced, not shown.
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
     await act(async () => {
       vi.advanceTimersByTime(2000);
     });
@@ -106,6 +109,7 @@ describe("TeamHeader copy summary", () => {
   it("says when it couldn't copy", async () => {
     await copy(vi.fn().mockRejectedValue(new Error("denied")));
     expect(screen.getByRole("status")).toHaveTextContent("Couldn't copy");
+    expect(screen.getByRole("button", { name: "Couldn't copy" })).toBeInTheDocument();
   });
 
   it("treats a missing clipboard as a failed copy", async () => {
