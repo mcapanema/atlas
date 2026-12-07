@@ -453,14 +453,14 @@ describe("TeamPage", () => {
     expect(screen.queryByText("Hidden Person")).not.toBeInTheDocument();
   });
 
-  it("orders the page: diagram, right now, health, performance, flow, evidence", async () => {
+  it("puts Health right after the diagram, then right now, performance, flow, evidence", async () => {
     stubApi({});
     show("/teams?team=t1");
     await screen.findByRole("region", { name: "Completion forecast" });
     const wanted = [
       "How work moves",
-      "Right now",
       "Health",
+      "Right now",
       "Delivery performance (DORA, 30d)",
       "Flow",
       "Evidence",
@@ -512,8 +512,8 @@ describe("TeamPage", () => {
     const links = within(nav).getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
       "#work",
-      "#now",
       "#health",
+      "#now",
       "#flow",
       "#evidence",
     ]);

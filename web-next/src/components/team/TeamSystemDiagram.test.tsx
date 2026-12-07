@@ -363,3 +363,10 @@ it("keeps the won't-clear date when the backlog size is unknown", () => {
   );
   expect(items()[4].textContent).toContain("Only if nothing new arrives: by 12 Jan 2027.");
 });
+
+it("lets each diagram card keep its own height", () => {
+  render(<TeamSystemDiagram system={base} />);
+  const list = screen.getByRole("list", { name: "How work moves through the team" });
+  expect(list).toHaveClass("sm:items-start");
+  expect(list.querySelector(".h-full")).toBeNull();
+});

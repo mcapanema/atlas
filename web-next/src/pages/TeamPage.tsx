@@ -24,7 +24,7 @@ import { SectionError } from "@/components/team/SectionError";
 import { SectionNav } from "@/components/team/SectionNav";
 import { TeamChartSections } from "@/components/team/TeamChartSections";
 import { TeamHeader } from "@/components/team/TeamHeader";
-import { TeamMetricSections } from "@/components/team/TeamMetricSections";
+import { TeamHealthSection, TeamMetricSections } from "@/components/team/TeamMetricSections";
 import { TeamRiskSections } from "@/components/team/TeamRiskSections";
 import { TeamSystemDiagram } from "@/components/team/TeamSystemDiagram";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -82,8 +82,8 @@ export default function TeamPage() {
 /** The page's sections in order; each id is an anchor target below. */
 const SECTIONS = [
   { id: "work", label: "How work moves" },
-  { id: "now", label: "Right now" },
   { id: "health", label: "Health" },
+  { id: "now", label: "Right now" },
   { id: "flow", label: "Flow" },
   { id: "evidence", label: "Evidence" },
 ];
@@ -266,6 +266,14 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
             <Skeleton className="h-32 w-full" />
           )}
         </div>
+        <TeamHealthSection
+          scope={scope}
+          view={view}
+          health={health}
+          today={today}
+          regression={reportedRegression(headline, regression)}
+          comparedWith={comparedWith}
+        />
         <TeamRiskSections
           ranged={isRanged(filters)}
           scope={scope}
@@ -275,15 +283,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           netNote={system ? netFlowDetail(system.arrivalsPerWeek, system.completionsPerWeek) : null}
           clears={system ? backlogShrinks(system.arrivalsPerWeek, system.completionsPerWeek) : null}
         />
-        <TeamMetricSections
-          scope={scope}
-          view={view}
-          health={health}
-          previous={previousFlow}
-          today={today}
-          regression={reportedRegression(headline, regression)}
-          comparedWith={comparedWith}
-        />
+        <TeamMetricSections scope={scope} view={view} previous={previousFlow} />
         <TeamChartSections scope={scope} view={view} order={stateOrder} today={today} />
       </div>
     </div>

@@ -80,7 +80,7 @@ function Node({
           className="hidden size-4 shrink-0 text-muted-foreground sm:block"
         />
       ) : null}
-      <Card size="sm" className="h-full min-w-0 flex-1">
+      <Card size="sm" className="min-w-0 flex-1">
         <CardContent className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-xs wrap-anywhere text-muted-foreground">
@@ -268,7 +268,7 @@ export function TeamSystemDiagram({
       <ol
         role="list"
         aria-label="How work moves through the team"
-        className="flex flex-col gap-3 sm:flex-row sm:flex-wrap"
+        className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start"
       >
         <Node label="Arrivals">
           <Rate

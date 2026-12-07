@@ -272,3 +272,16 @@ describe("ForecastSection", () => {
     });
   });
 });
+
+it("folds the what-if and the distribution, leaving the dates and evidence out", async () => {
+  show(forecast(ago(2)), accuracy(12, 0.82));
+  const summary = await screen.findByText("Explore the forecast");
+  const details = summary.closest("details");
+  expect(summary.tagName).toBe("SUMMARY");
+  expect(details).not.toHaveAttribute("open");
+  expect(details).toContainElement(screen.getByLabelText("Chance of finishing by"));
+  expect(details).toContainElement(screen.getByLabelText("Assume remaining items"));
+  expect(details).toContainElement(screen.getByRole("img", { name: /Forecast finish dates/ }));
+  expect(details).not.toContainElement(screen.getByText("P50 finish"));
+  expect(details).not.toContainElement(screen.getByText(/^Based on /));
+});
