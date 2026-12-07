@@ -322,6 +322,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           today={today}
           regression={reportedRegression(headline, regression)}
           comparedWith={comparedWith}
+          clears={clears}
         />
         <TeamRiskSections
           ranged={isRanged(filters)}

@@ -61,6 +61,7 @@ export function HealthStrip({
   days,
   regression,
   comparedWith,
+  clears,
 }: {
   health: DeliveryHealth;
   /** The previous period's health; loading or failing only drops the change. */
@@ -69,6 +70,8 @@ export function HealthStrip({
   /** The change the headline reports, when it does; health scores this period alone. */
   regression?: string | null;
   comparedWith?: string;
+  /** Whether the backlog clears at the current pace; false earns a line, health doesn't score it. */
+  clears?: boolean | null;
 }) {
   const { score, band } = health;
   const before = previous?.score ?? null;
@@ -96,6 +99,11 @@ export function HealthStrip({
                 <BandWord tone={TONE[band]}>{WORD[band]}</BandWord>
               </div>
               {delta && <DeltaRow delta={delta} />}
+              {clears === false && (
+                <p className="text-sm text-muted-foreground">
+                  Health doesn't score whether the backlog shrinks, and in this period it isn't.
+                </p>
+              )}
               {regression && (
                 <p className="text-sm text-muted-foreground">
                   Scored on this period alone; against {comparedWith},{" "}

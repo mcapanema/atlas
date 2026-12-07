@@ -95,4 +95,32 @@ describe("HealthStrip", () => {
     render(<HealthStrip health={four} days={30} />);
     expect(screen.getAllByRole("list")[0]).toHaveClass("xl:grid-cols-4");
   });
+
+  const NOT_SCORED =
+    "Health doesn't score whether the backlog shrinks, and in this period it isn't.";
+
+  it("names the backlog trend it doesn't score", () => {
+    render(<HealthStrip health={healthFixture} days={30} clears={false} />);
+    expect(screen.getByText(NOT_SCORED)).toBeInTheDocument();
+  });
+
+  it("stays quiet when the backlog shrinks or is unknown", () => {
+    const { rerender } = render(<HealthStrip health={healthFixture} days={30} clears />);
+    expect(screen.queryByText(NOT_SCORED)).not.toBeInTheDocument();
+    rerender(<HealthStrip health={healthFixture} days={30} clears={null} />);
+    expect(screen.queryByText(NOT_SCORED)).not.toBeInTheDocument();
+    rerender(<HealthStrip health={healthFixture} days={30} />);
+    expect(screen.queryByText(NOT_SCORED)).not.toBeInTheDocument();
+  });
+
+  it("unscored health shows no backlog line", () => {
+    render(
+      <HealthStrip
+        health={{ ...healthFixture, score: null, band: null }}
+        days={30}
+        clears={false}
+      />,
+    );
+    expect(screen.queryByText(NOT_SCORED)).not.toBeInTheDocument();
+  });
 });

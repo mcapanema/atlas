@@ -23,6 +23,7 @@ export function TeamHealthSection({
   today,
   regression,
   comparedWith,
+  clears,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
   /** The page's period, named explicitly (see effectiveFilters). */
@@ -33,6 +34,7 @@ export function TeamHealthSection({
   /** The regression the headline reports, if it does; health notes it scores one period alone. */
   regression?: string | null;
   comparedWith?: string;
+  clears?: boolean | null;
 }) {
   const previousHealth = useDeliveryHealth(scope, previousPeriod(view, today));
   return (
@@ -45,6 +47,7 @@ export function TeamHealthSection({
             days={periodDays(view)}
             regression={regression}
             comparedWith={comparedWith}
+            clears={clears}
           />
         )}
       </QuerySection>
