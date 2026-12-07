@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  forecastMeaning,
   backlogShrinks,
+  forecastMeaning,
   netFlowDetail,
   onlyIfNothingArrives,
   rateMeaning,
@@ -163,5 +163,34 @@ describe("onlyIfNothingArrives", () => {
     expect(onlyIfNothingArrives(1, 1, "12 Jan 2027")).toBe(
       "Only if nothing new arrives: 85% chance the 1 remaining item is done by 12 Jan 2027, based on the last 1 day.",
     );
+  });
+});
+
+describe("backlogShrinks and netFlowDetail agree", () => {
+  const rates = [null, 0, 0.5, 1.55, 2, 2.5, 10, 53, 63, 69, 72, 100];
+  const pairs = rates.flatMap((a) => rates.map((c) => [a, c] as const));
+
+  it("always explains a backlog that isn't shrinking", () => {
+    for (const [a, c] of pairs) {
+      const detail = netFlowDetail(a, c);
+      const explained = detail !== null && !detail.startsWith("The backlog shrinks");
+      expect(backlogShrinks(a, c) === false, `${a}, ${c}`).toBe(explained);
+    }
+    expect(netFlowDetail(1.55, 2)).toBe(
+      "Arrivals keep pace with completions in this period, so the backlog isn't shrinking.",
+    );
+  });
+
+  it("is silent when the pace is unknown", () => {
+    // One way only: a known shrinking pace may also be silent (arrivals well below completions).
+    for (const [a, c] of pairs) {
+      if (backlogShrinks(a, c) === null) expect(netFlowDetail(a, c), `${a}, ${c}`).toBeNull();
+    }
+    expect(netFlowDetail(1, 2)).toBeNull();
+  });
+
+  it("treats a net of exactly 0.5 as shrinking and just under as not", () => {
+    expect(backlogShrinks(10, 10.5)).toBe(true);
+    expect(backlogShrinks(10, 10.49)).toBe(false);
   });
 });

@@ -90,8 +90,10 @@ export function netFlowDetail(
   if (arrivalsPerWeek === null || completionsPerWeek === null || completionsPerWeek <= 0) {
     return null;
   }
-  if (arrivalsPerWeek < ARRIVALS_FLAG_SHARE * completionsPerWeek) return null;
   const net = completionsPerWeek - arrivalsPerWeek;
+  // Also flag whenever the backlog isn't shrinking, so a "won't clear" verdict always has its net sentence.
+  if (arrivalsPerWeek < ARRIVALS_FLAG_SHARE * completionsPerWeek && net >= NET_THRESHOLD)
+    return null;
   if (net >= NET_THRESHOLD)
     return `The backlog shrinks by about ${rateMeaning(net)} net in this period.`;
   if (net <= -NET_THRESHOLD) {

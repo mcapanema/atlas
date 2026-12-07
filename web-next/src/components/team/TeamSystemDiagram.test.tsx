@@ -340,3 +340,18 @@ it("shows the date when the pace is unknown", () => {
   expect(within(node).getByText("12 Jan 2027")).toBeInTheDocument();
   expect(within(node).queryByText("Won't clear at this pace")).not.toBeInTheDocument();
 });
+
+it("keeps the won't-clear date when the backlog size is unknown", () => {
+  render(
+    <TeamSystemDiagram
+      system={{
+        ...base,
+        arrivalsPerWeek: 53,
+        completionsPerWeek: 53,
+        forecastP85: "2027-01-12",
+        forecastRemaining: null,
+      }}
+    />,
+  );
+  expect(items()[4].textContent).toContain("Only if nothing new arrives: by 12 Jan 2027.");
+});

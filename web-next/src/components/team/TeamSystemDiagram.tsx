@@ -140,6 +140,25 @@ function shownOnlyWithDate(
   return !node.failed && node.remaining !== 0 && node.date !== null ? detail : null;
 }
 
+function forecastSentence(f: {
+  date: string;
+  remaining: number | null;
+  basisDays: number | null;
+  wontClear: boolean;
+}): ReactNode {
+  if (f.remaining !== null && f.basisDays !== null) {
+    const { remaining, basisDays } = f;
+    return (
+      <Sub>
+        {f.wontClear
+          ? onlyIfNothingArrives(remaining, basisDays, f.date)
+          : forecastMeaning(remaining, basisDays)}
+      </Sub>
+    );
+  }
+  return f.wontClear ? <Sub>Only if nothing new arrives: by {f.date}.</Sub> : null;
+}
+
 /** The date as a figure, or, when the backlog won't clear, the verdict first and the date as a condition. */
 function ForecastDate({
   date,
@@ -158,13 +177,7 @@ function ForecastDate({
   return (
     <>
       {wontClear ? <p className="text-sm font-medium">{WONT_CLEAR}</p> : <Figure>{date}</Figure>}
-      {remaining === null || basisDays === null ? null : (
-        <Sub>
-          {wontClear
-            ? onlyIfNothingArrives(remaining, basisDays, date)
-            : forecastMeaning(remaining, basisDays)}
-        </Sub>
-      )}
+      {forecastSentence({ date, remaining, basisDays, wontClear })}
       {netDetail ? <Sub>{netDetail}</Sub> : null}
     </>
   );
