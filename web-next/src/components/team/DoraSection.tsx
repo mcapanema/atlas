@@ -101,7 +101,7 @@ export function DoraSection({
     <section aria-label="Delivery performance">
       <Card>
         <CardContent className="flex flex-col gap-4">
-          <h2 className="text-sm font-medium">
+          <h2 className="text-base font-medium">
             <HelpLabel label={`Delivery performance (DORA, ${window})`} help={[SECTION_HELP]} />
           </h2>
           <dl className="flex flex-wrap gap-x-6 gap-y-4">

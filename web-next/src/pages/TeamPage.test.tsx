@@ -451,6 +451,30 @@ describe("TeamPage", () => {
     expect(seen).toEqual(wanted);
   });
 
+  it("nests headings: sections h2, groups and cards below them", async () => {
+    stubApi({});
+    show("/teams?team=t1");
+    await screen.findByRole("region", { name: "Completion forecast" });
+    const levels: [number, string][] = [
+      [2, "Evidence"],
+      [2, "Health"],
+      [2, "Flow"],
+      [2, "Right now"],
+      [2, "How work moves"],
+      [3, "Flow over time"],
+      [3, "Lead time"],
+      [3, "Bugs"],
+      [3, "Time in state"],
+      [3, "In progress now"],
+      [3, "Completion forecast"],
+      [4, "Cumulative flow"],
+      [4, "Daily throughput"],
+    ];
+    for (const [level, name] of levels) {
+      expect(screen.getByRole("heading", { level, name })).toBeInTheDocument();
+    }
+  });
+
   it("links to each section", async () => {
     stubApi({});
     show("/teams?team=t1");

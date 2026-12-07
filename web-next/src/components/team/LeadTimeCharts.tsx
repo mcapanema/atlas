@@ -42,7 +42,7 @@ export function LeadTimeCharts({
       window={chartLabel}
       help={[DIST_HELP]}
       description={firstSentence(DIST_HELP)}
-      level={3}
+      level={4}
     >
       {completed ? (
         <Distribution
@@ -65,7 +65,7 @@ export function LeadTimeCharts({
     </ChartCard>
   );
   return (
-    <ChartGroup title="Lead time">
+    <ChartGroup title="Lead time" level={3}>
       {trended ? (
         <div className="grid gap-6 lg:grid-cols-2">
           {distributionCard}
@@ -73,7 +73,7 @@ export function LeadTimeCharts({
             title="Lead time trend"
             help={[TREND_HELP]}
             description={firstSentence(TREND_HELP)}
-            level={3}
+            level={4}
           >
             <LineSeries
               label="Lead time trend"

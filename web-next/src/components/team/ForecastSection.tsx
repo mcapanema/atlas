@@ -326,7 +326,6 @@ export function ForecastSection({
           <ChartCard
             title="Completion forecast"
             window="Now"
-            level={3}
             help={[help]}
             description={firstSentence(help)}
           >

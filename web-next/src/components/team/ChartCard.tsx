@@ -6,26 +6,29 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { HelpLabel } from "./HelpLabel";
 
-/** A titled group of cards: an h2 over cards that are h3. `id` makes it a link target. */
+/** A titled group of cards: an h2 (or h3 inside another group) over its cards. `id` makes it a link target. */
 export function ChartGroup({
   title,
   id,
+  level = 2,
   children,
 }: {
   title: string;
   id?: string;
+  level?: 2 | 3;
   children: ReactNode;
 }) {
+  const Heading = level === 2 ? "h2" : "h3";
   return (
     <section id={id} aria-label={title} className="flex scroll-mt-4 flex-col gap-4">
-      <h2 className="text-base font-medium">{title}</h2>
+      <Heading className="text-base font-medium">{title}</Heading>
       {children}
     </section>
   );
 }
 
 /**
- * A titled section card: the title (an h2, or an h3 inside a ChartGroup) has its
+ * A titled section card: the title (an h3 by default, an h4 inside a nested ChartGroup) has its
  * definition on hover and focus; `description` is the same idea in one visible line.
  */
 export function ChartCard({
@@ -33,7 +36,7 @@ export function ChartCard({
   help,
   description,
   window,
-  level = 2,
+  level = 3,
   className,
   children,
 }: {
@@ -42,11 +45,11 @@ export function ChartCard({
   description?: string;
   /** The period the card covers ("30d", a range, "Now"), as a chip after the title. */
   window?: string;
-  level?: 2 | 3;
+  level?: 2 | 3 | 4;
   className?: string;
   children: ReactNode;
 }) {
-  const Heading = level === 2 ? "h2" : "h3";
+  const Heading = `h${level}` as const;
   return (
     <section aria-label={title} className={cn("min-w-0", className)}>
       <Card>

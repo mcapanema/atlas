@@ -80,7 +80,7 @@ export function HealthStrip({
     <section aria-label="Delivery health">
       <Card>
         <CardContent className="flex flex-col gap-4">
-          <h2 className="text-sm font-medium">
+          <h2 className="text-base font-medium">
             <HelpLabel label="Health" help={[OVERALL_HELP]} />
           </h2>
           {score == null || band == null ? (

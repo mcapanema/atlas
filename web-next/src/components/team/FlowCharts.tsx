@@ -46,7 +46,7 @@ function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLa
       window={chartLabel}
       help={[CFD_HELP]}
       description={firstSentence(CFD_HELP)}
-      level={3}
+      level={4}
     >
       {history.days.length === 0 ? (
         <ChartEmpty>No daily history in this window.</ChartEmpty>
@@ -96,7 +96,7 @@ export function FlowCharts({ history, chartLabel }: { history: FlowHistory; char
   const empty = history.days.length === 0;
   const throughputHelp = history.bucket_days === 1 ? DAILY_HELP : WEEKLY_HELP;
   return (
-    <ChartGroup title="Flow over time">
+    <ChartGroup title="Flow over time" level={3}>
       <CumulativeFlow history={history} chartLabel={chartLabel} />
       <div className="grid gap-6 lg:grid-cols-2">
         {/* ponytail: one bucket restates the Throughput figure as a single bar, so it draws nothing. */}
@@ -106,7 +106,7 @@ export function FlowCharts({ history, chartLabel }: { history: FlowHistory; char
             window={chartLabel}
             help={[throughputHelp]}
             description={firstSentence(throughputHelp)}
-            level={3}
+            level={4}
           >
             <BarSeries
               label={`${throughputTitle(history.bucket_days)} (${chartLabel})`}
@@ -123,7 +123,7 @@ export function FlowCharts({ history, chartLabel }: { history: FlowHistory; char
           className={history.buckets.length > 1 ? undefined : "lg:col-span-2"}
           help={[WIP_HELP]}
           description={firstSentence(WIP_HELP)}
-          level={3}
+          level={4}
         >
           {empty ? (
             <ChartEmpty>No daily history in this window.</ChartEmpty>

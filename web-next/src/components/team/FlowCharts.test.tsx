@@ -31,13 +31,13 @@ const bucket = (i: number) => ({
 describe("FlowCharts", () => {
   it("groups the charts under a Flow over time heading, throughput and WIP side by side", () => {
     render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
-    expect(screen.getByRole("heading", { level: 2, name: "Flow over time" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 3, name: "Flow over time" })).toBeVisible();
     const cfd = screen.getByRole("img", { name: "Cumulative flow (90d)" });
     const pair = screen.getByRole("img", { name: "Daily throughput (90d)" }).closest(".grid");
     expect(pair).toHaveClass("gap-6", "lg:grid-cols-2");
     expect(pair).toContainElement(screen.getByRole("img", { name: "WIP over time (90d)" }));
     expect(pair).not.toContainElement(cfd);
-    expect(screen.getByRole("heading", { level: 3, name: "Cumulative flow" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 4, name: "Cumulative flow" })).toBeVisible();
   });
 
   it("shows each card's first help sentence as visible text", () => {
@@ -161,9 +161,9 @@ describe("LeadTimeCharts", () => {
 
   it("pairs the distribution and the trend under a Lead time heading", () => {
     render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={threeSnaps} chartLabel="30d" />);
-    expect(screen.getByRole("heading", { level: 2, name: "Lead time" })).toBeVisible();
-    const dh = screen.getByRole("heading", { level: 3, name: "Lead time distribution" });
-    const th = screen.getByRole("heading", { level: 3, name: "Lead time trend" });
+    expect(screen.getByRole("heading", { level: 3, name: "Lead time" })).toBeVisible();
+    const dh = screen.getByRole("heading", { level: 4, name: "Lead time distribution" });
+    const th = screen.getByRole("heading", { level: 4, name: "Lead time trend" });
     expect(dh.closest(".grid")).toHaveClass("gap-6", "lg:grid-cols-2");
     expect(dh.closest(".grid")).toBe(th.closest(".grid"));
     expect(
@@ -183,7 +183,7 @@ describe("LeadTimeCharts", () => {
     expect(screen.queryByRole("img", { name: "Lead time trend" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Lead time trend" })).not.toBeInTheDocument();
     // The distribution spans the row, not half of a pair.
-    const dh = screen.getByRole("heading", { level: 3, name: "Lead time distribution" });
+    const dh = screen.getByRole("heading", { level: 4, name: "Lead time distribution" });
     expect(dh.closest(".grid")).toBeNull();
     rerender(
       <LeadTimeCharts

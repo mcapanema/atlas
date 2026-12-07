@@ -146,4 +146,7 @@
   html {
     @apply font-sans;
   }
+  a:focus-visible {
+    @apply rounded-xs outline-hidden ring-3 ring-ring/50;
+  }
 }
