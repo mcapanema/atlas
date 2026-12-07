@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   forecastMeaning,
   loadMeaning,
+  netFlowDetail,
   rateMeaning,
   spreadMeaning,
   stageMeaning,
@@ -166,5 +167,21 @@ describe("throughputSentence", () => {
     expect(throughputSentence(bucket, 1)).toBe("3 finished on 3 Dec 2026");
     const week = { start: "2026-11-27T00:00:00Z", end: "2026-12-04T00:00:00Z", completed: 9 };
     expect(throughputSentence(week, 7)).toBe("9 finished in the week to 4 Dec 2026");
+  });
+});
+
+describe("netFlowDetail", () => {
+  it("flags a forecast when arrivals keep pace with completions", () => {
+    expect(netFlowDetail(63, 69)).toBe("The backlog shrinks by about 6.0 a week net.");
+    expect(netFlowDetail(53, 53)).toBe(
+      "Arrivals keep pace with completions, so the backlog isn't shrinking.",
+    );
+    expect(netFlowDetail(40, 69)).toBeNull();
+  });
+
+  it("flags nothing without both rates", () => {
+    expect(netFlowDetail(null, 69)).toBeNull();
+    expect(netFlowDetail(63, null)).toBeNull();
+    expect(netFlowDetail(5, 0)).toBeNull();
   });
 });

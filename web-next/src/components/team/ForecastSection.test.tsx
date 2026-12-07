@@ -39,12 +39,14 @@ const accuracy = (evaluated: number, hit: number | null = 1) => ({
 });
 
 // The page owns the one forecast query and hands it to the section.
-function Harness() {
+function Harness({ netNote }: { netNote?: string | null }) {
   const forecast = useForecast({ teamId: "t1" }, { filters: {} });
-  return <ForecastSection scope={{ teamId: "t1" }} filters={{}} forecast={forecast} />;
+  return (
+    <ForecastSection scope={{ teamId: "t1" }} filters={{}} forecast={forecast} netNote={netNote} />
+  );
 }
 
-function show(f: object, acc: object) {
+function show(f: object, acc: object, netNote?: string | null) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
     if (url.startsWith("/api/forecasts/accuracy")) return jsonResponse(acc);
@@ -67,7 +69,7 @@ function show(f: object, acc: object) {
     }
     return jsonResponse({}, 404);
   });
-  return renderWithClient(<Harness />);
+  return renderWithClient(<Harness netNote={netNote} />);
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -92,6 +94,19 @@ describe("ForecastSection", () => {
       "Half the simulations finished by this date.",
     );
     expect(document.querySelector("dt[title]")).toBeNull();
+  });
+
+  it("shows the net note under the forecast date", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82), "The backlog shrinks by about 6.0 a week net.");
+    expect(
+      await screen.findByText("Assumes no new work. The backlog shrinks by about 6.0 a week net."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no net note when there is none", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82), null);
+    await screen.findByText("20 Dec 2026");
+    expect(screen.queryByText(/Assumes no new work/)).not.toBeInTheDocument();
   });
 
   it("shows dates, remaining count and evidence", async () => {

@@ -18,7 +18,10 @@ export function TeamRiskSections({
   view,
   order,
   forecast,
+  netNote,
 }: {
+  /** Net-pace sentence for the forecast card, when worth saying. */
+  netNote?: string | null;
   scope: Required<Pick<MetricsScope, "teamId">>;
   /** The page's period, named explicitly (see effectiveFilters). */
   view: MetricsFilters;
@@ -34,7 +37,7 @@ export function TeamRiskSections({
       <QuerySection title="In progress now" query={aging}>
         {(a) => (a.items.length > 0 ? <AgingWorkSection data={a} order={order} /> : null)}
       </QuerySection>
-      <ForecastSection scope={scope} filters={items} forecast={forecast} />
+      <ForecastSection scope={scope} filters={items} forecast={forecast} netNote={netNote} />
     </ChartGroup>
   );
 }

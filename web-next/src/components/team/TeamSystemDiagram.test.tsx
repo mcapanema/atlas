@@ -282,3 +282,22 @@ describe("TeamSystemDiagram", () => {
     expect(screen.queryByText("Low confidence")).not.toBeInTheDocument();
   });
 });
+
+it("badges the forecast that assumes no new work and says the net pace", () => {
+  const sys = { ...base, arrivalsPerWeek: 63, completionsPerWeek: 69 };
+  const { rerender } = render(<TeamSystemDiagram system={sys} />);
+  const node = items()[4];
+  expect(within(node).getByText("Assumes no new work")).toBeInTheDocument();
+  expect(node.textContent).toContain("shrinks by about 6.0 a week net.");
+  expect(within(node).queryByText("Low confidence")).not.toBeInTheDocument();
+  rerender(
+    <TeamSystemDiagram system={sys} confidence={{ level: "low", reasons: ["no-completions"] }} />,
+  );
+  expect(within(items()[4]).getByText("Low confidence")).toBeInTheDocument();
+  expect(within(items()[4]).getByText("Assumes no new work")).toBeInTheDocument();
+});
+
+it("does not flag a forecast when arrivals are well below completions", () => {
+  render(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: 10, completionsPerWeek: 72 }} />);
+  expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
+});

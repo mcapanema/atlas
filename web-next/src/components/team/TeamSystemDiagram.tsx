@@ -9,6 +9,8 @@ import { formatDay } from "../../lib/dates";
 import {
   forecastMeaning,
   loadMeaning,
+  netFlowDetail,
+  NO_NEW_WORK,
   rateMeaning,
   REMAINING_SHORT,
   stageMeaning,
@@ -56,13 +58,13 @@ function Sub({ children }: { children: ReactNode }) {
 function Node({
   label,
   help,
-  badge,
+  badges,
   arrow = false,
   children,
 }: {
   label: string;
   help?: string;
-  badge?: string;
+  badges?: string[];
   /** A chevron before the card, from `sm` up: work flows into this node from the one before. */
   arrow?: boolean;
   children: ReactNode;
@@ -81,7 +83,11 @@ function Node({
             <span className="text-xs wrap-anywhere text-muted-foreground">
               {help ? <HelpLabel label={label} help={[help]} /> : label}
             </span>
-            {badge ? <Badge variant="watch">{badge}</Badge> : null}
+            {badges?.map((b) => (
+              <Badge key={b} variant="watch">
+                {b}
+              </Badge>
+            ))}
           </div>
           {children}
         </CardContent>
@@ -113,7 +119,7 @@ function Rate({
 
 function Stage({ s, ranged }: { s: StageReading; ranged: boolean }) {
   return (
-    <Node arrow label={s.state} badge={s.isBottleneck ? "Bottleneck" : undefined}>
+    <Node arrow label={s.state} badges={s.isBottleneck ? ["Bottleneck"] : undefined}>
       <Figure>{Math.round(s.share * 100)}%</Figure>
       <Sub>{stageMeaning(s, ranged)}</Sub>
     </Node>
@@ -125,12 +131,14 @@ function Forecast({
   remaining,
   basisDays,
   confidence,
+  netDetail,
   onRetry,
 }: {
   date: string | null;
   remaining: number | null;
   basisDays: number | null;
   confidence?: ForecastConfidence;
+  netDetail: string | null;
   onRetry?: () => void;
 }) {
   let body: ReactNode;
@@ -146,6 +154,7 @@ function Forecast({
         {remaining === null || basisDays === null ? null : (
           <Sub>{forecastMeaning(remaining, basisDays)}</Sub>
         )}
+        {netDetail ? <Sub>{netDetail}</Sub> : null}
       </>
     );
   }
@@ -154,7 +163,10 @@ function Forecast({
       arrow
       label="Forecast P85"
       help={REMAINING_SHORT}
-      badge={confidence?.level === "low" ? "Low confidence" : undefined}
+      badges={[
+        ...(confidence?.level === "low" ? ["Low confidence"] : []),
+        ...(netDetail ? [NO_NEW_WORK] : []),
+      ]}
     >
       {body}
     </Node>
@@ -225,6 +237,7 @@ export function TeamSystemDiagram({
           remaining={system.forecastRemaining}
           basisDays={system.forecastBasisDays}
           confidence={confidence}
+          netDetail={netFlowDetail(system.arrivalsPerWeek, system.completionsPerWeek)}
           onRetry={onRetryForecast}
         />
       </ol>

@@ -41,6 +41,7 @@ import {
   periodText,
   previousPeriod,
 } from "@/lib/metricsFilters";
+import { netFlowDetail } from "@/lib/meaning";
 import { forecastConfidence, freshness, type ForecastConfidence } from "@/lib/readings";
 import { deriveTeamSystem, type TeamSystem } from "@/lib/teamSystem";
 
@@ -255,7 +256,13 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
             <Skeleton className="h-32 w-full" />
           )}
         </div>
-        <TeamRiskSections scope={scope} view={view} order={stateOrder} forecast={forecast} />
+        <TeamRiskSections
+          scope={scope}
+          view={view}
+          order={stateOrder}
+          forecast={forecast}
+          netNote={system ? netFlowDetail(system.arrivalsPerWeek, system.completionsPerWeek) : null}
+        />
         <TeamMetricSections
           scope={scope}
           view={view}

@@ -19,7 +19,7 @@ import {
 } from "@/lib/readings";
 import { basisDays } from "@/lib/teamSystem";
 import { firstSentence } from "@/lib/firstSentence";
-import { REMAINING_HELP } from "@/lib/meaning";
+import { NO_NEW_WORK, REMAINING_HELP } from "@/lib/meaning";
 import { ChartCard, ChartEmpty } from "./ChartCard";
 import { HelpLabel } from "./HelpLabel";
 import { QuerySection } from "./QuerySection";
@@ -196,7 +196,9 @@ function Body({
   filters,
   target,
   onTarget,
+  netNote,
 }: {
+  netNote?: string | null;
   forecast: Forecast;
   /** The real backlog size, shown beside the what-if input. */
   real: number;
@@ -252,6 +254,11 @@ function Body({
           iso={completion.p95_date}
         />
       </dl>
+      {netNote ? (
+        <p className="text-sm text-muted-foreground">
+          {NO_NEW_WORK}. {netNote}
+        </p>
+      ) : null}
       <Evidence completions={completions} days={days} dataAsOf={history.data?.data_as_of ?? null} />
       {confidence.level === "low" ? (
         <p role="note" className="text-sm font-medium">
@@ -286,9 +293,12 @@ export function ForecastSection({
   scope,
   filters,
   forecast,
+  netNote,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
   filters: MetricsFilters;
+  /** Net-pace sentence when the forecast's no-new-work assumption is a stretch. */
+  netNote?: string | null;
   /** The page's one forecast query (the diagram reads the same one). */
   forecast: UseQueryResult<Forecast>;
 }) {
@@ -332,6 +342,7 @@ export function ForecastSection({
               filters={filters}
               target={target}
               onTarget={setTarget}
+              netNote={netNote}
             />
           </ChartCard>
         );
