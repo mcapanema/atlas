@@ -21,9 +21,11 @@ import {
 import { useTeams, type Team } from "@/api/teams";
 import { useWorkItemStates } from "@/api/workItems";
 import { SectionError } from "@/components/team/SectionError";
+import { SectionNav } from "@/components/team/SectionNav";
 import { TeamChartSections } from "@/components/team/TeamChartSections";
 import { TeamHeader } from "@/components/team/TeamHeader";
 import { TeamMetricSections } from "@/components/team/TeamMetricSections";
+import { TeamRiskSections } from "@/components/team/TeamRiskSections";
 import { TeamSystemDiagram } from "@/components/team/TeamSystemDiagram";
 import { Skeleton } from "@/components/ui/skeleton";
 import { bugSpike } from "@/lib/bugs";
@@ -74,6 +76,15 @@ export default function TeamPage() {
   // Keyed by team: the what-if, target date and toggles are one team's questions, not the next one's.
   return <TeamView key={team.id} team={team} teams={teams.data} />;
 }
+
+/** The page's sections in order; each id is an anchor target below. */
+const SECTIONS = [
+  { id: "work", label: "How work moves" },
+  { id: "now", label: "Right now" },
+  { id: "health", label: "Health" },
+  { id: "flow", label: "Flow" },
+  { id: "evidence", label: "Evidence" },
+];
 
 type Q<T> = UseQueryResult<T>;
 
@@ -214,6 +225,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         onTeamChange={(id) => update({ ...filters, excludeStates: undefined }, id)}
         onFiltersChange={update}
       />
+      <SectionNav sections={SECTIONS} />
       <div
         aria-busy={refreshing}
         className={cn(
@@ -227,7 +239,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
             onRetry={() => failed.forEach((q) => void q.refetch())}
           />
         ) : system ? (
-          <section aria-labelledby="how-work-moves">
+          <section id="work" aria-labelledby="how-work-moves" className="scroll-mt-4">
             <TeamSystemDiagram
               system={system}
               ranged={isRanged(filters)}
@@ -239,6 +251,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         ) : (
           <Skeleton className="h-32 w-full" />
         )}
+        <TeamRiskSections scope={scope} view={view} order={stateOrder} forecast={forecast} />
         <TeamMetricSections
           scope={scope}
           view={view}
@@ -246,13 +259,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           previous={previousFlow}
           today={today}
         />
-        <TeamChartSections
-          scope={scope}
-          view={view}
-          order={stateOrder}
-          forecast={forecast}
-          today={today}
-        />
+        <TeamChartSections scope={scope} view={view} order={stateOrder} today={today} />
       </div>
     </div>
   );

@@ -106,9 +106,7 @@ describe("AgingWorkSection", () => {
   it("explains a median-only flag for a P50 team percentile", () => {
     inRouter(<AgingWorkSection data={aging([item()], 50)} order={order} />);
     expect(screen.getByRole("heading", { name: "In progress now" })).toBeInTheDocument();
-    expect(
-      screen.getByText("Work started and not finished today, whatever period is selected above."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Work started and not finished today.")).toBeInTheDocument();
   });
 });
 
@@ -156,9 +154,7 @@ describe("StateTimeSection", () => {
   it("states its own 90-day basis and labels the queue as current", () => {
     render(<StateTimeSection data={times()} order={order} />);
     expect(
-      screen.getByText(
-        "Where work spent its time over the last 90 days, whatever period is selected above.",
-      ),
+      screen.getByText("Where work spent its time over the last 90 days."),
     ).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "In this state now" })).toBeInTheDocument();
   });

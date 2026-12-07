@@ -37,7 +37,7 @@ describe("FlowCharts", () => {
     expect(pair).toHaveClass("gap-6", "lg:grid-cols-2");
     expect(pair).toContainElement(screen.getByRole("img", { name: "WIP over time (90d)" }));
     expect(pair).not.toContainElement(cfd);
-    expect(screen.getByRole("heading", { level: 3, name: "Cumulative flow (90d)" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 3, name: "Cumulative flow" })).toBeVisible();
   });
 
   it("shows each card's first help sentence as visible text", () => {
@@ -145,7 +145,7 @@ describe("LeadTimeCharts", () => {
   it("pairs the distribution and the trend under a Lead time heading", () => {
     render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={[]} chartLabel="30d" />);
     expect(screen.getByRole("heading", { level: 2, name: "Lead time" })).toBeVisible();
-    const dh = screen.getByRole("heading", { level: 3, name: "Lead time distribution (30d)" });
+    const dh = screen.getByRole("heading", { level: 3, name: "Lead time distribution" });
     const th = screen.getByRole("heading", { level: 3, name: "Lead time trend" });
     expect(dh.closest(".grid")).toHaveClass("gap-6", "lg:grid-cols-2");
     expect(dh.closest(".grid")).toBe(th.closest(".grid"));
@@ -216,7 +216,7 @@ describe("LeadTimeCharts", () => {
 
   it("no longer says the distribution's percentiles can differ from the figures", async () => {
     render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={[]} chartLabel="30d" />);
-    fireEvent.focus(screen.getByText("Lead time distribution (30d)"));
+    fireEvent.focus(screen.getByText("Lead time distribution"));
     expect(
       await screen.findByText(/The dashed lines mark the exact P50 and P85/),
     ).toBeInTheDocument();

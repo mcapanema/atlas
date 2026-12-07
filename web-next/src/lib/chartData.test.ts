@@ -59,8 +59,8 @@ describe("chartData", () => {
   });
 
   it("names the throughput bucket", () => {
-    expect(throughputTitle(1, "7d")).toBe("Daily throughput (7d)");
-    expect(throughputTitle(7, "90d")).toBe("Weekly throughput (90d)");
+    expect(throughputTitle(1)).toBe("Daily throughput");
+    expect(throughputTitle(7)).toBe("Weekly throughput");
   });
 
   it("maps bug buckets", () => {

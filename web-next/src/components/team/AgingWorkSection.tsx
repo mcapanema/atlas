@@ -74,8 +74,10 @@ export function AgingWorkSection({ data, order }: { data: AgingWip; order: strin
   return (
     <ChartCard
       title="In progress now"
+      window="Now"
+      level={3}
       help={help(data)}
-      description="Work started and not finished today, whatever period is selected above."
+      description="Work started and not finished today."
     >
       <Table>
         <TableHeader>

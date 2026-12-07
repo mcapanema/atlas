@@ -1,0 +1,19 @@
+/** In-page links to the team page's sections; each `id` is an anchor the page defines. */
+export function SectionNav({ sections }: { sections: { id: string; label: string }[] }) {
+  return (
+    <nav aria-label="Sections">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {sections.map((s) => (
+          <li key={s.id}>
+            <a
+              href={`#${s.id}`}
+              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              {s.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

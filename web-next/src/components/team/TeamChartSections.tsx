@@ -1,8 +1,4 @@
-import type { UseQueryResult } from "@tanstack/react-query";
-
-import type { Forecast } from "@/api/forecasts";
 import {
-  useAgingWip,
   useBugMetrics,
   useFlowHistory,
   useLeadTimeDistribution,
@@ -10,10 +6,9 @@ import {
 } from "@/api/metrics";
 import type { MetricsFilters, MetricsScope } from "@/api/metrics";
 import { useMetricSnapshots } from "@/api/snapshots";
-import { AgingWorkSection } from "@/components/team/AgingWorkSection";
 import { BugsSection } from "@/components/team/BugsSection";
+import { ChartGroup } from "@/components/team/ChartCard";
 import { FlowCharts } from "@/components/team/FlowCharts";
-import { ForecastSection } from "@/components/team/ForecastSection";
 import { LeadTimeCharts } from "@/components/team/LeadTimeCharts";
 import { QuerySection } from "@/components/team/QuerySection";
 import { periodBottleneck } from "@/lib/teamSystem";
@@ -28,15 +23,14 @@ import {
 import { CHART_WINDOW_DAYS } from "@/lib/windows";
 
 /**
- * Everything below the flow figures, in the classic order: cumulative flow,
- * throughput, WIP, lead time, bugs, time in state, aging work, forecast. Each
- * section is its own query with its own error, so one failure blanks nothing else.
+ * The evidence behind the figures: cumulative flow, throughput, WIP, lead time,
+ * bugs, time in state. Each section is its own query with its own error, so one
+ * failure blanks nothing else.
  */
 export function TeamChartSections({
   scope,
   view,
   order,
-  forecast,
   today,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
@@ -44,8 +38,6 @@ export function TeamChartSections({
   view: MetricsFilters;
   /** The team's workflow order, for badging states by kind. */
   order: string[];
-  /** The page's one forecast query, shared with the system diagram. */
-  forecast: UseQueryResult<Forecast>;
   /** The page's one "today", so the previous period's query key stays stable. */
   today: Date;
 }) {
@@ -57,7 +49,6 @@ export function TeamChartSections({
   // These two don't follow the period: item filters only, and time in state keeps its 90 days.
   const items = itemFilters(view);
   const stateTimes = useStateTimes(scope, { ...items, windowDays: CHART_WINDOW_DAYS });
-  const aging = useAgingWip(scope, items);
   // The diagram's state times (same query, so cached): its bottleneck over the selected period.
   const periodTimes = useStateTimes(scope, view).data;
   const periodState = periodTimes
@@ -66,7 +57,7 @@ export function TeamChartSections({
   const period = periodState === null ? null : { state: periodState };
   const chartLabel = windowLabel(view);
   return (
-    <>
+    <ChartGroup title="Evidence" id="evidence">
       <QuerySection title="Flow charts" query={history}>
         {(h) => <FlowCharts history={h} chartLabel={chartLabel} />}
       </QuerySection>
@@ -95,10 +86,6 @@ export function TeamChartSections({
           st.states.length > 0 ? <StateTimeSection data={st} order={order} period={period} /> : null
         }
       </QuerySection>
-      <QuerySection title="In progress now" query={aging}>
-        {(a) => (a.items.length > 0 ? <AgingWorkSection data={a} order={order} /> : null)}
-      </QuerySection>
-      <ForecastSection scope={scope} filters={items} forecast={forecast} />
-    </>
+    </ChartGroup>
   );
 }

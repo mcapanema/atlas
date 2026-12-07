@@ -43,29 +43,33 @@ export function TeamMetricSections({
   const phrase = windowPhrase(view);
   return (
     <>
-      <QuerySection title="Delivery health" query={health}>
-        {(h) => <HealthStrip health={h} previous={previousHealth.data} days={periodDays(view)} />}
-      </QuerySection>
+      <div id="health" className="scroll-mt-4">
+        <QuerySection title="Delivery health" query={health}>
+          {(h) => <HealthStrip health={h} previous={previousHealth.data} days={periodDays(view)} />}
+        </QuerySection>
+      </div>
       <QuerySection title="Delivery performance" query={dora}>
         {(d) => <DoraSection data={d} window={windowText} phrase={phrase} />}
       </QuerySection>
-      <QuerySection title="Flow figures" query={metrics}>
-        {(m) => (
-          <QuerySection title="Flow figures" query={stateTimes}>
-            {(st) => (
-              <FlowFigures
-                metrics={m}
-                stateTimes={st}
-                previous={previous.data}
-                history={history.data}
-                snapshots={snapshots.data}
-                view={view}
-                phrase={phrase}
-              />
-            )}
-          </QuerySection>
-        )}
-      </QuerySection>
+      <div id="flow" className="scroll-mt-4">
+        <QuerySection title="Flow figures" query={metrics}>
+          {(m) => (
+            <QuerySection title="Flow figures" query={stateTimes}>
+              {(st) => (
+                <FlowFigures
+                  metrics={m}
+                  stateTimes={st}
+                  previous={previous.data}
+                  history={history.data}
+                  snapshots={snapshots.data}
+                  view={view}
+                  phrase={phrase}
+                />
+              )}
+            </QuerySection>
+          )}
+        </QuerySection>
+      </div>
     </>
   );
 }

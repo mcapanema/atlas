@@ -77,8 +77,9 @@ export function StateTimeSection({
   return (
     <ChartCard
       title="Time in state"
+      window={`${CHART_WINDOW_DAYS}d`}
       help={[HELP]}
-      description={`Where work spent its time over the last ${CHART_WINDOW_DAYS} days, whatever period is selected above.`}
+      description={`Where work spent its time over the last ${CHART_WINDOW_DAYS} days.`}
     >
       {leader && leader.state !== period?.state ? (
         <p className="text-sm text-muted-foreground">

@@ -206,7 +206,8 @@ export function BugsSection({
   const asOf = data.data_as_of ? ` Data as of ${formatDay(data.data_as_of)}.` : "";
   return (
     <ChartCard
-      title={`Bugs (${windowText})`}
+      title="Bugs"
+      window={windowText}
       help={[SECTION_HELP + asOf]}
       description={firstSentence(SECTION_HELP)}
     >

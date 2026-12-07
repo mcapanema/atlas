@@ -90,9 +90,9 @@ export function wipRows(days: DailyFlowCount[]) {
   return days.map((d) => ({ t: dayStart(d.day), wip: d.in_progress }));
 }
 
-/** "Daily throughput (7d)" / "Weekly throughput (90d)": name the bucket, not the window. */
-export function throughputTitle(bucketDays: number, windowLabel: string): string {
-  return `${bucketDays === 1 ? "Daily" : "Weekly"} throughput (${windowLabel})`;
+/** "Daily throughput" / "Weekly throughput": name the bucket; the card's chip names the window. */
+export function throughputTitle(bucketDays: number): string {
+  return `${bucketDays === 1 ? "Daily" : "Weekly"} throughput`;
 }
 
 /**

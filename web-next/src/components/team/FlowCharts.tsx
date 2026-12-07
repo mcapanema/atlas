@@ -39,9 +39,15 @@ function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLa
     if (!next.delete(key)) next.add(key);
     setHidden(next);
   };
-  const title = `Cumulative flow (${chartLabel})`;
+  const label = `Cumulative flow (${chartLabel})`;
   return (
-    <ChartCard title={title} help={[CFD_HELP]} description={firstSentence(CFD_HELP)} level={3}>
+    <ChartCard
+      title="Cumulative flow"
+      window={chartLabel}
+      help={[CFD_HELP]}
+      description={firstSentence(CFD_HELP)}
+      level={3}
+    >
       {history.days.length === 0 ? (
         <ChartEmpty>No daily history in this window.</ChartEmpty>
       ) : (
@@ -68,7 +74,7 @@ function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLa
             })}
           </div>
           <AreaStack
-            label={title}
+            label={label}
             data={cfdRows(history.days)}
             series={shown}
             domain={windowDomain(history.window_start, history.window_end)}
@@ -96,13 +102,14 @@ export function FlowCharts({ history, chartLabel }: { history: FlowHistory; char
         {/* ponytail: one bucket restates the Throughput figure as a single bar, so it draws nothing. */}
         {history.buckets.length > 1 ? (
           <ChartCard
-            title={throughputTitle(history.bucket_days, chartLabel)}
+            title={throughputTitle(history.bucket_days)}
+            window={chartLabel}
             help={[throughputHelp]}
             description={firstSentence(throughputHelp)}
             level={3}
           >
             <BarSeries
-              label={throughputTitle(history.bucket_days, chartLabel)}
+              label={`${throughputTitle(history.bucket_days)} (${chartLabel})`}
               data={throughputRows(history.buckets)}
               bar={{ key: "completed", label: "Completed", token: 1 }}
               domain={domain}
@@ -111,7 +118,8 @@ export function FlowCharts({ history, chartLabel }: { history: FlowHistory; char
           </ChartCard>
         ) : null}
         <ChartCard
-          title={`WIP over time (${chartLabel})`}
+          title="WIP over time"
+          window={chartLabel}
           className={history.buckets.length > 1 ? undefined : "lg:col-span-2"}
           help={[WIP_HELP]}
           description={firstSentence(WIP_HELP)}

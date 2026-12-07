@@ -255,7 +255,7 @@ describe("TeamPage", () => {
     await waitFor(() => expect(search()).toContain("end=2026-12-01"));
     expect(search()).toContain("start=2026-11-05");
     expect(search()).toContain("team=t1");
-    expect(await screen.findByText("5 Nov – 1 Dec 2026")).toBeInTheDocument();
+    expect((await screen.findAllByText("5 Nov – 1 Dec 2026")).length).toBeGreaterThan(0);
   });
 
   it("ignores a half-typed custom date", async () => {
@@ -401,22 +401,21 @@ describe("TeamPage", () => {
     },
   );
 
-  it("TeamPage renders sections in the classic order", async () => {
+  it("TeamPage renders the evidence in the classic order", async () => {
     stubApi({});
     show("/teams?team=t1");
     await screen.findByRole("region", { name: "Completion forecast" });
     const wanted = [
+      "Evidence",
       "Flow over time",
-      "Cumulative flow (30d)",
-      "Daily throughput (30d)",
-      "WIP over time (30d)",
+      "Cumulative flow",
+      "Daily throughput",
+      "WIP over time",
       "Lead time",
-      "Lead time distribution (30d)",
+      "Lead time distribution",
       "Lead time trend",
-      "Bugs (30d)",
+      "Bugs",
       "Time in state",
-      "In progress now",
-      "Completion forecast",
     ];
     const seen = screen
       .getAllByRole("heading")
@@ -424,6 +423,55 @@ describe("TeamPage", () => {
       .filter((t) => wanted.includes(t));
     expect(seen).toEqual(wanted);
     expect(screen.queryByText("Hidden Person")).not.toBeInTheDocument();
+  });
+
+  it("orders the page: diagram, right now, health, performance, flow, evidence", async () => {
+    stubApi({});
+    show("/teams?team=t1");
+    await screen.findByRole("region", { name: "Completion forecast" });
+    const wanted = [
+      "How work moves",
+      "Right now",
+      "Health",
+      "Delivery performance (DORA, 30d)",
+      "Flow",
+      "Evidence",
+    ];
+    const seen = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent ?? "")
+      .filter((t) => wanted.includes(t));
+    expect(seen).toEqual(wanted);
+  });
+
+  it("links to each section", async () => {
+    stubApi({});
+    show("/teams?team=t1");
+    await screen.findByRole("region", { name: "Completion forecast" });
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "#work",
+      "#now",
+      "#health",
+      "#flow",
+      "#evidence",
+    ]);
+    for (const l of links) {
+      expect(document.getElementById((l.getAttribute("href") ?? "").slice(1))).not.toBeNull();
+    }
+  });
+
+  it("tags each card with the window it covers", async () => {
+    stubApi({});
+    show("/teams?team=t1");
+    await screen.findByRole("region", { name: "Completion forecast" });
+    const chip = (name: string, text: string) =>
+      within(screen.getByRole("region", { name })).getByText(text);
+    expect(chip("Time in state", "90d")).toBeVisible();
+    expect(chip("In progress now", "Now")).toBeVisible();
+    expect(chip("Completion forecast", "Now")).toBeVisible();
+    expect(chip("Cumulative flow", "30d")).toBeVisible();
   });
 
   it("TeamPage keeps other sections when bug metrics fail", async () => {
@@ -741,8 +789,8 @@ describe("TeamPage window", () => {
       ),
     ).toBeVisible();
     for (const sentence of [
-      "Work started and not finished today, whatever period is selected above.",
-      "Where work spent its time over the last 90 days, whatever period is selected above.",
+      "Work started and not finished today.",
+      "Where work spent its time over the last 90 days.",
     ]) {
       expect(screen.getByText(sentence)).toBeVisible();
     }
@@ -784,7 +832,7 @@ describe("TeamPage window", () => {
       ).toBe(true);
     }
     expect(screen.getByRole("img", { name: "Daily throughput (30d)" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Lead time distribution (30d)" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Lead time distribution" })).toBeVisible();
   });
 
   it("follows ?window=7 except in the three fixed sections", async () => {

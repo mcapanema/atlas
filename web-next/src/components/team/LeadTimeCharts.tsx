@@ -29,7 +29,7 @@ export function LeadTimeCharts({
   snapshots: MetricSnapshot[];
   chartLabel: string;
 }) {
-  const title = `Lead time distribution (${chartLabel})`;
+  const label = `Lead time distribution (${chartLabel})`;
   // Saved snapshots span every day we've kept; draw only those inside this chart's period.
   const from = distribution.window_start.slice(0, 10);
   const to = distribution.window_end.slice(0, 10);
@@ -39,14 +39,15 @@ export function LeadTimeCharts({
     <ChartGroup title="Lead time">
       <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard
-          title={title}
+          title="Lead time distribution"
+          window={chartLabel}
           help={[DIST_HELP]}
           description={firstSentence(DIST_HELP)}
           level={3}
         >
           {completed ? (
             <Distribution
-              label={title}
+              label={label}
               rows={leadTimeRows(distribution)}
               marks={percentileMarks(distribution)}
               seriesLabel="Completed items"
