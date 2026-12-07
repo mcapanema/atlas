@@ -13,8 +13,13 @@ import { sampleNoteText, showsFloorNote } from "@/lib/sampleNote";
 import { ChartCard } from "./ChartCard";
 import { StateBadge } from "./StateBadge";
 
-const HELP =
-  "Working time that items completed in the period spent in each state, from start to done. The state with the most total time is the bottleneck, unless the top two are within 5 points. Wait marks the team's wait states; In this state now counts items in that state today. In a project that spans teams, each team's states get their own rows.";
+const count = (ranged: boolean) =>
+  ranged
+    ? "At range end counts items in that state on the range's last day."
+    : "In this state now counts items in that state today.";
+
+const help = (ranged: boolean) =>
+  `Working time that items completed in the period spent in each state, from start to done. The state with the most total time is the bottleneck, unless the top two are within 5 points. Wait marks the team's wait states; ${count(ranged)} In a project that spans teams, each team's states get their own rows.`;
 
 /** "<1%" for a share that rounds to zero but isn't: a few days still count. */
 function formatShare(share: number): string {
@@ -59,17 +64,20 @@ export function StateTimeSection({
   data,
   order,
   window,
+  ranged = false,
 }: {
   data: StateTimes;
   order: string[];
   /** The period chip, e.g. "30d" or a custom range. */
   window: string;
+  /** A custom range: the queue is counted at its end, not today. */
+  ranged?: boolean;
 }) {
   return (
     <ChartCard
       title="Time in state"
       window={window}
-      help={[HELP]}
+      help={[help(ranged)]}
       description="Where work spent its time in this period."
     >
       {data.bottleneck === null ? (
@@ -84,9 +92,11 @@ export function StateTimeSection({
             <TableHead className="text-right">Median</TableHead>
             <TableHead className="text-right">
               <span aria-hidden className="sm:hidden">
-                Now
+                {ranged ? "End" : "Now"}
               </span>
-              <span className="sr-only sm:not-sr-only">In this state now</span>
+              <span className="sr-only sm:not-sr-only">
+                {ranged ? "At range end" : "In this state now"}
+              </span>
             </TableHead>
           </TableRow>
         </TableHeader>

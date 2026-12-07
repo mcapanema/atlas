@@ -12,7 +12,13 @@ import { FlowCharts } from "@/components/team/FlowCharts";
 import { LeadTimeCharts } from "@/components/team/LeadTimeCharts";
 import { QuerySection } from "@/components/team/QuerySection";
 import { StateTimeSection } from "@/components/team/StateTimeSection";
-import { periodDays, previousPeriod, windowLabel, windowPhrase } from "@/lib/metricsFilters";
+import {
+  isRanged,
+  periodDays,
+  previousPeriod,
+  windowLabel,
+  windowPhrase,
+} from "@/lib/metricsFilters";
 
 /**
  * The evidence behind the figures: cumulative flow, throughput, WIP, lead time,
@@ -69,7 +75,7 @@ export function TeamChartSections({
       <QuerySection title="Time in state" query={stateTimes}>
         {(st) =>
           st.states.length > 0 ? (
-            <StateTimeSection data={st} order={order} window={chartLabel} />
+            <StateTimeSection data={st} order={order} window={chartLabel} ranged={isRanged(view)} />
           ) : null
         }
       </QuerySection>

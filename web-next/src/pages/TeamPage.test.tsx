@@ -970,6 +970,14 @@ describe("TeamPage window", () => {
       ),
     ).toBe(true);
     expect(screen.getByText(/2 here at range end/)).toBeInTheDocument();
+    const stateTimes = paramsOf(fetchSpy, "/api/metrics/state-times");
+    expect(stateTimes.length).toBeGreaterThan(0);
+    for (const p of stateTimes) {
+      expect(p.get("start")).toBe("2026-12-03");
+      expect(p.get("end")).toBe("2026-12-05");
+      expect(p.has("window_days")).toBe(false);
+    }
+    expect(screen.getByRole("columnheader", { name: "At range end" })).toBeInTheDocument();
     expectFixedSections(fetchSpy);
   });
 });

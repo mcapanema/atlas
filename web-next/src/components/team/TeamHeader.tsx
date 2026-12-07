@@ -23,6 +23,7 @@ const TYPES = ["story", "task", "bug", "spike", "other"];
 const typesSummary = (n: number) => (n === 0 ? "All types" : `${n} ${n === 1 ? "type" : "types"}`);
 const statesSummary = (n: number) => (n === 0 ? "Exclude states" : `Excluding ${n}`);
 
+/** The stale stamp is watch-tone text: #a36700 on #fbfbfc is about 4.5:1, a bare AA pass, so keep the weight and the words. */
 function FreshnessStamp({ fresh }: { fresh: Freshness }) {
   if (!fresh.stale) return <span>{fresh.label}</span>;
   return (

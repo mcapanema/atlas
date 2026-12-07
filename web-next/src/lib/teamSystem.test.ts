@@ -105,7 +105,6 @@ describe("deriveTeamSystem", () => {
     const s = deriveTeamSystem({ ...base, history: history([[1, 1]]) });
     expect(s.arrivalsPerWeek).toBeNull();
     expect(s.completionsPerWeek).toBeNull();
-    expect(s.loadWeeks).toBeNull();
   });
 
   it("deriveTeamSystem returns null load when throughput is zero", () => {
@@ -118,7 +117,6 @@ describe("deriveTeamSystem", () => {
       ]),
     });
     expect(s.completionsPerWeek).toBe(0);
-    expect(s.loadWeeks).toBeNull();
   });
 
   it("has no load when completions go negative (more items left Done than entered it)", () => {
@@ -131,11 +129,6 @@ describe("deriveTeamSystem", () => {
       ]),
     });
     expect(s.completionsPerWeek).toBeLessThan(0);
-    expect(s.loadWeeks).toBeNull();
-  });
-
-  it("loadWeeks is wip over completions per week", () => {
-    expect(deriveTeamSystem(base).loadWeeks).toBeCloseTo(17 / 72, 3);
   });
 
   it("bugShare is null unless bug metrics are ok", () => {

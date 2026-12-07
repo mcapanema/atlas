@@ -97,10 +97,26 @@ describe("ForecastSection", () => {
   });
 
   it("shows the net note under the forecast date", async () => {
-    show(forecast(ago(2)), accuracy(12, 0.82), "The backlog shrinks by about 6.0 a week net.");
+    show(
+      forecast(ago(2)),
+      accuracy(12, 0.82),
+      "The backlog shrinks by about 6.0 a week net in this period.",
+    );
     expect(
-      await screen.findByText("Assumes no new work. The backlog shrinks by about 6.0 a week net."),
+      await screen.findByText(
+        "Assumes no new work. The backlog shrinks by about 6.0 a week net in this period.",
+      ),
     ).toBeInTheDocument();
+  });
+
+  it("shows no net note when nothing remains", async () => {
+    show(
+      { ...forecast(ago(2)), remaining: 0 },
+      accuracy(12, 0.82),
+      "Arrivals outpace completions.",
+    );
+    await screen.findByText("Remaining");
+    expect(screen.queryByText(/Assumes no new work/)).not.toBeInTheDocument();
   });
 
   it("shows no net note when there is none", async () => {

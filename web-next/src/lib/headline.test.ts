@@ -7,7 +7,6 @@ import type { TeamSystem } from "./teamSystem";
 const sys = (o: Partial<TeamSystem>): TeamSystem => ({
   arrivalsPerWeek: 5,
   completionsPerWeek: 5,
-  loadWeeks: null,
   bugShare: null,
   bugSpike: null,
   stages: [],
@@ -146,6 +145,11 @@ describe("worstRegression", () => {
   it("ranks queue time only when both periods have it", () => {
     expect(
       worstRegression(metrics({ queue50: 551, cycle85: 193 }), metrics({ queue50: null })),
+    ).toBe("Cycle time P85 up 93%");
+  });
+  it("skips queue time when this period has none", () => {
+    expect(
+      worstRegression(metrics({ queue50: null, cycle85: 193 }), metrics({ queue50: 100 })),
     ).toBe("Cycle time P85 up 93%");
   });
   it("is null when everything moved under 25%", () => {

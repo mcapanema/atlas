@@ -254,7 +254,7 @@ function Body({
           iso={completion.p95_date}
         />
       </dl>
-      {netNote ? (
+      {netNote && forecast.remaining > 0 ? (
         <p className="text-sm text-muted-foreground">
           {NO_NEW_WORK}. {netNote}
         </p>

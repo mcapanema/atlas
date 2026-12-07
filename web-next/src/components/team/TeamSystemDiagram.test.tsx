@@ -18,7 +18,6 @@ const stage = (state: string, over: Partial<StageReading> = {}): StageReading =>
 const base: TeamSystem = {
   arrivalsPerWeek: 70,
   completionsPerWeek: 72,
-  loadWeeks: 1.5,
   bugShare: 0.19,
   bugSpike: null,
   stages: [stage("To do", { isWait: true }), stage("In Review", { isBottleneck: true })],
@@ -295,7 +294,7 @@ it("badges the forecast that assumes no new work and says the net pace", () => {
   const { rerender } = render(<TeamSystemDiagram system={sys} />);
   const node = items()[4];
   expect(within(node).getByText("Assumes no new work")).toBeInTheDocument();
-  expect(node.textContent).toContain("shrinks by about 6.0 a week net.");
+  expect(node.textContent).toContain("shrinks by about 6.0 a week net in this period.");
   expect(within(node).queryByText("Low confidence")).not.toBeInTheDocument();
   rerender(
     <TeamSystemDiagram system={sys} confidence={{ level: "low", reasons: ["no-completions"] }} />,

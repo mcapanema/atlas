@@ -222,10 +222,10 @@ export function BugsSection({
           <Ratios data={data} previous={previous} days={days} phrase={phrase} />
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-2">
-              <h4 className="text-xs font-medium text-muted-foreground">Created vs. completed</h4>
+              <h4 className="text-xs font-medium text-muted-foreground">Created vs. fixed</h4>
               {data.buckets.length > 1 ? (
                 <BarSeries
-                  label="Bugs created and completed"
+                  label="Bugs created and fixed"
                   data={bugRows(data.buckets, data.bucket_days)}
                   bar={{ key: "completed", label: "Fixed", token: 1 }}
                   line={{ key: "created", label: "Created", token: 3 }}

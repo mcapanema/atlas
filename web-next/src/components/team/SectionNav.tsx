@@ -7,7 +7,7 @@ export function SectionNav({ sections }: { sections: { id: string; label: string
           <li key={s.id} className="shrink-0">
             <a
               href={`#${s.id}`}
-              className="inline-flex min-h-11 items-center text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:min-h-0"
+              className="inline-flex min-h-11 items-center text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-inset sm:min-h-0"
             >
               {s.label}
             </a>

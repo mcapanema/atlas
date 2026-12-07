@@ -107,11 +107,33 @@ describe("throughputSentence", () => {
 
 describe("netFlowDetail", () => {
   it("flags a forecast when arrivals keep pace with completions", () => {
-    expect(netFlowDetail(63, 69)).toBe("The backlog shrinks by about 6.0 a week net.");
+    expect(netFlowDetail(63, 69)).toBe(
+      "The backlog shrinks by about 6.0 a week net in this period.",
+    );
     expect(netFlowDetail(53, 53)).toBe(
-      "Arrivals keep pace with completions, so the backlog isn't shrinking.",
+      "Arrivals keep pace with completions in this period, so the backlog isn't shrinking.",
     );
     expect(netFlowDetail(40, 69)).toBeNull();
+  });
+
+  it("flags at exactly 0.8x and names the 0.5 net boundaries", () => {
+    expect(netFlowDetail(80, 100)).not.toBeNull();
+    expect(netFlowDetail(79.9, 100)).toBeNull();
+    expect(netFlowDetail(9.5, 10)).toBe(
+      "The backlog shrinks by about 0.5 a week net in this period.",
+    );
+    expect(netFlowDetail(10.5, 10)).toBe(
+      "Arrivals outpace completions, so the backlog grows by about 0.5 a week net in this period.",
+    );
+    expect(netFlowDetail(10, 10)).toBe(
+      "Arrivals keep pace with completions in this period, so the backlog isn't shrinking.",
+    );
+  });
+
+  it("says the backlog grows when arrivals exceed completions", () => {
+    expect(netFlowDetail(80, 60)).toBe(
+      "Arrivals outpace completions, so the backlog grows by about 20 a week net in this period.",
+    );
   });
 
   it("flags nothing without both rates", () => {

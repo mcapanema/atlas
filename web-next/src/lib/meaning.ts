@@ -64,9 +64,11 @@ export function netFlowDetail(
   }
   if (arrivalsPerWeek < ARRIVALS_FLAG_SHARE * completionsPerWeek) return null;
   const net = completionsPerWeek - arrivalsPerWeek;
-  return net < 0.5
-    ? "Arrivals keep pace with completions, so the backlog isn't shrinking."
-    : `The backlog shrinks by about ${rateMeaning(net)} net.`;
+  if (net >= 0.5) return `The backlog shrinks by about ${rateMeaning(net)} net in this period.`;
+  if (net <= -0.5) {
+    return `Arrivals outpace completions, so the backlog grows by about ${rateMeaning(-net)} net in this period.`;
+  }
+  return "Arrivals keep pace with completions in this period, so the backlog isn't shrinking.";
 }
 
 /** What the forecast's Remaining counts (the forecasting service's open count and remaining rules). */

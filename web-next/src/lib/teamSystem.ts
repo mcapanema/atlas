@@ -16,7 +16,6 @@ export interface StageReading {
 export interface TeamSystem {
   arrivalsPerWeek: number | null;
   completionsPerWeek: number | null;
-  loadWeeks: number | null;
   bugShare: number | null;
   /** A sentence when the latest full bucket of new bugs is far above the period's usual. */
   bugSpike: string | null;
@@ -55,11 +54,6 @@ function weeklyRate(values: number[]): number | null {
   const last = rest.at(-1);
   if (first === undefined || last === undefined) return null;
   return ((last - first) / rest.length) * 7;
-}
-
-function loadWeeks(wip: number, completionsPerWeek: number | null): number | null {
-  if (completionsPerWeek === null || completionsPerWeek <= 0) return null;
-  return wip / completionsPerWeek;
 }
 
 function bugShare(bugs: BugMetrics | undefined): number | null {
@@ -128,7 +122,6 @@ export function deriveTeamSystem(i: Input): TeamSystem {
   return {
     arrivalsPerWeek,
     completionsPerWeek,
-    loadWeeks: loadWeeks(i.metrics.wip, completionsPerWeek),
     bugShare: bugShare(i.bugs),
     bugSpike: bugSpike(i.bugs),
     stages: orderedStages(i.stateTimes, i.stateOrder, bottleneck),

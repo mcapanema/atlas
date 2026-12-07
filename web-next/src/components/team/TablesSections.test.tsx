@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
@@ -166,6 +166,13 @@ describe("StateTimeSection", () => {
     expect(screen.getByRole("columnheader", { name: "In this state now" })).toBeInTheDocument();
   });
 
+  it("names the count at the range's end for a custom range", () => {
+    render(<StateTimeSection data={times()} order={order} window="5 Nov – 5 Dec 2026" ranged />);
+    expect(screen.getByRole("columnheader", { name: "At range end" })).toBeInTheDocument();
+    expect(screen.queryByText("In this state now")).not.toBeInTheDocument();
+    expect(screen.getByText("End")).toBeInTheDocument();
+  });
+
   it("notes a state row resting on too few items", () => {
     const base = times();
     render(
@@ -272,7 +279,7 @@ describe("BugsSection", () => {
       screen.getByRole("heading", { level: 4, name: "Bug lead time by priority" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 4, name: "Created vs. completed" }),
+      screen.getByRole("heading", { level: 4, name: "Created vs. fixed" }),
     ).toBeInTheDocument();
   });
 
@@ -293,7 +300,7 @@ describe("BugsSection", () => {
     showBugs(bugs(), true);
     expect(screen.getByText("3 bugs / 3 non-bug items")).toBeInTheDocument();
     expect(screen.getByText("Too few non-bug items (3 of 5)")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Bugs created and completed" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Bugs created and fixed" })).toBeInTheDocument();
     expect(screen.getByText("No priority")).toBeInTheDocument();
     expect(
       screen.getByText("Priority unknown for 2 bugs (not synced yet, or not sent by the source)."),
@@ -304,7 +311,8 @@ describe("BugsSection", () => {
 
   it("calls fixed bugs fixed everywhere", () => {
     showBugs(bugs(), true);
-    expect(screen.getAllByText("Fixed").length).toBeGreaterThan(0);
+    const chart = screen.getByRole("img", { name: "Bugs created and fixed" });
+    expect(within(chart.parentElement as HTMLElement).getByText("Fixed")).toBeInTheDocument();
     expect(screen.queryByText("Completed")).not.toBeInTheDocument();
   });
 
