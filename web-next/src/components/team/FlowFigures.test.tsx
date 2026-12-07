@@ -84,7 +84,7 @@ describe("FlowFigures", () => {
   it("gives every figure a plain meaning line", () => {
     show();
     for (const line of [
-      "Total time finished work spent blocked.",
+      "Time finished work was flagged blocked. A Blocked workflow state counts in Time in state instead.",
       "Items finished in this period.",
       "Items started and not yet finished, right now.",
     ]) {
@@ -108,9 +108,37 @@ describe("FlowFigures", () => {
 
   it("flow efficiency reads Not measured and links to metric rules", () => {
     show(false);
-    const link = screen.getByRole("link", { name: "Not measured — set waiting states" });
+    const link = within(tile("Flow efficiency")).getByRole("link", {
+      name: "Not measured — set waiting states",
+    });
     expect(link).toHaveAttribute("href", "/metric-rules");
     expect(screen.queryByText("42%")).not.toBeInTheDocument();
+  });
+
+  it("shows Touch time as not measured without waiting states, and says what Queue time then covers", () => {
+    show(false);
+    expect(
+      within(tile("Touch time")).getByRole("link", { name: "Not measured — set waiting states" }),
+    ).toHaveAttribute("href", "/metric-rules");
+    expect(tile("Touch time")).not.toHaveTextContent("P50");
+    expect(tile("Queue time")).toHaveTextContent(
+      "Without waiting states, only the wait before work started.",
+    );
+    expect(tile("Queue time")).toHaveTextContent("P50");
+  });
+
+  it("measures Touch time and keeps the Queue time meaning when waiting states exist", () => {
+    show(true);
+    expect(within(tile("Touch time")).queryByRole("link")).toBeNull();
+    expect(tile("Touch time")).toHaveTextContent("P50");
+    expect(tile("Queue time")).not.toHaveTextContent("Without waiting states");
+  });
+
+  it("says how Blocked time differs from a Blocked state", () => {
+    show();
+    expect(tile("Blocked time")).toHaveTextContent(
+      "Time finished work was flagged blocked. A Blocked workflow state counts in Time in state instead.",
+    );
   });
 
   it("dashes missing stats and labels a ranged WIP", () => {

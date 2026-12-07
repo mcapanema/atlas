@@ -37,8 +37,10 @@ export function loadPhrase(loadWeeks: number): string {
   return `About ${weeks} ${weeks === 1 ? "week" : "weeks"} of work in progress at this pace`;
 }
 
+/** The diagram's load line; names its basis (net completions), which is not the Throughput card. */
 export function loadMeaning(loadWeeks: number | null): string {
-  return loadWeeks === null ? "—" : `${loadPhrase(loadWeeks)}.`;
+  if (loadWeeks === null) return "—";
+  return `${loadPhrase(loadWeeks)}${loadWeeks === 0 ? "" : " (net completions over the period)"}.`;
 }
 
 /** `ranged`: a custom range, whose stage counts are taken at its end, not today. The share is the card's figure. */

@@ -167,7 +167,9 @@ describe("TeamSystemDiagram", () => {
         system={{ ...base, bugSpike: "Bug inflow last week was 4× the period's weekly average" }}
       />,
     );
-    expect(screen.getByText(/Bug inflow last week was 4×/)).toBeInTheDocument();
+    expect(
+      screen.getByText("Bug inflow last week was 4× the period's weekly average."),
+    ).toBeInTheDocument();
   });
 
   it("wraps long unbreakable state names", () => {
@@ -225,7 +227,9 @@ describe("TeamSystemDiagram", () => {
     expect(text[2]).toContain("of in-progress time · typical time here 1d 2h · 3 here now");
     expect(text[3]).toContain("72 a week");
     expect(text[3]).toContain("Work finished, average week in this period.");
-    expect(text[3]).toContain("About 1.5 weeks of work in progress at this pace.");
+    expect(text[3]).toContain(
+      "About 1.5 weeks of work in progress at this pace (net completions over the period).",
+    );
   });
 
   it("counts stage items at the range end under a custom range", () => {

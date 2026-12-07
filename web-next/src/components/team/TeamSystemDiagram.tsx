@@ -247,7 +247,7 @@ export function TeamSystemDiagram({
           {Math.round(bugShare * 100)}% of completed work was bugs
         </p>
       )}
-      {bugSpike ? <p className="text-sm text-muted-foreground">{bugSpike}</p> : null}
+      {bugSpike ? <p className="text-sm text-muted-foreground">{bugSpike}.</p> : null}
     </div>
   );
 }

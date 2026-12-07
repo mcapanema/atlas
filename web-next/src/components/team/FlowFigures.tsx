@@ -40,9 +40,28 @@ function durationTile(
   key: DurationKey,
   label: string,
   meta: { metrics: FlowMetrics; compare: Compare },
-  copy: { help: string[]; dates?: boolean; trend?: ReactNode },
+  copy: {
+    help: string[];
+    dates?: boolean;
+    trend?: ReactNode;
+    /** Appended to the meaning line. */
+    note?: string;
+    /** No figure: the link to set waiting states stands in for the pair. */
+    notMeasured?: boolean;
+  },
 ) {
   const stats = meta.metrics[key];
+  const meaning = spreadMeaning(p50(stats), p85(stats), copy.dates);
+  if (copy.notMeasured) {
+    return (
+      <StatTile
+        label={label}
+        help={copy.help}
+        value={<NotMeasuredLink />}
+        meaning="Time in progress, not blocked and not waiting."
+      />
+    );
+  }
   return (
     <StatTile
       label={label}
@@ -64,7 +83,7 @@ function durationTile(
           ]}
         />
       }
-      meaning={spreadMeaning(p50(stats), p85(stats), copy.dates)}
+      meaning={copy.note ? `${meaning} ${copy.note}` : meaning}
       trend={copy.trend}
     />
   );
@@ -104,6 +123,14 @@ function percentileTrend(
   );
 }
 
+function NotMeasuredLink() {
+  return (
+    <Link to="/metric-rules" className="font-sans text-sm font-normal underline underline-offset-4">
+      Not measured — set waiting states
+    </Link>
+  );
+}
+
 function FlowEfficiency({
   metrics,
   stateTimes,
@@ -123,18 +150,7 @@ function FlowEfficiency({
         "For each completed item, the share of its in-progress time that was not blocked and not in a waiting state, averaged across items. Waiting before work started isn't counted here (see Queue time). Waiting states such as In Review are listed per team in Metric rules; a team that lists none and rarely marks work blocked reads close to 100%.",
       ]}
       delta={measured ? compare((m) => m.flow_efficiency, "higher", "points") : undefined}
-      value={
-        measured ? (
-          `${Math.round(reading.value * 100)}%`
-        ) : (
-          <Link
-            to="/metric-rules"
-            className="font-sans text-sm font-normal underline underline-offset-4"
-          >
-            Not measured — set waiting states
-          </Link>
-        )
-      }
+      value={measured ? `${Math.round(reading.value * 100)}%` : <NotMeasuredLink />}
     />
   );
 }
@@ -219,6 +235,7 @@ export function FlowFigures({
     return compareToPrevious(pick(metrics), pick(previous), better, days, unit, of);
   };
   const meta = { metrics, compare };
+  const noWaits = flowEfficiencyReading(metrics, stateTimes).kind === "not-measured";
   return (
     <section aria-label="Flow figures" className="flex flex-col gap-4">
       <div>
@@ -282,12 +299,16 @@ export function FlowFigures({
           grid="sm:grid-cols-2 lg:grid-cols-4"
         >
           {durationTile("queue_time", "Queue time", meta, {
+            note: noWaits
+              ? "Without waiting states, only the wait before work started."
+              : undefined,
             help: [
               "Median time an item spent waiting: from arriving until work started, plus any time it was blocked or in a waiting state (Metric rules) while in progress.",
               "85% of items waited this long or less.",
             ],
           })}
           {durationTile("touch_time", "Touch time", meta, {
+            notMeasured: noWaits,
             help: [
               "Median time an item was in progress, not blocked and not in a waiting state.",
               "85% of items took this long or less.",
@@ -296,7 +317,7 @@ export function FlowFigures({
           <FlowEfficiency metrics={metrics} stateTimes={stateTimes} compare={compare} />
           <StatTile
             label="Blocked time"
-            meaning="Total time finished work spent blocked."
+            meaning="Time finished work was flagged blocked. A Blocked workflow state counts in Time in state instead."
             help={[
               `Time the items completed ${phrase} spent blocked while in progress (start to done), summed across items.`,
             ]}

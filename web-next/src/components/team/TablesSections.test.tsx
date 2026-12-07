@@ -174,6 +174,17 @@ describe("StateTimeSection", () => {
     expect(screen.queryByText(/Over the last 90 days/)).not.toBeInTheDocument();
   });
 
+  it("notes a state row resting on too few items", () => {
+    const base = times();
+    render(
+      <StateTimeSection
+        data={times({ states: [{ ...base.states[0], items: 1 }, base.states[1]] })}
+        order={order}
+      />,
+    );
+    expect(screen.getAllByText("Too few items (1 of 5)")).toHaveLength(1);
+  });
+
   it("explains a missing bottleneck", () => {
     const { rerender } = render(
       <StateTimeSection data={times({ bottleneck: null, measured: 2 })} order={order} />,

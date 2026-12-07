@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { formatSeconds } from "@/lib/duration";
+import { sampleNoteText, showsFloorNote } from "@/lib/sampleNote";
 import { CHART_WINDOW_DAYS } from "@/lib/windows";
 import { ChartCard } from "./ChartCard";
 import { StateBadge } from "./StateBadge";
@@ -33,7 +34,7 @@ export interface PeriodBottleneck {
   state: string;
 }
 
-function Row({ row, order }: { row: StateTime; order: string[] }) {
+function Row({ row, order, min }: { row: StateTime; order: string[]; min: number }) {
   return (
     <TableRow>
       <TableCell variant="wrap">
@@ -44,7 +45,14 @@ function Row({ row, order }: { row: StateTime; order: string[] }) {
       </TableCell>
       <TableCell variant="figure">{formatShare(row.share)}</TableCell>
       <TableCell variant="figure">{formatSeconds(row.total_seconds)}</TableCell>
-      <TableCell variant="figure">{formatSeconds(row.median_seconds)}</TableCell>
+      <TableCell variant="figure">
+        {formatSeconds(row.median_seconds)}
+        {showsFloorNote(row.items, min) ? (
+          <span className="block font-sans text-xs font-normal text-muted-foreground">
+            {sampleNoteText(row.items, min, "items")}
+          </span>
+        ) : null}
+      </TableCell>
       <TableCell variant="figure">{row.queue}</TableCell>
     </TableRow>
   );
@@ -93,7 +101,12 @@ export function StateTimeSection({
         </TableHeader>
         <TableBody>
           {data.states.map((row) => (
-            <Row key={`${row.team ?? ""}\u0000${row.state}`} row={row} order={order} />
+            <Row
+              key={`${row.team ?? ""}\u0000${row.state}`}
+              row={row}
+              order={order}
+              min={data.min_sample}
+            />
           ))}
         </TableBody>
       </Table>
