@@ -49,7 +49,7 @@ function Key({
   return (
     <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
       <dt className="text-xs text-muted-foreground">
-        <HelpLabel label={label} help={[help]} />
+        <HelpLabel label={label} help={[help]} focusable={false} />
       </dt>
       <dd className="flex flex-col gap-1">
         <span className="font-mono text-xl font-medium tabular-nums">{value}</span>

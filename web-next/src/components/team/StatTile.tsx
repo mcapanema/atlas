@@ -31,7 +31,7 @@ export function StatTile({
       <Card size="sm">
         <CardContent className="flex flex-col gap-2">
           <div className="text-sm text-muted-foreground">
-            <HelpLabel label={label} help={help} />
+            <HelpLabel label={label} help={help} focusable={false} />
           </div>
           {figures ?? (
             <span className="font-mono text-3xl font-semibold tabular-nums">{value}</span>

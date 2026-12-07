@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
@@ -193,22 +193,15 @@ describe("FlowFigures", () => {
     };
     for (const [label, helps] of Object.entries(labels)) {
       const trigger = screen.getByText(label);
-      expect(trigger).toHaveAttribute("tabindex", "0");
-      fireEvent.focus(trigger);
-      for (const help of helps) {
-        await waitFor(() => expect(screen.getByText(help)).toBeInTheDocument());
-      }
-      fireEvent.blur(trigger);
+      expect(trigger).not.toHaveAttribute("tabindex");
+      expect(trigger).toHaveAccessibleDescription(helps.join(" "));
     }
   });
 
   it("words a custom range as dates, not as a duration", async () => {
     show(true, true, flowMetricsFixture, "between 5 Nov and 5 Dec 2026");
-    fireEvent.focus(screen.getByText("Throughput"));
-    await waitFor(() =>
-      expect(
-        screen.getByText(/^Work items completed between 5 Nov and 5 Dec 2026\./),
-      ).toBeInTheDocument(),
+    expect(screen.getByText("Throughput")).toHaveAccessibleDescription(
+      /^Work items completed between 5 Nov and 5 Dec 2026\./,
     );
   });
 

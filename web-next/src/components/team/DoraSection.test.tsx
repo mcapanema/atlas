@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { doraFixture } from "@/test/fixtures";
@@ -81,11 +81,8 @@ describe("DoraSection", () => {
     renderWithClient(
       <DoraSection data={doraFixture} window="30d" phrase="between 5 Nov and 5 Dec 2026" />,
     );
-    fireEvent.focus(screen.getByText("Deploy frequency"));
-    expect(
-      await screen.findByText(
-        "Successful deployments to production per week between 5 Nov and 5 Dec 2026.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Deploy frequency")).toHaveAccessibleDescription(
+      "Successful deployments to production per week between 5 Nov and 5 Dec 2026.",
+    );
   });
 });

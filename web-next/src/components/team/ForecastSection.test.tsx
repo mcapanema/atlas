@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useForecast } from "@/api/forecasts";
@@ -85,15 +85,11 @@ describe("ForecastSection", () => {
 
   it("defines Remaining and each finish date on hover and focus, not by title", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
-    fireEvent.focus(await screen.findByText("Remaining"));
-    await waitFor(() =>
-      expect(
-        screen.getByText(/^Items not yet done or canceled that the forecast counts/),
-      ).toBeInTheDocument(),
+    expect(await screen.findByText("Remaining")).toHaveAccessibleDescription(
+      /^Items not yet done or canceled that the forecast counts/,
     );
-    fireEvent.focus(screen.getByText("P50 finish"));
-    await waitFor(() =>
-      expect(screen.getByText("Half the simulations finished by this date.")).toBeInTheDocument(),
+    expect(screen.getByText("P50 finish")).toHaveAccessibleDescription(
+      "Half the simulations finished by this date.",
     );
     expect(document.querySelector("dt[title]")).toBeNull();
   });

@@ -44,7 +44,7 @@ function Date3({ label, help, iso }: { label: string; help: string; iso: string 
   return (
     <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
       <dt className="text-xs text-muted-foreground">
-        <HelpLabel label={label} help={[help]} />
+        <HelpLabel label={label} help={[help]} focusable={false} />
       </dt>
       <dd className="font-mono text-xl font-medium tabular-nums">{formatDay(iso)}</dd>
     </div>
@@ -226,7 +226,7 @@ function Body({
       <dl className="flex flex-wrap gap-x-8 gap-y-4">
         <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
           <dt className="text-xs text-muted-foreground">
-            <HelpLabel label="Remaining" help={[REMAINING_HELP]} />
+            <HelpLabel label="Remaining" help={[REMAINING_HELP]} focusable={false} />
           </dt>
           <dd className="font-mono text-xl font-medium tabular-nums">{forecast.remaining}</dd>
         </div>

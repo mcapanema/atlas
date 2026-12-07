@@ -29,7 +29,9 @@ function Component({ c }: { c: HealthComponent }) {
   return (
     <li className="flex min-w-0 flex-col gap-1">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-sm">{help ? <HelpLabel label={label} help={[help]} /> : label}</span>
+        <span className="text-sm">
+          {help ? <HelpLabel label={label} help={[help]} focusable={false} /> : label}
+        </span>
         <span className="font-mono text-sm tabular-nums">
           {c.score}
           <span className="text-xs text-muted-foreground">/100</span>

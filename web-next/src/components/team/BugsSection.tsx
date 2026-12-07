@@ -55,7 +55,7 @@ function Figure({
   return (
     <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
       <dt className="text-xs text-muted-foreground">
-        <HelpLabel label={label} help={[help]} />
+        <HelpLabel label={label} help={[help]} focusable={false} />
       </dt>
       <dd className="flex flex-col gap-1">
         <span className="font-mono text-xl font-medium tabular-nums">{value}</span>
@@ -138,7 +138,7 @@ function FixTable({ data }: { data: BugMetrics }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <h3 className="text-xs font-medium text-muted-foreground">
-        <HelpLabel label="Bug lead time by priority" help={[FIX_HELP]} />
+        <HelpLabel label="Bug lead time by priority" help={[FIX_HELP]} focusable={false} />
       </h3>
       <Table>
         <TableHeader>

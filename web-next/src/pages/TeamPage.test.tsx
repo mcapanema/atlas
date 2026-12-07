@@ -401,6 +401,14 @@ describe("TeamPage", () => {
     },
   );
 
+  it("keeps definition tab stops to section titles", async () => {
+    stubApi({});
+    const { container } = show("/teams?team=t1");
+    await screen.findByRole("region", { name: "Completion forecast" });
+    const stops = container.querySelectorAll('.cursor-help[tabindex="0"]');
+    expect(stops.length).toBeLessThanOrEqual(16);
+  });
+
   it("TeamPage renders the evidence in the classic order", async () => {
     stubApi({});
     show("/teams?team=t1");
