@@ -473,6 +473,14 @@ describe("TeamPage", () => {
     for (const [level, name] of levels) {
       expect(screen.getByRole("heading", { level, name })).toBeInTheDocument();
     }
+    // In document order no heading sits more than one level below the one before it.
+    const order = screen
+      .getAllByRole("heading")
+      .map((h) => Number(h.tagName.slice(1)))
+      .filter((n) => n >= 2);
+    order.forEach((n, i) => {
+      if (i > 0) expect(n).toBeLessThanOrEqual(order[i - 1] + 1);
+    });
   });
 
   it("links to each section", async () => {

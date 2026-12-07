@@ -265,6 +265,17 @@ describe("BugsSection", () => {
     expect(screen.getByRole("heading", { name: "Bug lead time by priority" })).toBeInTheDocument();
   });
 
+  it("nests its sub-headings one level under the Bugs card", () => {
+    showBugs(bugs(), true);
+    expect(screen.getByRole("heading", { level: 3, name: "Bugs" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 4, name: "Bug lead time by priority" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 4, name: "Created vs. completed" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows no change rows without a usable previous period", () => {
     showBugs(bugs({ created: 34 }));
     expect(screen.queryByText(/vs previous/)).not.toBeInTheDocument();

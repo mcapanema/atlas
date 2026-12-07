@@ -141,9 +141,9 @@ function FixRow({ label, stats, min }: { label: string; stats: FixStats; min: nu
 function FixTable({ data }: { data: BugMetrics }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-xs font-medium text-muted-foreground">
+      <h4 className="text-xs font-medium text-muted-foreground">
         <HelpLabel label="Bug lead time by priority" help={[FIX_HELP]} focusable={false} />
-      </h3>
+      </h4>
       <Table compact>
         <TableHeader>
           <TableRow>
@@ -222,7 +222,7 @@ export function BugsSection({
           <Ratios data={data} previous={previous} days={days} phrase={phrase} />
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-2">
-              <h3 className="text-xs font-medium text-muted-foreground">Created vs. completed</h3>
+              <h4 className="text-xs font-medium text-muted-foreground">Created vs. completed</h4>
               {data.buckets.length > 1 ? (
                 <BarSeries
                   label="Bugs created and completed"
