@@ -718,7 +718,7 @@ describe("TeamPage", () => {
       expect(within(list).getByText("Arrivals")).toBeInTheDocument();
       expect(within(list).getByText("In Review")).toBeInTheDocument();
 
-      expect(screen.getAllByText("Couldn't load")).toHaveLength(1);
+      expect(screen.getAllByText(/^Couldn't load/)).toHaveLength(1);
       const calls = () =>
         spy.mock.calls.filter(([input]) => requestUrl(input).includes(failing)).length;
       const before = calls();
@@ -934,7 +934,11 @@ describe("TeamPage window", () => {
     // The diagram and Time in state share one windowed request: same numbers, no 90-day fetch.
     const windows = paramsOf(fetchSpy, "/api/metrics/state-times").map((p) => p.get("window_days"));
     expect(windows).toEqual(["30"]);
-    expect(screen.getByText("Where work spent its time in this period.")).toBeVisible();
+    expect(
+      screen.getByText(
+        "The diagram's states with their total time, and how many completed items each median rests on.",
+      ),
+    ).toBeVisible();
     // Bugs and health also ask for the previous period, by explicit dates.
     for (const prefix of ["/api/metrics/bugs", "/api/metrics/health"]) {
       expect(

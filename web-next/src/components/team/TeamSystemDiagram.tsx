@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { errorCause } from "./SectionError";
 import { formatDay } from "../../lib/dates";
 import {
   backlogShrinks,
@@ -37,13 +38,18 @@ function NotAvailable({ why }: { why: string }) {
   );
 }
 
+/** A query that failed: why, and how to try it again. */
+type Failure = { error: unknown; retry: () => void };
+
 /** A part that failed to load: said where it would have been, with its own retry. */
-function LoadFailed({ onRetry, label }: { onRetry: () => void; label?: string }) {
+function LoadFailed({ failure, label }: { failure: Failure; label?: string }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {label ? <span className="text-sm text-muted-foreground">{label}</span> : null}
-      <span className="text-sm text-destructive">Couldn&apos;t load</span>
-      <Button variant="outline" size="sm" onClick={onRetry}>
+      <span className="text-sm text-destructive">
+        Couldn&apos;t load. {errorCause(failure.error)}
+      </span>
+      <Button variant="outline" size="sm" onClick={failure.retry}>
         Retry
       </Button>
     </div>
@@ -190,7 +196,7 @@ function Forecast({
   confidence,
   netDetail: netDetailIfAny,
   clears,
-  onRetry,
+  failure,
 }: {
   date: string | null;
   remaining: number | null;
@@ -198,11 +204,11 @@ function Forecast({
   confidence?: ForecastConfidence;
   netDetail: string | null;
   clears: boolean | null;
-  onRetry?: () => void;
+  failure?: Failure;
 }) {
-  const netDetail = shownOnlyWithDate(netDetailIfAny, { date, remaining, failed: !!onRetry });
+  const netDetail = shownOnlyWithDate(netDetailIfAny, { date, remaining, failed: !!failure });
   let body: ReactNode;
-  if (onRetry) body = <LoadFailed onRetry={onRetry} />;
+  if (failure) body = <LoadFailed failure={failure} />;
   else if (remaining === 0)
     body = <p className="text-sm text-muted-foreground">Nothing remaining</p>;
   else if (date === null) {
@@ -234,21 +240,21 @@ function Forecast({
 }
 
 /**
- * `onRetryBugs` / `onRetryForecast` are given only when that query failed.
+ * `bugsFailure` / `forecastFailure` are given only when that query failed.
  * `rangeEnd`: a custom range's last day (ISO), at which its stage counts are taken.
  */
 export function TeamSystemDiagram({
   system,
   rangeEnd = null,
-  onRetryBugs,
-  onRetryForecast,
+  bugsFailure,
+  forecastFailure,
   confidence,
 }: {
   system: TeamSystem;
   rangeEnd?: string | null;
   confidence?: ForecastConfidence;
-  onRetryBugs?: () => void;
-  onRetryForecast?: () => void;
+  bugsFailure?: Failure;
+  forecastFailure?: Failure;
 }) {
   const { bugShare, wip } = system;
   const ranged = rangeEnd !== null;
@@ -296,7 +302,7 @@ export function TeamSystemDiagram({
           confidence={confidence}
           netDetail={netFlowDetail(system.arrivalsPerWeek, system.completionsPerWeek)}
           clears={backlogShrinks(system.arrivalsPerWeek, system.completionsPerWeek)}
-          onRetry={onRetryForecast}
+          failure={forecastFailure}
         />
       </ol>
       {placed < wip && system.stages.length > 0 ? (
@@ -306,8 +312,8 @@ export function TeamSystemDiagram({
           them.
         </p>
       ) : null}
-      {onRetryBugs ? (
-        <LoadFailed label="Bug share" onRetry={onRetryBugs} />
+      {bugsFailure ? (
+        <LoadFailed label="Bug share" failure={bugsFailure} />
       ) : bugShare === null ? null : (
         <p className="text-sm text-muted-foreground">
           {Math.round(bugShare * 100)}% of completed work was bugs

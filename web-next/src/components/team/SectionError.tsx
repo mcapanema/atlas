@@ -3,9 +3,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 /** The cause in a sentence, when it is known. */
-function causeText(error: unknown): string {
-  if (error instanceof ApiError && error.status >= 500) return "Server error. ";
-  if (error instanceof TypeError) return "Can't reach Atlas. ";
+// eslint-disable-next-line react-refresh/only-export-components -- a pure helper shared with the diagram, beside the component whose copy it is
+export function errorCause(error: unknown): string {
+  if (error instanceof ApiError && error.status >= 500) return "Server error.";
+  if (error instanceof TypeError) return "Can't reach Atlas.";
   return "";
 }
 
@@ -28,7 +29,8 @@ export function SectionError({
       <AlertDescription>
         <div className="flex flex-wrap items-center gap-3">
           <span>
-            {causeText(error)}
+            {errorCause(error)}
+            {errorCause(error) && scope !== "page" ? " " : ""}
             {scope === "page" ? "" : "The rest of the page is unaffected."}
           </span>
           <Button variant="outline" size="sm" onClick={onRetry}>

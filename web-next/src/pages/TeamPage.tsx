@@ -258,8 +258,14 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
                 system={system}
                 rangeEnd={rangeEnd(filters)}
                 confidence={confidenceOf(forecast, accuracy)}
-                onRetryBugs={bugs.isError ? () => void bugs.refetch() : undefined}
-                onRetryForecast={forecast.isError ? () => void forecast.refetch() : undefined}
+                bugsFailure={
+                  bugs.isError ? { error: bugs.error, retry: () => void bugs.refetch() } : undefined
+                }
+                forecastFailure={
+                  forecast.isError
+                    ? { error: forecast.error, retry: () => void forecast.refetch() }
+                    : undefined
+                }
               />
             </section>
           ) : (

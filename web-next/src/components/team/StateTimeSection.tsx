@@ -54,6 +54,7 @@ function Row({ row, order, min }: { row: StateTime; order: string[]; min: number
           </span>
         ) : null}
       </TableCell>
+      <TableCell variant="figure">{row.items}</TableCell>
       <TableCell variant="figure">{row.queue}</TableCell>
     </TableRow>
   );
@@ -78,7 +79,7 @@ export function StateTimeSection({
       title="Time in state"
       window={window}
       help={[help(ranged)]}
-      description="Where work spent its time in this period."
+      description="The diagram's states with their total time, and how many completed items each median rests on."
     >
       {data.bottleneck === null ? (
         <p className="text-sm text-muted-foreground">{noBottleneck(data)}</p>
@@ -90,6 +91,12 @@ export function StateTimeSection({
             <TableHead className="text-right">Share</TableHead>
             <TableHead className="hidden text-right sm:table-cell">Total</TableHead>
             <TableHead className="text-right">Median</TableHead>
+            <TableHead className="text-right">
+              <span aria-hidden className="sm:hidden">
+                n
+              </span>
+              <span className="sr-only sm:not-sr-only">Items</span>
+            </TableHead>
             <TableHead className="text-right">
               <span aria-hidden className="sm:hidden">
                 {ranged ? "End" : "Now"}

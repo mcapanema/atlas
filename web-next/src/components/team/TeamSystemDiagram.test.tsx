@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { ApiError } from "@/api/client";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
 import { TeamSystemDiagram } from "./TeamSystemDiagram";
 
@@ -317,8 +318,28 @@ it("does not badge an assumption the node does not show", () => {
   expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
   rerender(<TeamSystemDiagram system={{ ...flagged, forecastP85: null }} />);
   expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
-  rerender(<TeamSystemDiagram system={flagged} onRetryForecast={() => {}} />);
+  rerender(
+    <TeamSystemDiagram
+      system={flagged}
+      forecastFailure={{ error: new Error("x"), retry: () => {} }}
+    />,
+  );
   expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
+});
+
+it("says why an inline part failed", () => {
+  render(
+    <TeamSystemDiagram
+      system={base}
+      forecastFailure={{ error: new ApiError("boom", 500), retry: () => {} }}
+      bugsFailure={{ error: new TypeError("net"), retry: () => {} }}
+    />,
+  );
+  expect(items()[4].textContent).toContain("Couldn't load. Server error.");
+  expect(screen.getByText("Bug share").parentElement?.textContent).toContain(
+    "Couldn't load. Can't reach Atlas.",
+  );
+  expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(2);
 });
 
 it("does not flag a forecast when arrivals are well below completions", () => {

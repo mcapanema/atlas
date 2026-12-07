@@ -161,7 +161,11 @@ describe("StateTimeSection", () => {
   it("follows the selected period and labels the queue as current", () => {
     render(<StateTimeSection data={times()} order={order} window="30d" />);
     expect(screen.getByText("30d")).toBeInTheDocument();
-    expect(screen.getByText("Where work spent its time in this period.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The diagram's states with their total time, and how many completed items each median rests on.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Over the last 90 days/)).not.toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "In this state now" })).toBeInTheDocument();
   });
@@ -171,6 +175,24 @@ describe("StateTimeSection", () => {
     expect(screen.getByRole("columnheader", { name: "At range end" })).toBeInTheDocument();
     expect(screen.queryByText("In this state now")).not.toBeInTheDocument();
     expect(screen.getByText("End")).toBeInTheDocument();
+  });
+
+  it("counts the items behind each state's median", () => {
+    const base = times();
+    render(
+      <StateTimeSection
+        data={times({ states: [{ ...base.states[0], items: 12 }, base.states[1]] })}
+        order={order}
+        window="30d"
+      />,
+    );
+    expect(screen.getByRole("columnheader", { name: "Items" })).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The diagram's states with their total time, and how many completed items each median rests on.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("notes a state row resting on too few items", () => {
