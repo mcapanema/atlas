@@ -748,9 +748,11 @@ describe("TeamPage window", () => {
     }
   }
 
-  /** The flow figures' previous-period request: explicit dates before the page's period. */
+  /** The previous-period requests (flow, bugs, health): explicit dates before the page's period. */
   const previousFlow = (prefix: string, p: URLSearchParams, start?: string) =>
-    prefix === "/api/metrics?" && p.has("start") && p.get("start") !== start;
+    ["/api/metrics?", "/api/metrics/bugs", "/api/metrics/health"].includes(prefix) &&
+    p.has("start") &&
+    p.get("start") !== start;
 
   it("sends the default 30-day window explicitly on every windowed request", async () => {
     const fetchSpy = stubApi({ forecast: fullForecast });
@@ -774,6 +776,13 @@ describe("TeamPage window", () => {
     // The diagram's state times are windowed; the Time in state section keeps its 90 days.
     const windows = paramsOf(fetchSpy, "/api/metrics/state-times").map((p) => p.get("window_days"));
     expect(windows.sort()).toEqual(["30", "90"]);
+    // Bugs and health also ask for the previous period, by explicit dates.
+    for (const prefix of ["/api/metrics/bugs", "/api/metrics/health"]) {
+      expect(
+        paramsOf(fetchSpy, prefix).some((p) => p.has("start")),
+        prefix,
+      ).toBe(true);
+    }
     expect(screen.getByRole("img", { name: "Daily throughput (30d)" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Lead time distribution (30d)" })).toBeVisible();
   });

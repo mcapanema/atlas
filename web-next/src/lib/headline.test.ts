@@ -9,6 +9,7 @@ const sys = (o: Partial<TeamSystem>): TeamSystem => ({
   completionsPerWeek: 5,
   loadWeeks: null,
   bugShare: null,
+  bugSpike: null,
   stages: [],
   bottleneck: null,
   split: null,

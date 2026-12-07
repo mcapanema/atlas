@@ -59,7 +59,7 @@ export function plainReason(reason: string): string {
       )
       .replace(
         /completed (\d+) recently vs (\d+) in the prior half-window/,
-        "finished $1 in the second half of the period, $2 in the first half",
+        (_, recent: string, prior: string) => throughputTrend(Number(recent), Number(prior)),
       )
       .replace(
         /throughput grew from 0 to (\d+) in the recent half-window/,
@@ -73,7 +73,22 @@ export function plainReason(reason: string): string {
           : `${loadPhrase(Number(weeks))} (completions per day over the period)`,
       )
       .replace(/\bp(\d+)\b/g, "P$1")
+      .replace(/^./, (ch) => ch.toUpperCase())
   );
+}
+
+/** The throughput trend as a change between the period's halves, not two bare counts. */
+function throughputTrend(recent: number, prior: number): string {
+  const tail = `in the second half of the period (${recent} vs ${prior})`;
+  if (recent === prior)
+    return `As many finished in the second half of the period as the first (${recent} vs ${prior})`;
+  const percent = Math.round((Math.abs(recent - prior) / prior) * 100);
+  return `${percent}% ${recent > prior ? "more" : "fewer"} finished ${tail}`;
+}
+
+/** A component's display name: the flow component is the throughput trend. */
+export function componentLabel(name: string): string {
+  return name === "flow" ? "Throughput trend" : name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /** A component's hover definition; undefined for a name this build doesn't know. */

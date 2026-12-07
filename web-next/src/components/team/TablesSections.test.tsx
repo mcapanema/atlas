@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
@@ -232,7 +232,7 @@ const bugs = (over: Partial<BugMetrics> = {}): BugMetrics => ({
   ...over,
 });
 
-const showBugs = (data: BugMetrics, typeFiltered = false) =>
+const showBugs = (data: BugMetrics, typeFiltered = false, previous?: BugMetrics) =>
   inRouter(
     <BugsSection
       data={data}
@@ -240,10 +240,26 @@ const showBugs = (data: BugMetrics, typeFiltered = false) =>
       windowText="30d"
       phrase="between 5 Nov and 5 Dec 2026"
       typeFiltered={typeFiltered}
+      previous={previous}
+      days={30}
     />,
   );
 
 describe("BugsSection", () => {
+  it("compares bugs created and new bugs per item with the previous period", () => {
+    showBugs(bugs({ created: 34, per_item: 1.2 }), false, bugs({ created: 20, per_item: 1 }));
+    expect(screen.getByText("↑ 70% vs previous 30 days")).toBeInTheDocument();
+    expect(screen.getByText("↑ 20% vs previous 30 days")).toBeInTheDocument();
+  });
+
+  it("shows no change rows without a usable previous period", () => {
+    showBugs(bugs({ created: 34 }));
+    expect(screen.queryByText(/vs previous/)).not.toBeInTheDocument();
+    cleanup();
+    showBugs(bugs({ created: 34 }), false, bugs({ state: "no_mapping" }));
+    expect(screen.queryByText(/vs previous/)).not.toBeInTheDocument();
+  });
+
   it("shows ratios, the flow chart and lead time by priority", () => {
     showBugs(bugs(), true);
     expect(screen.getByText("3 bugs / 3 non-bug items")).toBeInTheDocument();

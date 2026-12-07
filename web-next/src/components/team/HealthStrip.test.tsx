@@ -6,7 +6,7 @@ import { HealthStrip } from "./HealthStrip";
 
 describe("HealthStrip", () => {
   it("shows band word and each component reason", () => {
-    render(<HealthStrip health={healthFixture} />);
+    render(<HealthStrip health={healthFixture} days={30} />);
     const overall = screen.getByRole("group", { name: "Overall health" });
     expect(within(overall).getByText("82")).toBeInTheDocument();
     expect(within(overall).getByText("Healthy")).toBeInTheDocument();
@@ -28,21 +28,53 @@ describe("HealthStrip", () => {
   });
 
   it("balances reason wrapping so no word is left alone on a line", () => {
-    render(<HealthStrip health={healthFixture} />);
-    const reason = screen.getByText(/flow efficiency 78%/);
+    render(<HealthStrip health={healthFixture} days={30} />);
+    const reason = screen.getByText(/efficiency 78%/);
     expect(reason).toHaveClass("text-pretty");
   });
 
   it("says so when health is not scored", () => {
-    render(<HealthStrip health={{ ...healthFixture, score: null, band: null }} />);
+    render(<HealthStrip health={{ ...healthFixture, score: null, band: null }} days={30} />);
     expect(screen.getByRole("heading", { name: "Health" })).toBeInTheDocument();
     expect(screen.getByText(/not scored yet/i)).toBeInTheDocument();
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
   });
 
   it("names a critical band", () => {
-    render(<HealthStrip health={{ ...healthFixture, score: 20, band: "critical" }} />);
+    render(<HealthStrip health={{ ...healthFixture, score: 20, band: "critical" }} days={30} />);
     const overall = screen.getByRole("group", { name: "Overall health" });
     expect(within(overall).getByText("Critical")).toBeInTheDocument();
+  });
+
+  it("shows the overall score's change vs the previous period", () => {
+    render(
+      <HealthStrip
+        health={{ ...healthFixture, score: 88 }}
+        previous={{ ...healthFixture, score: 94 }}
+        days={30}
+      />,
+    );
+    expect(screen.getByText("↓ 6 pts vs previous 30 days")).toBeInTheDocument();
+  });
+
+  it("shows no change when either period is unscored", () => {
+    const { rerender } = render(
+      <HealthStrip health={healthFixture} previous={{ ...healthFixture, score: null }} days={30} />,
+    );
+    expect(screen.queryByText(/vs previous/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No earlier data/)).not.toBeInTheDocument();
+    rerender(<HealthStrip health={healthFixture} days={30} />);
+    expect(screen.queryByText(/vs previous/)).not.toBeInTheDocument();
+  });
+
+  it("names the flow component the throughput trend", () => {
+    render(<HealthStrip health={healthFixture} days={30} />);
+    expect(screen.getByText("Throughput trend")).toBeInTheDocument();
+  });
+
+  it("lays components out in as many columns as there are", () => {
+    const four = { ...healthFixture, components: healthFixture.components.slice(0, 4) };
+    render(<HealthStrip health={four} days={30} />);
+    expect(screen.getAllByRole("list")[0]).toHaveClass("xl:grid-cols-4");
   });
 });

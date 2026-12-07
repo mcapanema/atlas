@@ -19,6 +19,7 @@ const base: TeamSystem = {
   completionsPerWeek: 72,
   loadWeeks: 1.5,
   bugShare: 0.19,
+  bugSpike: null,
   stages: [stage("To do", { isWait: true }), stage("In Review", { isBottleneck: true })],
   bottleneck: "In Review",
   split: null,
@@ -158,6 +159,15 @@ describe("TeamSystemDiagram", () => {
     expect(screen.getByText("19% of completed work was bugs")).toBeInTheDocument();
     rerender(<TeamSystemDiagram system={{ ...base, bugShare: null }} />);
     expect(screen.queryByText(/was bugs/)).not.toBeInTheDocument();
+  });
+
+  it("names the bug spike under the diagram", () => {
+    render(
+      <TeamSystemDiagram
+        system={{ ...base, bugSpike: "Bug inflow last week was 4× the period's weekly average" }}
+      />,
+    );
+    expect(screen.getByText(/Bug inflow last week was 4×/)).toBeInTheDocument();
   });
 
   it("wraps long unbreakable state names", () => {

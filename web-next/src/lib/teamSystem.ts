@@ -1,5 +1,6 @@
 import type { Forecast } from "../api/forecasts";
 import type { BugMetrics, FlowHistory, FlowMetrics, StateTimes } from "../api/metrics";
+import { bugSpike } from "./bugs";
 
 export interface StageReading {
   state: string;
@@ -15,6 +16,8 @@ export interface TeamSystem {
   completionsPerWeek: number | null;
   loadWeeks: number | null;
   bugShare: number | null;
+  /** A sentence when the latest full bucket of new bugs is far above the period's usual. */
+  bugSpike: string | null;
   stages: StageReading[];
   bottleneck: string | null;
   /** The two states whose shares are within BOTTLENECK_MARGIN, when no one state leads. */
@@ -122,6 +125,7 @@ export function deriveTeamSystem(i: Input): TeamSystem {
     completionsPerWeek,
     loadWeeks: loadWeeks(i.metrics.wip, completionsPerWeek),
     bugShare: bugShare(i.bugs),
+    bugSpike: bugSpike(i.bugs),
     stages: orderedStages(i.stateTimes, i.stateOrder, bottleneck),
     bottleneck,
     split,

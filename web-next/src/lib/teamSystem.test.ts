@@ -139,11 +139,21 @@ describe("deriveTeamSystem", () => {
 
   it("bugShare is null unless bug metrics are ok", () => {
     const bugs = (state: BugMetrics["state"], completed: number, non: number) =>
-      ({ state, completed, non_bug_completed: non }) as BugMetrics;
+      ({
+        state,
+        completed,
+        non_bug_completed: non,
+        buckets: [],
+        bucket_days: 7,
+      }) as unknown as BugMetrics;
     expect(deriveTeamSystem({ ...base, bugs: bugs("no_mapping", 3, 7) }).bugShare).toBeNull();
     expect(deriveTeamSystem({ ...base, bugs: bugs("ok", 0, 0) }).bugShare).toBeNull();
     expect(deriveTeamSystem({ ...base, bugs: bugs("ok", 3, 7) }).bugShare).toBeCloseTo(0.3);
     expect(deriveTeamSystem(base).bugShare).toBeNull();
+  });
+
+  it("bugSpike is null without bug metrics", () => {
+    expect(deriveTeamSystem(base).bugSpike).toBeNull();
   });
 
   it("stages follow the team's workflow order and flag the bottleneck", () => {

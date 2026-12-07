@@ -178,7 +178,7 @@ export function TeamSystemDiagram({
   onRetryBugs?: () => void;
   onRetryForecast?: () => void;
 }) {
-  const { loadWeeks, bugShare, wip } = system;
+  const { loadWeeks, bugShare, bugSpike, wip } = system;
   const placed = system.stages.reduce((sum, s) => sum + s.wip, 0);
   const shareOf = (state: string) =>
     Math.round((system.stages.find((s) => s.state === state)?.share ?? 0) * 100);
@@ -247,6 +247,7 @@ export function TeamSystemDiagram({
           {Math.round(bugShare * 100)}% of completed work was bugs
         </p>
       )}
+      {bugSpike ? <p className="text-sm text-muted-foreground">{bugSpike}</p> : null}
     </div>
   );
 }

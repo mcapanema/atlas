@@ -1,4 +1,10 @@
-import { useDora, useFlowHistory, useFlowMetrics, useStateTimes } from "@/api/metrics";
+import {
+  useDeliveryHealth,
+  useDora,
+  useFlowHistory,
+  useFlowMetrics,
+  useStateTimes,
+} from "@/api/metrics";
 import type { DeliveryHealth, FlowMetrics, MetricsFilters, MetricsScope } from "@/api/metrics";
 import { useMetricSnapshots } from "@/api/snapshots";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -7,7 +13,7 @@ import { DoraSection } from "@/components/team/DoraSection";
 import { FlowFigures } from "@/components/team/FlowFigures";
 import { HealthStrip } from "@/components/team/HealthStrip";
 import { QuerySection } from "@/components/team/QuerySection";
-import { windowLabel, windowPhrase } from "@/lib/metricsFilters";
+import { periodDays, previousPeriod, windowLabel, windowPhrase } from "@/lib/metricsFilters";
 
 /** Health, delivery performance and flow figures: each on its own query and its own error. */
 export function TeamMetricSections({
@@ -15,6 +21,7 @@ export function TeamMetricSections({
   view,
   health,
   previous,
+  today,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
   /** The page's period, named explicitly (see effectiveFilters). */
@@ -22,7 +29,10 @@ export function TeamMetricSections({
   health: UseQueryResult<DeliveryHealth>;
   /** The previous period's flow metrics (the page's query); loading or failing only drops deltas. */
   previous: UseQueryResult<FlowMetrics>;
+  /** The page's one "today", so the previous period's query key stays stable. */
+  today: Date;
 }) {
+  const previousHealth = useDeliveryHealth(scope, previousPeriod(view, today));
   const dora = useDora(scope.teamId, view);
   const metrics = useFlowMetrics(scope, view);
   const stateTimes = useStateTimes(scope, view);
@@ -34,7 +44,7 @@ export function TeamMetricSections({
   return (
     <>
       <QuerySection title="Delivery health" query={health}>
-        {(h) => <HealthStrip health={h} />}
+        {(h) => <HealthStrip health={h} previous={previousHealth.data} days={periodDays(view)} />}
       </QuerySection>
       <QuerySection title="Delivery performance" query={dora}>
         {(d) => <DoraSection data={d} window={windowText} phrase={phrase} />}

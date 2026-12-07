@@ -13,10 +13,12 @@ import {
 } from "@/components/ui/table";
 import { bugRows, windowDomain } from "@/lib/chartData";
 import { formatDay } from "@/lib/dates";
+import { compareToPrevious, type Delta } from "@/lib/deltas";
 import { formatSeconds } from "@/lib/duration";
 import { sampleNoteText, showsFloorNote } from "@/lib/sampleNote";
 import { firstSentence } from "@/lib/firstSentence";
 import { ChartCard } from "./ChartCard";
+import { DeltaRow } from "./DeltaRow";
 import { HelpLabel } from "./HelpLabel";
 
 const PRIORITY: Record<PriorityFix["priority"], string> = {
@@ -41,12 +43,14 @@ function Figure({
   value,
   detail,
   floor,
+  delta,
 }: {
   label: string;
   help: string;
   value: string;
   detail: string;
   floor: string | null;
+  delta?: Delta;
 }) {
   return (
     <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
@@ -55,6 +59,7 @@ function Figure({
       </dt>
       <dd className="flex flex-col gap-1">
         <span className="font-mono text-xl font-medium tabular-nums">{value}</span>
+        {delta && <DeltaRow delta={delta} />}
         <span className="text-xs text-muted-foreground">{detail}</span>
         {floor ? <span className="text-xs text-muted-foreground">{floor}</span> : null}
       </dd>
@@ -65,7 +70,21 @@ function Figure({
 const floorNote = (sample: number, min: number, noun: string) =>
   showsFloorNote(sample, min) ? sampleNoteText(sample, min, noun) : null;
 
-function Ratios({ data, phrase }: { data: BugMetrics; phrase: string }) {
+function Ratios({
+  data,
+  previous,
+  days,
+  phrase,
+}: {
+  data: BugMetrics;
+  previous?: BugMetrics;
+  days: number;
+  phrase: string;
+}) {
+  // Fewer new bugs is better; no change row unless the previous period was measured.
+  const before = previous?.state === "ok" ? previous : undefined;
+  const change = (now: number | null, then: number | null | undefined) =>
+    before ? compareToPrevious(now, then ?? null, "lower", days) : undefined;
   return (
     <dl className="flex flex-wrap gap-x-8 gap-y-4">
       <Figure
@@ -74,6 +93,7 @@ function Ratios({ data, phrase }: { data: BugMetrics; phrase: string }) {
         value={data.per_item === null ? "—" : data.per_item.toFixed(2)}
         detail={`${data.created} bugs / ${data.non_bug_completed} non-bug items`}
         floor={floorNote(data.non_bug_completed, data.min_sample, "non-bug items")}
+        delta={change(data.per_item, before?.per_item)}
       />
       <Figure
         label="Bugs created"
@@ -81,6 +101,7 @@ function Ratios({ data, phrase }: { data: BugMetrics; phrase: string }) {
         value={String(data.created)}
         detail="created in this period"
         floor={null}
+        delta={change(data.created, before?.created)}
       />
       <Figure
         label="Bugs fixed"
@@ -170,12 +191,17 @@ export function BugsSection({
   windowText,
   phrase,
   typeFiltered,
+  previous,
+  days,
 }: {
   data: BugMetrics;
   teamId: string;
   windowText: string;
   phrase: string;
   typeFiltered: boolean;
+  /** The previous period's bugs; loading or failing only drops the change rows. */
+  previous?: BugMetrics;
+  days: number;
 }) {
   const asOf = data.data_as_of ? ` Data as of ${formatDay(data.data_as_of)}.` : "";
   return (
@@ -188,7 +214,7 @@ export function BugsSection({
         <Setup data={data} teamId={teamId} />
       ) : (
         <>
-          <Ratios data={data} phrase={phrase} />
+          <Ratios data={data} previous={previous} days={days} phrase={phrase} />
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-2">
               <h3 className="text-xs font-medium text-muted-foreground">Created vs. completed</h3>

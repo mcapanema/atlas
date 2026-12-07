@@ -1,7 +1,9 @@
 import type { DeliveryHealth, HealthComponent } from "@/api/metrics";
 import { Card, CardContent } from "@/components/ui/card";
-import { componentHelp, plainReason } from "@/lib/health";
+import { compareToPrevious } from "@/lib/deltas";
+import { componentHelp, componentLabel, plainReason } from "@/lib/health";
 import { BandWord, ScoreBar, type Tone } from "./BandWord";
+import { DeltaRow } from "./DeltaRow";
 import { HelpLabel } from "./HelpLabel";
 
 type Band = HealthComponent["band"];
@@ -12,16 +14,22 @@ const WORD: Record<Band, string> = { healthy: "Healthy", warning: "Warning", cri
 const OVERALL_HELP =
   "Weighted average of the scored components, 0–100. Weights and the healthy and warning cutoffs are the team's Metric rules; a component with too few items behind it is left out.";
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+// Static strings, so Tailwind sees every class: a column per component, none left empty.
+const COLUMNS: Record<number, string> = {
+  1: "",
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-2 xl:grid-cols-3",
+  4: "sm:grid-cols-2 xl:grid-cols-4",
+  5: "sm:grid-cols-2 xl:grid-cols-5",
+};
 
 function Component({ c }: { c: HealthComponent }) {
   const help = componentHelp(c.name);
+  const label = componentLabel(c.name);
   return (
     <li className="flex min-w-0 flex-col gap-1">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-sm">
-          {help ? <HelpLabel label={cap(c.name)} help={[help]} /> : cap(c.name)}
-        </span>
+        <span className="text-sm">{help ? <HelpLabel label={label} help={[help]} /> : label}</span>
         <span className="font-mono text-sm tabular-nums">
           {c.score}
           <span className="text-xs text-muted-foreground">/100</span>
@@ -45,8 +53,22 @@ function Component({ c }: { c: HealthComponent }) {
  * Delivery health: the overall score and band word, then each component as a
  * bar with its plain-language reason, so a weak one on a healthy team shows.
  */
-export function HealthStrip({ health }: { health: DeliveryHealth }) {
+export function HealthStrip({
+  health,
+  previous,
+  days,
+}: {
+  health: DeliveryHealth;
+  /** The previous period's health; loading or failing only drops the change. */
+  previous?: DeliveryHealth;
+  days: number;
+}) {
   const { score, band } = health;
+  const before = previous?.score ?? null;
+  const delta =
+    score == null || before === null
+      ? null
+      : compareToPrevious(score / 100, before / 100, "higher", days, "points");
   return (
     <section aria-label="Delivery health">
       <Card>
@@ -66,7 +88,10 @@ export function HealthStrip({ health }: { health: DeliveryHealth }) {
                 <span className="text-xs text-muted-foreground">/100</span>
                 <BandWord tone={TONE[band]}>{WORD[band]}</BandWord>
               </div>
-              <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-5">
+              {delta && <DeltaRow delta={delta} />}
+              <ul
+                className={`grid gap-x-6 gap-y-4 ${COLUMNS[health.components.length] ?? COLUMNS[5]}`}
+              >
                 {health.components.map((c) => (
                   <Component key={c.name} c={c} />
                 ))}

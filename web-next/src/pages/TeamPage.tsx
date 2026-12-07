@@ -239,8 +239,20 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         ) : (
           <Skeleton className="h-32 w-full" />
         )}
-        <TeamMetricSections scope={scope} view={view} health={health} previous={previousFlow} />
-        <TeamChartSections scope={scope} view={view} order={stateOrder} forecast={forecast} />
+        <TeamMetricSections
+          scope={scope}
+          view={view}
+          health={health}
+          previous={previousFlow}
+          today={today}
+        />
+        <TeamChartSections
+          scope={scope}
+          view={view}
+          order={stateOrder}
+          forecast={forecast}
+          today={today}
+        />
       </div>
     </div>
   );

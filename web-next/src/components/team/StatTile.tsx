@@ -2,26 +2,8 @@ import type { ReactNode } from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import type { Delta } from "@/lib/deltas";
+import { DeltaRow } from "./DeltaRow";
 import { HelpLabel } from "./HelpLabel";
-
-const TONE = {
-  better: "text-status-healthy",
-  worse: "text-status-watch",
-  neutral: "text-muted-foreground",
-};
-
-function DeltaRow({ delta }: { delta: Delta }) {
-  const tone = delta.kind === "change" ? TONE[delta.tone] : "text-muted-foreground";
-  const text = delta.kind === "none" ? "No earlier data to compare" : delta.text;
-  // The verdict is also spelled out so it isn't carried by colour alone.
-  const verdict = delta.kind === "change" && delta.tone !== "neutral" ? ` (${delta.tone})` : "";
-  return (
-    <p className={`text-xs font-medium ${tone}`}>
-      {text}
-      {verdict && <span className="sr-only">{verdict}</span>}
-    </p>
-  );
-}
 
 /**
  * One flow figure: label, value (or `figures`, e.g. a P50/P85 pair carrying its own changes),

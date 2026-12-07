@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { DeliveryHealth } from "@/api/metrics";
 import { healthFixture } from "@/test/fixtures";
-import { componentHelp, isAtRisk, plainReason, weakestComponents } from "./health";
+import { componentHelp, componentLabel, isAtRisk, plainReason, weakestComponents } from "./health";
 
 const health = healthFixture;
 const withBand = (band: DeliveryHealth["band"]): DeliveryHealth => ({ ...health, band });
@@ -83,12 +83,24 @@ describe("plainReason", () => {
   });
 
   it("names the halves of the period instead of 'half-window'", () => {
-    expect(plainReason("completed 41 recently vs 31 in the prior half-window")).toBe(
-      "finished 41 in the second half of the period, 31 in the first half",
-    );
     expect(plainReason("throughput grew from 0 to 5 in the recent half-window")).toBe(
-      "finished 5 in the second half of the period, none in the first half",
+      "Finished 5 in the second half of the period, none in the first half",
     );
+  });
+
+  it("words the throughput trend as a change and capitalises reasons", () => {
+    expect(plainReason("completed 139 recently vs 165 in the prior half-window")).toBe(
+      "16% fewer finished in the second half of the period (139 vs 165)",
+    );
+    expect(plainReason("completed 120 recently vs 100 in the prior half-window")).toBe(
+      "20% more finished in the second half of the period (120 vs 100)",
+    );
+    expect(plainReason("completed 5 recently vs 5 in the prior half-window")).toBe(
+      "As many finished in the second half of the period as the first (5 vs 5)",
+    );
+    expect(componentLabel("flow")).toBe("Throughput trend");
+    expect(componentLabel("risk")).toBe("Risk");
+    expect(plainReason("no items blocked")).toBe("No items blocked");
   });
 
   it("states work in progress the way the diagram does, naming its own pace", () => {
@@ -118,6 +130,6 @@ describe("plainReason", () => {
   });
 
   it("leaves reasons without a percentile alone", () => {
-    expect(plainReason("flow efficiency 78%")).toBe("flow efficiency 78%");
+    expect(plainReason("flow efficiency 78%")).toBe("Flow efficiency 78%");
   });
 });

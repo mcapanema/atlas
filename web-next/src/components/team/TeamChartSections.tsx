@@ -18,7 +18,13 @@ import { LeadTimeCharts } from "@/components/team/LeadTimeCharts";
 import { QuerySection } from "@/components/team/QuerySection";
 import { periodBottleneck } from "@/lib/teamSystem";
 import { StateTimeSection } from "@/components/team/StateTimeSection";
-import { itemFilters, windowLabel, windowPhrase } from "@/lib/metricsFilters";
+import {
+  itemFilters,
+  periodDays,
+  previousPeriod,
+  windowLabel,
+  windowPhrase,
+} from "@/lib/metricsFilters";
 import { CHART_WINDOW_DAYS } from "@/lib/windows";
 
 /**
@@ -31,6 +37,7 @@ export function TeamChartSections({
   view,
   order,
   forecast,
+  today,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
   /** The page's period, named explicitly (see effectiveFilters). */
@@ -39,11 +46,14 @@ export function TeamChartSections({
   order: string[];
   /** The page's one forecast query, shared with the system diagram. */
   forecast: UseQueryResult<Forecast>;
+  /** The page's one "today", so the previous period's query key stays stable. */
+  today: Date;
 }) {
   const history = useFlowHistory(scope, view);
   const distribution = useLeadTimeDistribution(scope, view);
   const snapshots = useMetricSnapshots(scope); // type/state filters can't apply to saved snapshots
   const bugs = useBugMetrics(scope.teamId, view);
+  const previousBugs = useBugMetrics(scope.teamId, previousPeriod(view, today));
   // These two don't follow the period: item filters only, and time in state keeps its 90 days.
   const items = itemFilters(view);
   const stateTimes = useStateTimes(scope, { ...items, windowDays: CHART_WINDOW_DAYS });
@@ -75,6 +85,8 @@ export function TeamChartSections({
             windowText={chartLabel}
             phrase={windowPhrase(view)}
             typeFiltered={(view.types?.length ?? 0) > 0}
+            previous={previousBugs.data}
+            days={periodDays(view)}
           />
         )}
       </QuerySection>
