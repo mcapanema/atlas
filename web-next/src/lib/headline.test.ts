@@ -24,6 +24,12 @@ const calm = { regression: null, bugSpike: null, comparedWith: "the previous 30 
 const worse = { ...calm, regression: "Lead time P50 up 80%" };
 
 describe("teamHeadline", () => {
+  it("no completions while work arrives leads with a growing backlog", () => {
+    const stuck = sys({ arrivalsPerWeek: 3, completionsPerWeek: 0, forecastRemaining: 40 });
+    expect(teamHeadline(stuck, undefined, calm).risk).toBe(
+      "The backlog is growing: arrivals outpace completions.",
+    );
+  });
   it("names the bottleneck for a healthy team", () => {
     expect(teamHeadline(sys({ bottleneck: "In Review" }), healthy, calm)).toEqual({
       risk: null,

@@ -66,14 +66,13 @@ export function onlyIfNothingArrives(remaining: number, basisDays: number, date:
 /** Net weekly change at or beyond which the backlog counts as shrinking or growing. */
 export const NET_THRESHOLD = 0.5;
 
-/** Whether completions outpace arrivals; null when either rate is unknown or nothing completes. */
+/** Whether completions outpace arrivals; null when either rate is unknown or nothing moves; false when nothing completes while work arrives. */
 export function backlogShrinks(
   arrivalsPerWeek: number | null,
   completionsPerWeek: number | null,
 ): boolean | null {
-  if (arrivalsPerWeek === null || completionsPerWeek === null || completionsPerWeek <= 0) {
-    return null;
-  }
+  if (arrivalsPerWeek === null || completionsPerWeek === null) return null;
+  if (completionsPerWeek <= 0) return arrivalsPerWeek > 0 ? false : null;
   return completionsPerWeek - arrivalsPerWeek >= NET_THRESHOLD;
 }
 

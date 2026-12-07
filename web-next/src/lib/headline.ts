@@ -15,7 +15,7 @@ export interface Headline {
   rest: string;
 }
 
-/** The figure that worsened most against the previous period, if by at least 25%. */
+/** The figure that worsened most against the previous period, worsened by at least 25% and, for durations, by at least `MIN_ADDED_SHARE` of the current lead time P85. */
 export function worstRegression(
   now: FlowMetrics,
   previous: FlowMetrics | undefined,
@@ -80,13 +80,18 @@ function durations(
   ];
 }
 
+/** Whether the backlog trend is the lead: not shrinking while work remains. */
+function backlogLeads({ arrivalsPerWeek, completionsPerWeek, forecastRemaining }: TeamSystem) {
+  return backlogShrinks(arrivalsPerWeek, completionsPerWeek) === false && forecastRemaining !== 0;
+}
+
 function riskSentence(
   system: TeamSystem,
   signals: { regression: string | null; bugSpike: string | null; comparedWith: string },
 ): string | null {
-  const { arrivalsPerWeek: a, completionsPerWeek: c, forecastRemaining } = system;
+  const { arrivalsPerWeek: a, completionsPerWeek: c } = system;
   const parts: string[] = [];
-  if (backlogShrinks(a, c) === false && forecastRemaining !== 0) {
+  if (backlogLeads(system)) {
     // backlogShrinks is false only when both rates are known
     parts.push(
       (c ?? 0) - (a ?? 0) <= -NET_THRESHOLD
@@ -132,7 +137,7 @@ export function teamHeadline(
   const { bottleneck, split } = system;
   const risk = riskSentence(system, signals);
   const healthy = health?.band === "healthy" && health.score !== null ? health : null;
-  if (risk) return { risk, rest: riskRest(system, healthy, risk.startsWith("The backlog")) };
+  if (risk) return { risk, rest: riskRest(system, healthy, backlogLeads(system)) };
   const lead = healthy ? `Healthy (${Math.round(healthy.score ?? 0)}), ` : "";
   if (split)
     return { risk, rest: `${lead}${split[0]} and ${split[1]} split the in-progress time.` };

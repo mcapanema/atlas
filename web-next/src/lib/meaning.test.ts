@@ -151,7 +151,10 @@ describe("backlogShrinks", () => {
     expect(backlogShrinks(53, 53)).toBe(false);
     expect(backlogShrinks(80, 60)).toBe(false);
     expect(backlogShrinks(null, 60)).toBeNull();
-    expect(backlogShrinks(5, 0)).toBeNull();
+    expect(backlogShrinks(3, 0)).toBe(false);
+    expect(backlogShrinks(0, 0)).toBeNull();
+    expect(backlogShrinks(3, -1)).toBe(false);
+    expect(backlogShrinks(null, 0)).toBeNull();
   });
 });
 
@@ -174,6 +177,11 @@ describe("backlogShrinks and netFlowDetail agree", () => {
     for (const [a, c] of pairs) {
       const detail = netFlowDetail(a, c);
       const explained = detail !== null && !detail.startsWith("The backlog shrinks");
+      // With no completions there is no net pace to put in a sentence; the headline and badge carry it.
+      if (c === 0 && a !== null && a > 0) {
+        expect(backlogShrinks(a, c), `${a}, ${c}`).toBe(false);
+        continue;
+      }
       expect(backlogShrinks(a, c) === false, `${a}, ${c}`).toBe(explained);
     }
     expect(netFlowDetail(1.55, 2)).toBe(

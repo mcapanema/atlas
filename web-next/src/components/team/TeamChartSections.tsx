@@ -23,7 +23,11 @@ import {
   windowPhrase,
 } from "@/lib/metricsFilters";
 
-/** On a phone the charts fold under their heading (they are ~3,700px); from 768px up they just render. */
+/**
+ * On a phone the charts fold under their heading (they are ~3,700px); from 768px up they just render.
+ * It folds below 768px (`useIsMobile`, the sidebar's breakpoint) while the diagram compacts below `sm` (640px),
+ * so between 640 and 767px the diagram is in its desktop layout and Evidence is folded.
+ */
 function PhoneFold({ children }: { children: ReactNode }) {
   const phone = useIsMobile();
   if (!phone) return children;

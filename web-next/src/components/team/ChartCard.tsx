@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { HelpLabel } from "./HelpLabel";
 
-/** A titled group of cards: an h2 (or h3 inside another group) over its cards. `id` makes it a link target. */
 /** A page section's h2: one step above the 14px card titles. */
 export function SectionHeading({ id, children }: { id?: string; children: ReactNode }) {
   return (
@@ -16,6 +15,7 @@ export function SectionHeading({ id, children }: { id?: string; children: ReactN
   );
 }
 
+/** A titled group of cards: an h2 (or h3 inside another group) over its cards. `id` makes it a link target. */
 export function ChartGroup({
   title,
   id,
