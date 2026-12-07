@@ -205,7 +205,7 @@ describe("TeamPage", () => {
     stubApi({});
     show("/teams?team=t1");
     fireEvent.click(await screen.findByRole("button", { name: /^Work item types/ }));
-    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "bug" }));
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Bug" }));
     await waitFor(() => expect(search()).toContain("types=bug"));
     expect(search()).toContain("team=t1");
   });
@@ -217,7 +217,7 @@ describe("TeamPage", () => {
     const body = container.querySelector("[aria-busy]");
     expect(body).toHaveAttribute("aria-busy", "false");
     fireEvent.click(screen.getByRole("button", { name: /^Work item types/ }));
-    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "bug" }));
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Bug" }));
     await waitFor(() => expect(body).toHaveAttribute("aria-busy", "true"));
     expect(screen.getByRole("region", { name: "Flow figures" })).toBeInTheDocument();
   });
@@ -561,7 +561,7 @@ describe("TeamPage", () => {
     });
     show("/teams?team=t1");
     const section = await screen.findByRole("region", { name: "Completion forecast" });
-    fireEvent.change(await within(section).findByLabelText("Confidence of finishing by"), {
+    fireEvent.change(await within(section).findByLabelText("Chance of finishing by"), {
       target: { value: "2027-01-15" },
     });
     expect(

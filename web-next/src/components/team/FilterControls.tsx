@@ -100,10 +100,12 @@ export function CheckFilter({
   options,
   selected,
   onChange,
+  labelOf = (option) => option,
 }: {
   label: string;
   summary: string;
   options: string[];
+  labelOf?: (option: string) => string;
   selected: string[];
   onChange: (next: string[]) => void;
 }) {
@@ -127,7 +129,7 @@ export function CheckFilter({
               checked={selected.includes(option)}
               onCheckedChange={(on) => toggle(option, on)}
             >
-              {option}
+              {labelOf(option)}
             </DropdownMenuCheckboxItem>
           ))}
         </DropdownMenuGroup>

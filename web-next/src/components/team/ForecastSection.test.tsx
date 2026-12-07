@@ -136,7 +136,7 @@ describe("ForecastSection", () => {
 
   it("reads the odds of finishing by a picked date", async () => {
     show(forecast(ago(1)), accuracy(0, null));
-    const input = await screen.findByLabelText("Confidence of finishing by");
+    const input = await screen.findByLabelText("Chance of finishing by");
     fireEvent.change(input, { target: { value: "2026-12-20" } });
     expect(await screen.findByText("82% of simulations finish by 20 Dec 2026")).toBeInTheDocument();
     fireEvent.change(input, { target: { value: "" } });
@@ -160,7 +160,9 @@ describe("ForecastSection", () => {
     it("sends remaining after 400 ms, then drops it when cleared", async () => {
       show(forecast(ago(1)), accuracy(0, null));
       const input = await screen.findByLabelText("Assume remaining items");
-      expect(input).toHaveAttribute("placeholder", "227");
+      expect(input).not.toHaveAttribute("placeholder");
+      expect(screen.getByText("Actual: 227")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Use actual" })).not.toBeInTheDocument();
       // Mounted and empty before any what-if, so its first announcement isn't lost.
       const live = input.parentElement?.querySelector("[aria-live='polite']");
       expect(live).toBeInTheDocument();
@@ -180,9 +182,18 @@ describe("ForecastSection", () => {
       expect(screen.queryByText("100")).not.toBeInTheDocument();
     });
 
+    it("shows a Use actual button that clears the what-if", async () => {
+      show(forecast(ago(1)), accuracy(0, null));
+      const input = await screen.findByLabelText("Assume remaining items");
+      fireEvent.change(input, { target: { value: "100" } });
+      fireEvent.click(await screen.findByRole("button", { name: "Use actual" }));
+      expect(input).toHaveValue(null);
+      expect(screen.queryByRole("button", { name: "Use actual" })).not.toBeInTheDocument();
+    });
+
     it("carries the what-if into the target odds and says it is assumed", async () => {
       show(forecast(ago(1)), accuracy(0, null));
-      fireEvent.change(await screen.findByLabelText("Confidence of finishing by"), {
+      fireEvent.change(await screen.findByLabelText("Chance of finishing by"), {
         target: { value: "2026-12-20" },
       });
       fireEvent.change(screen.getByLabelText("Assume remaining items"), {

@@ -45,7 +45,7 @@ function Row({ item, data, order }: { item: AgingItem; data: AgingWip; order: st
       <TableCell variant="wrap">
         <Link
           to={`/work-items/${item.work_item_id}`}
-          className="underline-offset-4 hover:underline"
+          className="underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
         >
           {item.title}
         </Link>

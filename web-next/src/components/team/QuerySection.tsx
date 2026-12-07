@@ -14,7 +14,9 @@ export function QuerySection<T>({
   query: UseQueryResult<T>;
   children: (data: T) => ReactNode;
 }) {
-  if (query.isError) return <SectionError title={title} onRetry={() => void query.refetch()} />;
+  if (query.isError) {
+    return <SectionError title={title} error={query.error} onRetry={() => void query.refetch()} />;
+  }
   if (query.data === undefined) return <Skeleton className="h-24 w-full" />;
   return children(query.data);
 }

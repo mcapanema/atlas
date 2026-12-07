@@ -128,8 +128,12 @@ function FixRow({ label, stats, min }: { label: string; stats: FixStats; min: nu
         ) : null}
       </TableCell>
       <TableCell variant="figure">{stats.fixed}</TableCell>
-      <TableCell variant="figure">{stats.open}</TableCell>
-      <TableCell variant="figure">{seconds(stats.oldest_open_seconds)}</TableCell>
+      <TableCell variant="figure" className="hidden sm:table-cell">
+        {stats.open}
+      </TableCell>
+      <TableCell variant="figure" className="hidden sm:table-cell">
+        {seconds(stats.oldest_open_seconds)}
+      </TableCell>
     </TableRow>
   );
 }
@@ -146,8 +150,8 @@ function FixTable({ data }: { data: BugMetrics }) {
             <TableHead>Priority</TableHead>
             <TableHead className="text-right">Median</TableHead>
             <TableHead className="text-right">Fixed</TableHead>
-            <TableHead className="text-right">Open</TableHead>
-            <TableHead className="text-right">Oldest open</TableHead>
+            <TableHead className="hidden text-right sm:table-cell">Open</TableHead>
+            <TableHead className="hidden text-right sm:table-cell">Oldest open</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

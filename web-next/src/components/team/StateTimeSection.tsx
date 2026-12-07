@@ -44,7 +44,9 @@ function Row({ row, order, min }: { row: StateTime; order: string[]; min: number
         </span>
       </TableCell>
       <TableCell variant="figure">{formatShare(row.share)}</TableCell>
-      <TableCell variant="figure">{formatSeconds(row.total_seconds)}</TableCell>
+      <TableCell variant="figure" className="hidden sm:table-cell">
+        {formatSeconds(row.total_seconds)}
+      </TableCell>
       <TableCell variant="figure">
         {formatSeconds(row.median_seconds)}
         {showsFloorNote(row.items, min) ? (
@@ -95,7 +97,7 @@ export function StateTimeSection({
           <TableRow>
             <TableHead>State</TableHead>
             <TableHead className="text-right">Share</TableHead>
-            <TableHead className="text-right">Total</TableHead>
+            <TableHead className="hidden text-right sm:table-cell">Total</TableHead>
             <TableHead className="text-right">Median</TableHead>
             <TableHead className="text-right">In this state now</TableHead>
           </TableRow>

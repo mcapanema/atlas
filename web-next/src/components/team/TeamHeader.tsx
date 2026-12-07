@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { stateCategory } from "@/lib/stateCategory";
 import { hasActiveFilters } from "@/lib/metricsFilters";
 import type { Freshness } from "@/lib/readings";
 
@@ -97,13 +98,17 @@ export function TeamHeader({
           label="Work item types"
           summary={typesSummary(filters.types?.length ?? 0)}
           options={TYPES}
+          labelOf={(t) => t.charAt(0).toUpperCase() + t.slice(1)}
           selected={filters.types ?? []}
           onChange={choose("types")}
         />
         <CheckFilter
           label="Excluded states"
           summary={statesSummary(filters.excludeStates?.length ?? 0)}
-          options={states}
+          options={states.filter((s) => {
+            const category = stateCategory(s, states);
+            return category !== "done" && category !== "canceled";
+          })}
           selected={filters.excludeStates ?? []}
           onChange={choose("excludeStates")}
         />

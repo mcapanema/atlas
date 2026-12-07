@@ -5,6 +5,7 @@ import { useForecast, type Forecast } from "@/api/forecasts";
 import { useFlowHistory, type MetricsFilters, type MetricsScope } from "@/api/metrics";
 import { useForecastAccuracy, type ForecastAccuracy } from "@/api/snapshots";
 import { Distribution } from "@/components/charts/Distribution";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { forecastDistribution, forecastTooltip } from "@/lib/chartData";
@@ -116,7 +117,7 @@ function TargetOdds({
   const odds = asked.data?.confidence;
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Label htmlFor="forecast-target">Confidence of finishing by</Label>
+      <Label htmlFor="forecast-target">Chance of finishing by</Label>
       <Input
         id="forecast-target"
         type="date"
@@ -162,10 +163,15 @@ function AssumeRemaining({
         min={0}
         step={1}
         className="w-28"
-        placeholder={String(real)}
         value={draft}
         onChange={(e) => onDraft(e.target.value)}
       />
+      <span className="text-sm text-muted-foreground">Actual: {real}</span>
+      {draft !== "" ? (
+        <Button variant="ghost" size="sm" onClick={() => onDraft("")}>
+          Use actual
+        </Button>
+      ) : null}
       {/* Always mounted: a live region added together with its first text may not be announced. */}
       <p aria-live="polite" className="text-sm text-muted-foreground">
         {assumed === undefined
@@ -192,7 +198,7 @@ function Body({
   onTarget,
 }: {
   forecast: Forecast;
-  /** The real backlog size, shown as the what-if input's placeholder. */
+  /** The real backlog size, shown beside the what-if input. */
   real: number;
   assumed: number | undefined;
   busy: boolean;

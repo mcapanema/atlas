@@ -88,6 +88,13 @@ describe("AgingWorkSection", () => {
     expect(screen.getAllByRole("link")).toHaveLength(7);
   });
 
+  it("underlines aging item links", () => {
+    inRouter(<AgingWorkSection data={aging([item()])} order={order} />);
+    expect(screen.getByRole("link", { name: "Fix the thing" }).className).toContain(
+      "decoration-muted-foreground/50",
+    );
+  });
+
   it("offers no toggle when every row is already shown", () => {
     inRouter(<AgingWorkSection data={aging([item()])} order={order} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
