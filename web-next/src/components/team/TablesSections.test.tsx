@@ -259,6 +259,11 @@ describe("BugsSection", () => {
     expect(screen.getByText("↑ 20% vs previous 30 days")).toBeInTheDocument();
   });
 
+  it("keeps the help text out of the lead-time heading's accessible name", () => {
+    showBugs(bugs({ created: 34 }));
+    expect(screen.getByRole("heading", { name: "Bug lead time by priority" })).toBeInTheDocument();
+  });
+
   it("shows no change rows without a usable previous period", () => {
     showBugs(bugs({ created: 34 }));
     expect(screen.queryByText(/vs previous/)).not.toBeInTheDocument();

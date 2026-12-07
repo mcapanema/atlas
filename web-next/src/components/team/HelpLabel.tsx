@@ -41,7 +41,7 @@ export function HelpLabel({
         </TooltipContent>
       </Tooltip>
       {focusable ? null : (
-        <span id={descId} className="sr-only">
+        <span id={descId} aria-hidden="true" className="sr-only">
           {help.join(" ")}
         </span>
       )}
