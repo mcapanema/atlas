@@ -29,6 +29,7 @@ import { TeamRiskSections } from "@/components/team/TeamRiskSections";
 import { TeamSystemDiagram } from "@/components/team/TeamSystemDiagram";
 import { Skeleton } from "@/components/ui/skeleton";
 import { bugSpike } from "@/lib/bugs";
+import { formatDay } from "@/lib/dates";
 import { teamHeadline, worstRegression } from "@/lib/headline";
 import { useLastTeam } from "@/lib/lastTeam";
 import {
@@ -42,6 +43,7 @@ import {
   previousPeriod,
   rangeEnd,
 } from "@/lib/metricsFilters";
+import { teamSummary } from "@/lib/summary";
 import { backlogShrinks, netFlowDetail } from "@/lib/meaning";
 import { forecastConfidence, freshness, type ForecastConfidence } from "@/lib/readings";
 import { deriveTeamSystem, type TeamSystem } from "@/lib/teamSystem";
@@ -177,6 +179,25 @@ function headlineOf(
   );
 }
 
+/** The paste-ready summary; null until the headline exists, and a missing health or forecast drops only its line. */
+function summaryOf(
+  name: string,
+  headline: { risk: string | null; rest: string } | null,
+  filters: MetricsFilters,
+  q: { health: Q<DeliveryHealth>; metrics: Q<FlowMetrics>; forecast: Q<Forecast> },
+) {
+  if (!headline) return null;
+  const { score, band } = q.health.data ?? { score: null, band: null };
+  const p85 = q.forecast.data?.completion?.p85_date;
+  return teamSummary({
+    team: name,
+    period: periodText(filters, q.metrics.data) ?? "",
+    headline: [headline.risk, headline.rest].filter(Boolean).join(" "),
+    health: score !== null && band ? { score, band } : null,
+    forecastP85: p85 ? formatDay(p85) : null,
+  });
+}
+
 /** Health names the regression only when the headline does (it leads with arrivals otherwise). */
 function reportedRegression(headline: { risk: string | null } | null, regression: string | null) {
   return regression && headline?.risk?.startsWith(regression) ? regression : null;
@@ -221,6 +242,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const refreshing = [history, metrics, stateTimes, health, bugs].some((q) => q.isPlaceholderData);
 
   const headline = headlineOf(system, view, { health, metrics, previous: previousFlow, bugs });
+  const summary = summaryOf(team.name, headline, filters, { health, metrics, forecast });
   const { regression, comparedWith } = signalsOf(view, metrics.data, previousFlow.data, undefined);
 
   return (
@@ -234,6 +256,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         period={periodText(filters, metrics.data)}
         fresh={freshness(history.data?.data_as_of ?? null, new Date())}
         // State options belong to the team, so its excluded states don't carry over.
+        summary={summary}
         onTeamChange={(id) => update({ ...filters, excludeStates: undefined }, id)}
         onFiltersChange={update}
       />

@@ -1,4 +1,5 @@
 import { TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import type { MetricsFilters } from "@/api/metrics";
 import type { Team } from "@/api/teams";
@@ -50,6 +51,48 @@ function HeadlineText({ headline: { risk, rest } }: { headline: Headline }) {
   );
 }
 
+/** Copies the summary; the polite status says how it went for 2 s. A missing clipboard counts as a failed write. */
+function CopySummary({ summary }: { summary: string }) {
+  const [note, setNote] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(summary);
+      setNote("Copied");
+    } catch {
+      setNote("Couldn't copy");
+    }
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setNote(""), 2000);
+  };
+  return (
+    <>
+      <Button variant="ghost" size="sm" onClick={() => void copy()}>
+        Copy summary
+      </Button>
+      <span role="status" className="text-sm text-muted-foreground">
+        {note}
+      </span>
+    </>
+  );
+}
+
+function ResetButton({ onReset }: { onReset: () => void }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button variant="ghost" size="sm" onClick={onReset}>
+            Reset
+          </Button>
+        }
+      />
+      <TooltipContent>Back to the last 30 days, all types and no excluded states.</TooltipContent>
+    </Tooltip>
+  );
+}
+
 /** The page's lead: headline, then team, period and item filters, with Sync last. */
 export function TeamHeader({
   teams,
@@ -59,6 +102,7 @@ export function TeamHeader({
   headline,
   period,
   fresh,
+  summary,
   onTeamChange,
   onFiltersChange,
 }: {
@@ -69,6 +113,8 @@ export function TeamHeader({
   headline: Headline | null;
   period: string | null;
   fresh: Freshness | null;
+  /** Paste-ready text for Copy summary; the button is hidden without it. */
+  summary?: string | null;
   onTeamChange: (id: string) => void;
   onFiltersChange: (next: MetricsFilters) => void;
 }) {
@@ -113,20 +159,8 @@ export function TeamHeader({
           selected={filters.excludeStates ?? []}
           onChange={choose("excludeStates")}
         />
-        {hasActiveFilters(filters) ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button variant="ghost" size="sm" onClick={() => onFiltersChange({})}>
-                  Reset
-                </Button>
-              }
-            />
-            <TooltipContent>
-              Back to the last 30 days, all types and no excluded states.
-            </TooltipContent>
-          </Tooltip>
-        ) : null}
+        {hasActiveFilters(filters) ? <ResetButton onReset={() => onFiltersChange({})} /> : null}
+        {summary ? <CopySummary summary={summary} /> : null}
         <div className="ml-auto">
           {/* Keyed: one team's sync result must not carry over to the next. */}
           <TeamSyncButton key={team.id} team={team} />

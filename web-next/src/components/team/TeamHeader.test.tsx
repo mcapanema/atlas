@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { MetricsFilters } from "@/api/metrics";
 import type { Team } from "@/api/teams";
@@ -8,7 +8,12 @@ import { TeamHeader } from "./TeamHeader";
 
 const team = { id: "t1", name: "Alpha" } as Team;
 
-function show(states: string[], onFiltersChange = vi.fn(), filters: MetricsFilters = {}) {
+function show(
+  states: string[],
+  onFiltersChange = vi.fn(),
+  filters: MetricsFilters = {},
+  summary: string | null = null,
+) {
   renderWithClient(
     <TeamHeader
       teams={[team]}
@@ -18,6 +23,7 @@ function show(states: string[], onFiltersChange = vi.fn(), filters: MetricsFilte
       headline={null}
       period={null}
       fresh={null}
+      summary={summary}
       onTeamChange={vi.fn()}
       onFiltersChange={onFiltersChange}
     />,
@@ -62,5 +68,48 @@ describe("TeamHeader filters", () => {
     expect(screen.getByRole("menuitemcheckbox", { name: "In Progress" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitemcheckbox", { name: "Done" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitemcheckbox", { name: "Canceled" })).not.toBeInTheDocument();
+  });
+});
+
+describe("TeamHeader copy summary", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  async function copy(writeText: ((t: string) => Promise<void>) | undefined) {
+    vi.useFakeTimers();
+    vi.stubGlobal("navigator", { clipboard: writeText ? { writeText } : undefined });
+    show([], vi.fn(), {}, "the summary");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy summary" }));
+    });
+  }
+
+  it("hides the button without a summary", () => {
+    show([]);
+    expect(screen.queryByRole("button", { name: "Copy summary" })).not.toBeInTheDocument();
+  });
+
+  it("copies and confirms, then goes back", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    await copy(writeText);
+    expect(writeText).toHaveBeenCalledWith("the summary");
+    expect(screen.getByRole("status")).toHaveTextContent("Copied");
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("");
+    expect(screen.getByRole("button", { name: "Copy summary" })).toBeInTheDocument();
+  });
+
+  it("says when it couldn't copy", async () => {
+    await copy(vi.fn().mockRejectedValue(new Error("denied")));
+    expect(screen.getByRole("status")).toHaveTextContent("Couldn't copy");
+  });
+
+  it("treats a missing clipboard as a failed copy", async () => {
+    await copy(undefined);
+    expect(screen.getByRole("status")).toHaveTextContent("Couldn't copy");
   });
 });
