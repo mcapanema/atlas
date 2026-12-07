@@ -47,7 +47,7 @@ const history = (dataAsOf: string | null, days = 90) => ({
   data_as_of: dataAsOf,
 });
 
-const metrics = { ...flowMetricsFixture, completed: 7, wip: 3 };
+const metrics = { ...flowMetricsFixture, completed: 12, wip: 3 };
 
 const stateTimes = {
   window_start: "2026-11-05",
@@ -507,6 +507,16 @@ describe("TeamPage", () => {
     expect(await screen.findByRole("region", { name: "Completion forecast" })).toBeInTheDocument();
   });
 
+  it("keeps Low confidence on the diagram's forecast when its accuracy history fails", async () => {
+    stubApi({
+      failing: "/api/forecasts/accuracy",
+      forecast: { ...fullForecast, last_completed_at: null },
+    });
+    show("/teams?team=t1");
+    const diagram = await screen.findByRole("list", { name: /how work moves/i });
+    expect(await within(diagram).findByText("Low confidence")).toBeInTheDocument();
+  });
+
   it("shows one forecast: the diagram and the section share one fetch", async () => {
     const forecast = {
       window_start: "2026-09-06T00:00:00Z",
@@ -689,6 +699,21 @@ describe("TeamPage", () => {
       expect(
         screen.queryByText(/is the constraint|Healthy \(|holds the most/),
       ).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("holds the headline while the bugs of a changed period are still the old period's", async () => {
+    stubApi({ hanging: "/api/metrics/bugs?team_id=t1&start=2026-11-10" });
+    show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
+    expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Range start"), { target: { value: "2026-11-10" } });
+    await waitFor(() => expect(search()).toContain("start=2026-11-10"));
+    vi.useFakeTimers();
+    try {
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(screen.queryByText(/is the constraint/)).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

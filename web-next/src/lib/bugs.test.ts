@@ -26,12 +26,12 @@ const bugs = (created: Array<number | [number, number]>, bucketDays = 7, state =
 describe("bugSpike", () => {
   it("finds a spike only in full buckets", () => {
     expect(bugSpike(bugs([[7, 2], 4, 5, 4, 19]))).toBe(
-      "Bug inflow last week was 4× the period's weekly average",
+      "Bug inflow in the period's last week was 4× the earlier weeks' average",
     );
   });
   it("words a daily spike", () => {
     expect(bugSpike(bugs([1, 1, 1, 6], 1))).toBe(
-      "Bug inflow last day was 6× the period's daily average",
+      "Bug inflow on the period's last day was 6× the earlier days' average",
     );
   });
   it("is null without mapped bugs or data", () => {

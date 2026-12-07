@@ -164,11 +164,14 @@ describe("TeamSystemDiagram", () => {
   it("names the bug spike under the diagram", () => {
     render(
       <TeamSystemDiagram
-        system={{ ...base, bugSpike: "Bug inflow last week was 4× the period's weekly average" }}
+        system={{
+          ...base,
+          bugSpike: "Bug inflow in the period's last week was 4× the earlier weeks' average",
+        }}
       />,
     );
     expect(
-      screen.getByText("Bug inflow last week was 4× the period's weekly average."),
+      screen.getByText("Bug inflow in the period's last week was 4× the earlier weeks' average."),
     ).toBeInTheDocument();
   });
 

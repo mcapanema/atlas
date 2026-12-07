@@ -61,11 +61,21 @@ describe("teamHeadline", () => {
     expect(`${risk} ${rest}`).not.toContain("Healthy");
   });
   it("joins a regression and a bug spike in one risk sentence", () => {
-    const spike = "Bug inflow last week was 4× the period's weekly average";
+    const spike = "Bug inflow in the period's last week was 4× the earlier weeks' average";
     expect(teamHeadline(sys({}), healthy, { ...worse, bugSpike: spike }).risk).toBe(
-      "Lead time P50 up 80% on the previous 30 days; bug inflow last week was 4× the period's weekly average.",
+      "Lead time P50 up 80% on the previous 30 days; bug inflow in the period's last week was 4× the earlier weeks' average.",
     );
     expect(teamHeadline(sys({}), healthy, { ...calm, bugSpike: spike }).risk).toBe(`${spike}.`);
+  });
+  it("names the split when nothing got worse", () => {
+    const split = sys({ split: ["In Progress", "In Review"] });
+    expect(teamHeadline(split, healthy, calm)).toEqual({
+      risk: null,
+      rest: "Healthy (97), In Progress and In Review split the in-progress time.",
+    });
+    expect(teamHeadline(split, undefined, calm).rest).toBe(
+      "In Progress and In Review split the in-progress time.",
+    );
   });
   it("says the time splits when there is no single bottleneck", () => {
     expect(teamHeadline(sys({ split: ["In Progress", "In Review"] }), healthy, worse).rest).toBe(
@@ -89,6 +99,17 @@ const metrics = (o: { lead50?: number; lead85?: number; cycle85?: number; comple
   }) as unknown as FlowMetrics;
 
 describe("worstRegression", () => {
+  it("ignores regressions resting on fewer than 10 completions", () => {
+    expect(
+      worstRegression(metrics({ completed: 3, lead85: 800 }), metrics({ completed: 2 })),
+    ).toBeNull();
+    expect(
+      worstRegression(metrics({ completed: 10, lead85: 800 }), metrics({ completed: 10 })),
+    ).toBe("Lead time P85 up 300%");
+    expect(
+      worstRegression(metrics({ completed: 9, lead85: 800 }), metrics({ completed: 10 })),
+    ).toBeNull();
+  });
   it("ignores regressions when the previous period finished nothing", () => {
     expect(worstRegression(metrics({ lead50: 100 }), metrics({ completed: 0 }))).toBeNull();
     expect(worstRegression(metrics({}), undefined)).toBeNull();

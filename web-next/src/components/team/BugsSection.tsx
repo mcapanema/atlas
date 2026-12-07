@@ -84,7 +84,7 @@ function Ratios({
   // Fewer new bugs is better; no change row unless the previous period was measured.
   const before = previous?.state === "ok" ? previous : undefined;
   const change = (now: number | null, then: number | null | undefined) =>
-    before ? compareToPrevious(now, then ?? null, "lower", days) : undefined;
+    before && now !== null ? compareToPrevious(now, then ?? null, "lower", days) : undefined;
   return (
     <dl className="flex flex-wrap gap-x-8 gap-y-4">
       <Figure
@@ -144,7 +144,7 @@ function FixTable({ data }: { data: BugMetrics }) {
       <h3 className="text-xs font-medium text-muted-foreground">
         <HelpLabel label="Bug lead time by priority" help={[FIX_HELP]} focusable={false} />
       </h3>
-      <Table>
+      <Table compact>
         <TableHeader>
           <TableRow>
             <TableHead>Priority</TableHead>

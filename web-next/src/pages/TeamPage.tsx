@@ -136,12 +136,12 @@ function signalsOf(
   };
 }
 
-/** Undefined until both the forecast and its accuracy history have loaded. */
+/** Undefined until the forecast and its accuracy history have settled; a failed history only drops that reason. */
 function confidenceOf(
   forecast: Q<Forecast>,
   accuracy: ReturnType<typeof useForecastAccuracy>,
 ): ForecastConfidence | undefined {
-  if (!forecast.data || !accuracy.data) return undefined;
+  if (!forecast.data || accuracy.isPending) return undefined;
   return forecastConfidence(forecast.data, accuracy.data, new Date());
 }
 
@@ -164,6 +164,8 @@ function headlineOf(
     system &&
     !q.health.isPending &&
     !q.previous.isPending &&
+    !q.bugs.isPending &&
+    q.bugs.isPlaceholderData === q.metrics.isPlaceholderData &&
     q.previous.isPlaceholderData === q.metrics.isPlaceholderData;
   if (!ready) return null;
   return teamHeadline(

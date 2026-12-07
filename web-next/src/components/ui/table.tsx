@@ -1,11 +1,17 @@
 import * as React from "react";
 import { cn } from "cn";
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+/** `compact` tightens the cells' side padding on narrow screens, so a wide table can fit a phone. */
+function Table({
+  className,
+  compact = false,
+  ...props
+}: React.ComponentProps<"table"> & { compact?: boolean }) {
   return (
     <div data-slot="table-container" className="relative w-full overflow-x-auto">
       <table
         data-slot="table"
+        data-compact={compact ? "" : undefined}
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
@@ -55,7 +61,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-2 text-left max-sm:px-1 align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        "h-10 px-2 text-left in-data-compact:max-sm:px-1 align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
         className,
       )}
       {...props}
@@ -72,7 +78,7 @@ function TableCell({
     <td
       data-slot="table-cell"
       className={cn(
-        "p-2 max-sm:px-1 align-middle [&:has([role=checkbox])]:pr-0",
+        "p-2 in-data-compact:max-sm:px-1 align-middle [&:has([role=checkbox])]:pr-0",
         // figure: a right-aligned number in the mono face; wrap: prose that may break.
         variant === "figure" && "text-right font-mono whitespace-nowrap tabular-nums",
         variant === "wrap" && "whitespace-normal",

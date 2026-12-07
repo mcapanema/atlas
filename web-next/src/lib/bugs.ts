@@ -20,6 +20,8 @@ export function bugSpike(bugs: BugMetrics | undefined): string | null {
   const mean = earlier.reduce((sum, b) => sum + b.created, 0) / earlier.length;
   // ponytail: a zero baseline has no ratio to quote, so no sentence; add a "from none" wording if wanted.
   if (mean === 0 || latest.created < MIN_SPIKE || latest.created < SPIKE_FACTOR * mean) return null;
-  const [last, usual] = bugs.bucket_days === 1 ? ["day", "daily"] : ["week", "weekly"];
-  return `Bug inflow last ${last} was ${Math.round(latest.created / mean)}× the period's ${usual} average`;
+  const ratio = Math.round(latest.created / mean);
+  return bugs.bucket_days === 1
+    ? `Bug inflow on the period's last day was ${ratio}× the earlier days' average`
+    : `Bug inflow in the period's last week was ${ratio}× the earlier weeks' average`;
 }

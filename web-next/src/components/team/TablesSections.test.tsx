@@ -177,6 +177,11 @@ describe("StateTimeSection", () => {
     expect(screen.queryByText(/Over the last 90 days/)).not.toBeInTheDocument();
   });
 
+  it("keeps the 90-day note off when the period splits between two states", () => {
+    render(<StateTimeSection data={times()} order={order} split={["In Progress", "In Review"]} />);
+    expect(screen.queryByText(/Over the last 90 days/)).not.toBeInTheDocument();
+  });
+
   it("notes a state row resting on too few items", () => {
     const base = times();
     render(
@@ -277,6 +282,11 @@ describe("BugsSection", () => {
     cleanup();
     showBugs(bugs({ created: 34 }), false, bugs({ state: "no_mapping" }));
     expect(screen.queryByText(/vs previous/)).not.toBeInTheDocument();
+  });
+
+  it("shows no change row for a figure that has no value now", () => {
+    showBugs(bugs({ per_item: null }), false, bugs({ per_item: 1 }));
+    expect(screen.queryByText(/No earlier data/)).not.toBeInTheDocument();
   });
 
   it("shows ratios, the flow chart and lead time by priority", () => {

@@ -51,9 +51,9 @@ export function TeamChartSections({
   const stateTimes = useStateTimes(scope, { ...items, windowDays: CHART_WINDOW_DAYS });
   // The diagram's state times (same query, so cached): its bottleneck over the selected period.
   const periodTimes = useStateTimes(scope, view).data;
-  const periodState = periodTimes
-    ? periodBottleneck(periodTimes.states, periodTimes.bottleneck).state
-    : null;
+  const { state: periodState, split } = periodTimes
+    ? periodBottleneck(periodTimes.states, periodTimes.bottleneck)
+    : { state: null, split: null };
   const period = periodState === null ? null : { state: periodState };
   const chartLabel = windowLabel(view);
   return (
@@ -83,7 +83,9 @@ export function TeamChartSections({
       </QuerySection>
       <QuerySection title="Time in state" query={stateTimes}>
         {(st) =>
-          st.states.length > 0 ? <StateTimeSection data={st} order={order} period={period} /> : null
+          st.states.length > 0 ? (
+            <StateTimeSection data={st} order={order} period={period} split={split} />
+          ) : null
         }
       </QuerySection>
     </ChartGroup>

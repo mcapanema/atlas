@@ -79,7 +79,7 @@ export function AgingWorkSection({ data, order }: { data: AgingWip; order: strin
       help={help(data)}
       description="Work started and not finished today."
     >
-      <Table>
+      <Table compact>
         <TableHeader>
           <TableRow>
             <TableHead>Item</TableHead>

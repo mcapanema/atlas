@@ -68,10 +68,13 @@ export function StateTimeSection({
   data,
   order,
   period = null,
+  split = null,
 }: {
   data: StateTimes;
   order: string[];
   period?: PeriodBottleneck | null;
+  /** The two states sharing the period's in-progress time when none leads. */
+  split?: [string, string] | null;
 }) {
   const leader = data.states.find(
     (r) => r.state === data.bottleneck && r.team === data.bottleneck_team,
@@ -83,7 +86,7 @@ export function StateTimeSection({
       help={[HELP]}
       description={`Where work spent its time over the last ${CHART_WINDOW_DAYS} days.`}
     >
-      {leader && leader.state !== period?.state ? (
+      {leader && leader.state !== period?.state && !split?.includes(leader.state) ? (
         <p className="text-sm text-muted-foreground">
           Over the last {CHART_WINDOW_DAYS} days, {leader.state} holds the most time (
           {formatShare(leader.share)}).
@@ -92,7 +95,7 @@ export function StateTimeSection({
       {data.bottleneck === null ? (
         <p className="text-sm text-muted-foreground">{noBottleneck(data)}</p>
       ) : null}
-      <Table>
+      <Table compact>
         <TableHeader>
           <TableRow>
             <TableHead>State</TableHead>

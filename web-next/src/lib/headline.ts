@@ -3,6 +3,8 @@ import type { TeamSystem } from "./teamSystem";
 
 const ARRIVALS_MARGIN = 1.1;
 export const REGRESSION_THRESHOLD = 0.25;
+/** Fewer completions in either period are too few to call a change a regression. */
+export const MIN_REGRESSION_COMPLETED = 10;
 
 export interface Headline {
   /** What got worse, in the watch tone; null when nothing did. */
@@ -15,7 +17,10 @@ export function worstRegression(
   now: FlowMetrics,
   previous: FlowMetrics | undefined,
 ): string | null {
-  if (!previous || previous.completed === 0) return null;
+  if (!previous) return null;
+  if (now.completed < MIN_REGRESSION_COMPLETED || previous.completed < MIN_REGRESSION_COMPLETED) {
+    return null;
+  }
   const candidates = [
     ...durations("Lead time", now.lead_time, previous.lead_time),
     ...durations("Cycle time", now.cycle_time, previous.cycle_time),
@@ -80,9 +85,11 @@ export function teamHeadline(
     if (split) return { risk, rest: `${split[0]} and ${split[1]} split the in-progress time.` };
     return { risk, rest: "" };
   }
+  const healthy = health?.band === "healthy" && health.score !== null ? health : null;
+  const lead = healthy ? `Healthy (${Math.round(healthy.score ?? 0)}), ` : "";
+  if (split)
+    return { risk, rest: `${lead}${split[0]} and ${split[1]} split the in-progress time.` };
   if (!bottleneck) return { risk, rest: "Flow is steady." };
-  if (health?.band === "healthy" && health.score !== null) {
-    return { risk, rest: `Healthy (${Math.round(health.score)}), watch the ${bottleneck} queue.` };
-  }
+  if (healthy) return { risk, rest: `${lead}watch the ${bottleneck} queue.` };
   return { risk, rest: `${bottleneck} is the constraint and it sets the forecast.` };
 }
