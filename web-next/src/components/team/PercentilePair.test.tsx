@@ -22,6 +22,29 @@ describe("PercentilePair", () => {
     expect(screen.getByText("↑ 9%")).toHaveTextContent(/^↑ 9%$/);
   });
 
+  it("spells the compact verdict visibly", () => {
+    const { container } = render(
+      <PercentilePair
+        swatch={false}
+        pair={[
+          {
+            name: "P50",
+            value: "3d",
+            delta: { kind: "change", text: "↓ 25% vs x", tone: "better" },
+          },
+          {
+            name: "P85",
+            value: "7d",
+            delta: { kind: "change", text: "↑ 40% vs x", tone: "worse" },
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("↓ 25% · better")).toBeInTheDocument();
+    expect(screen.getByText("↑ 40% · worse")).toBeInTheDocument();
+    expect(container.querySelector(".sr-only")).toBeNull();
+  });
+
   it("says once that there is nothing earlier", () => {
     render(
       <PercentilePair

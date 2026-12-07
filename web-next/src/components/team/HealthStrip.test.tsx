@@ -72,7 +72,7 @@ describe("HealthStrip", () => {
         days={30}
       />,
     );
-    expect(screen.getByText("↓ 6 pts vs previous 30 days")).toBeInTheDocument();
+    expect(screen.getByText("↓ 6 pts vs previous 30 days · worse")).toBeInTheDocument();
   });
 
   it("shows no change when either period is unscored", () => {

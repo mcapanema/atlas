@@ -222,9 +222,8 @@ describe("FlowFigures", () => {
       previous: { ...flowMetricsFixture, lead_time: stats(345_600, 432_000) },
     });
     const lead = within(tile("Lead time"));
-    expect(lead.getByText("↓ 25%")).toHaveClass("text-status-healthy");
-    expect(lead.getByText("↑ 40%")).toHaveClass("text-status-watch");
-    expect(lead.getByText("↑ 40%")).toHaveTextContent("↑ 40% (worse)");
+    expect(lead.getByText("↓ 25% · better")).toHaveClass("text-status-healthy");
+    expect(lead.getByText("↑ 40% · worse")).toHaveClass("text-status-watch");
   });
 
   it("draws lead and cycle time P50 and P85 trends from snapshots in the period", () => {
@@ -277,10 +276,12 @@ describe("FlowFigures", () => {
     show(true, false, flowMetricsFixture, "in the last 30 days", {
       previous: { ...flowMetricsFixture, completed: 30, lead_time: stats(345_600, 604_800) },
     });
-    expect(within(tile("Throughput")).getByText("↓ 20% vs previous 30 days")).toHaveClass(
+    expect(within(tile("Throughput")).getByText("↓ 20% vs previous 30 days · worse")).toHaveClass(
       "text-status-watch",
     );
-    expect(within(tile("Lead time")).getByText("↓ 25%")).toHaveClass("text-status-healthy");
+    expect(within(tile("Lead time")).getByText("↓ 25% · better")).toHaveClass(
+      "text-status-healthy",
+    );
   });
 
   it("without a previous period, no delta rows", () => {

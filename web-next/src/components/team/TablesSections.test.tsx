@@ -263,8 +263,8 @@ const showBugs = (data: BugMetrics, typeFiltered = false, previous?: BugMetrics)
 describe("BugsSection", () => {
   it("compares bugs created and new bugs per item with the previous period", () => {
     showBugs(bugs({ created: 34, per_item: 1.2 }), false, bugs({ created: 20, per_item: 1 }));
-    expect(screen.getByText("↑ 70% vs previous 30 days")).toBeInTheDocument();
-    expect(screen.getByText("↑ 20% vs previous 30 days")).toBeInTheDocument();
+    expect(screen.getByText("↑ 70% vs previous 30 days · worse")).toBeInTheDocument();
+    expect(screen.getByText("↑ 20% vs previous 30 days · worse")).toBeInTheDocument();
   });
 
   it("keeps the help text out of the lead-time heading's accessible name", () => {

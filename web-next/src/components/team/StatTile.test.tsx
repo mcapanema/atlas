@@ -32,12 +32,19 @@ describe("StatTile", () => {
     ["neutral", "text-muted-foreground"],
   ] as const)("tints a %s change", (tone, cls) => {
     show({ kind: "change", text: "+2 vs previous", tone });
-    expect(screen.getByText("+2 vs previous")).toHaveClass(cls);
+    const word = tone === "neutral" ? "" : ` · ${tone}`;
+    expect(screen.getByText(`+2 vs previous${word}`)).toHaveClass(cls);
   });
 
-  it("spells the verdict for screen readers on better and worse only", () => {
+  it("spells the verdict visibly, with no sr-only span", () => {
+    show({ kind: "change", text: "+2 vs previous", tone: "worse" });
+    expect(screen.getByText("+2 vs previous · worse")).toBeInTheDocument();
+    expect(screen.getByText("+2 vs previous · worse").querySelector(".sr-only")).toBeNull();
+  });
+
+  it("spells a better change visibly", () => {
     show({ kind: "change", text: "+2 vs previous", tone: "better" });
-    expect(screen.getByText("+2 vs previous")).toHaveTextContent("+2 vs previous (better)");
+    expect(screen.getByText("+2 vs previous · better")).toBeInTheDocument();
   });
 
   it("adds no verdict to a neutral change", () => {
