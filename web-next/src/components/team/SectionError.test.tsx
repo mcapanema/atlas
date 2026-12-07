@@ -31,6 +31,13 @@ describe("SectionError", () => {
       );
     });
 
+    it("says nothing about the rest of the page when the page itself failed", () => {
+      render(<SectionError title="Teams" scope="page" onRetry={() => {}} />);
+      expect(screen.getByRole("alert")).not.toHaveTextContent(
+        "The rest of the page is unaffected.",
+      );
+    });
+
     it("gives no cause otherwise", () => {
       const alert = cause(new Error("x"));
       expect(alert).not.toHaveTextContent(/Server error|Can't reach/);

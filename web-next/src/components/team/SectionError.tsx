@@ -14,17 +14,23 @@ export function SectionError({
   title,
   onRetry,
   error,
+  scope = "section",
 }: {
   title: string;
   onRetry: () => void;
   error?: unknown;
+  /** "page": the whole page failed, so there is no rest to reassure about. */
+  scope?: "section" | "page";
 }) {
   return (
     <Alert variant="destructive">
       <AlertTitle>{title} couldn&apos;t load</AlertTitle>
       <AlertDescription>
         <div className="flex flex-wrap items-center gap-3">
-          <span>{causeText(error)}The rest of the page is unaffected.</span>
+          <span>
+            {causeText(error)}
+            {scope === "page" ? "" : "The rest of the page is unaffected."}
+          </span>
           <Button variant="outline" size="sm" onClick={onRetry}>
             Try again
           </Button>

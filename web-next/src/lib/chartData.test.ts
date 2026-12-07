@@ -104,6 +104,14 @@ describe("chartData", () => {
     expect(leadTimeRows(hist(null, null))[2]).toEqual({ label: "2d", count: 2, span: "2–3 days" });
   });
 
+  it("words each mark with its value when given a formatter", () => {
+    const fmt = (s: number) => `${s / 86_400}d`;
+    expect(percentileMarks(hist(0.5, 2.5), fmt)).toEqual([
+      { at: "0d", text: "P50 · 0.5d" },
+      { at: "2d", text: "P85 · 2.5d" },
+    ]);
+  });
+
   it("snaps forecast marks onto bars and drops an off-chart target", () => {
     const outcomes = [
       { days: 10, trials: 5 },

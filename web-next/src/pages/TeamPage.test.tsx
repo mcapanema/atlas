@@ -229,22 +229,22 @@ describe("TeamPage", () => {
     expect(screen.getByRole("button", { name: "Excluded states: Exclude states" })).toBeVisible();
   });
 
-  it("offers Reset filters only when a filter differs from the default, and keeps the team", async () => {
+  it("offers Reset only when a filter differs from the default, and keeps the team", async () => {
     stubApi({});
     show("/teams?team=t2&window=90&types=bug&xstates=Done");
-    fireEvent.click(await screen.findByRole("button", { name: "Reset filters" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reset" }));
     await waitFor(() => expect(search()).not.toContain("types="));
     expect(search()).not.toContain("xstates=");
     expect(search()).not.toContain("window=90");
     expect(search()).toContain("team=t2");
-    expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
   });
 
-  it("has no Reset filters on the defaults", async () => {
+  it("has no Reset on the defaults", async () => {
     stubApi({});
     show("/teams?team=t1");
     await screen.findByRole("combobox", { name: "Team" });
-    expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
   });
 
   it("keeps a custom range and the team in the URL", async () => {
@@ -288,7 +288,8 @@ describe("TeamPage", () => {
     const warning = await screen.findByText(
       /Synced \d{1,2} [A-Z][a-z]{2} \d\d:\d\d · may be out of date/,
     );
-    expect(warning).toHaveClass("text-destructive");
+    expect(warning).toHaveClass("text-status-watch");
+    expect(warning).not.toHaveClass("text-destructive");
   });
 
   it("shows fresh data without a warning", async () => {
@@ -660,6 +661,20 @@ describe("TeamPage", () => {
     expect(await screen.findByText(/Teams couldn't load/)).toBeInTheDocument();
   });
 
+  it("says nothing about the rest of the page when the page itself failed", async () => {
+    stubApi({ failing: "/api/teams" });
+    show("/teams");
+    await screen.findByText(/Teams couldn't load/);
+    expect(screen.queryByText(/The rest of the page is unaffected/)).not.toBeInTheDocument();
+  });
+
+  it("names why the diagram failed", async () => {
+    stubApi({ failing: "/api/metrics/history" });
+    show("/teams?team=t1");
+    const alert = (await screen.findByText(/System diagram couldn't load/)).closest("[role=alert]");
+    expect(alert).toHaveTextContent("Server error.");
+  });
+
   it.each([
     "/api/metrics/history",
     "/api/metrics?",
@@ -866,7 +881,7 @@ describe("TeamPage window", () => {
         /^Based on \d+ completions in the last 90 days, whatever period is selected above/,
       ),
     ).toBeVisible();
-    for (const sentence of ["Work started and not finished today."]) {
+    for (const sentence of ["Started and not yet finished, as of today."]) {
       expect(screen.getByText(sentence)).toBeVisible();
     }
   }

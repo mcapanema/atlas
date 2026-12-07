@@ -55,7 +55,7 @@ describe("rateMeaning", () => {
 });
 
 describe("stageMeaning", () => {
-  const stage = { state: "In Review", wip: 8, medianSeconds: 74_880, share: 0.38 };
+  const stage = { state: "In Review", wip: 8, medianSeconds: 74_880, share: 0.38, items: 40 };
 
   it("leads a stage with its typical time and count, the share being the figure", () => {
     expect(stageMeaning({ ...stage, isWait: false, isBottleneck: false })).toBe(

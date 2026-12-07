@@ -9,6 +9,8 @@ export interface StageReading {
   share: number;
   isWait: boolean;
   isBottleneck: boolean;
+  /** Completed items the median rests on. */
+  items: number;
 }
 
 export interface TeamSystem {
@@ -29,6 +31,8 @@ export interface TeamSystem {
   wip: number;
   /** Days of throughput history the forecast replays; null without a forecast. */
   forecastBasisDays: number | null;
+  /** Fewest items a stage's median needs before it is more than a hint. */
+  minSample: number;
 }
 
 interface Input {
@@ -102,6 +106,7 @@ function orderedStages(
       share: s.share,
       isWait: s.wait_state,
       isBottleneck: s.state === bottleneck,
+      items: s.items,
     }));
 }
 
@@ -133,5 +138,6 @@ export function deriveTeamSystem(i: Input): TeamSystem {
     forecastRemaining: i.forecast?.remaining ?? null,
     wip: i.metrics.wip,
     forecastBasisDays: i.forecast ? basisDays(i.forecast) : null,
+    minSample: i.stateTimes.min_sample,
   };
 }

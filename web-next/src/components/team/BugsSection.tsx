@@ -227,7 +227,7 @@ export function BugsSection({
                 <BarSeries
                   label="Bugs created and completed"
                   data={bugRows(data.buckets, data.bucket_days)}
-                  bar={{ key: "completed", label: "Completed", token: 1 }}
+                  bar={{ key: "completed", label: "Fixed", token: 1 }}
                   line={{ key: "created", label: "Created", token: 3 }}
                   domain={windowDomain(data.window_start, data.window_end)}
                   yTitle="Items"
@@ -240,7 +240,8 @@ export function BugsSection({
               )}
               {data.bug_labels.length > 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  Counts as bug: {data.bug_labels.join(", ")}
+                  {data.bug_labels.length === 1 ? "Bug label: " : "Bug labels: "}
+                  {data.bug_labels.map((l) => `“${l}”`).join(", ")}
                 </p>
               ) : null}
               {typeFiltered ? (

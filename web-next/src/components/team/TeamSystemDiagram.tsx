@@ -16,6 +16,7 @@ import {
 } from "../../lib/meaning";
 import type { ForecastConfidence } from "../../lib/readings";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
+import { sampleNoteText, showsFloorNote } from "../../lib/sampleNote";
 import { HelpLabel } from "./HelpLabel";
 
 function formatForecast(iso: string): string | null {
@@ -116,11 +117,14 @@ function Rate({
   );
 }
 
-function Stage({ s, ranged }: { s: StageReading; ranged: boolean }) {
+function Stage({ s, ranged, minSample }: { s: StageReading; ranged: boolean; minSample: number }) {
   return (
     <Node arrow label={s.state} badges={s.isBottleneck ? ["Bottleneck"] : undefined}>
       <Figure>{Math.round(s.share * 100)}%</Figure>
       <Sub>{stageMeaning(s, ranged)}</Sub>
+      {showsFloorNote(s.items, minSample) ? (
+        <Sub>{sampleNoteText(s.items, minSample, "items")}</Sub>
+      ) : null}
     </Node>
   );
 }
@@ -198,13 +202,8 @@ export function TeamSystemDiagram({
   onRetryBugs?: () => void;
   onRetryForecast?: () => void;
 }) {
-  const { bugShare, bugSpike, wip } = system;
+  const { bugShare, wip } = system;
   const placed = system.stages.reduce((sum, s) => sum + s.wip, 0);
-  const shareOf = (state: string) =>
-    Math.round((system.stages.find((s) => s.state === state)?.share ?? 0) * 100);
-  const splitShares = system.split
-    ? `${shareOf(system.split[0])}% / ${shareOf(system.split[1])}%`
-    : "";
   const forecastDate = system.forecastP85 === null ? null : formatForecast(system.forecastP85);
   return (
     <div className="flex flex-col gap-3">
@@ -225,7 +224,7 @@ export function TeamSystemDiagram({
           />
         </Node>
         {system.stages.map((s) => (
-          <Stage key={s.state} s={s} ranged={ranged} />
+          <Stage key={s.state} s={s} ranged={ranged} minSample={system.minSample} />
         ))}
         <Node label="Completions" arrow>
           <Rate
@@ -251,11 +250,6 @@ export function TeamSystemDiagram({
           them.
         </p>
       ) : null}
-      {system.split ? (
-        <p className="max-w-prose text-sm text-pretty text-muted-foreground">
-          {system.split[0]} and {system.split[1]} split the in-progress time ({splitShares}).
-        </p>
-      ) : null}
       {onRetryBugs ? (
         <LoadFailed label="Bug share" onRetry={onRetryBugs} />
       ) : bugShare === null ? null : (
@@ -263,7 +257,6 @@ export function TeamSystemDiagram({
           {Math.round(bugShare * 100)}% of completed work was bugs
         </p>
       )}
-      {bugSpike ? <p className="text-sm text-muted-foreground">{bugSpike}.</p> : null}
     </div>
   );
 }

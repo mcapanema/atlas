@@ -42,9 +42,14 @@ export function BarSeries({
         {unitTooltip(series, "item", dayLabel, { bands: data.length })}
         {legend ? <ChartLegend content={<ChartLegendContent />} /> : null}
         <Bar dataKey={bar.key} fill={colorOf(bar.key)} radius={[4, 4, 0, 0]} {...motion}>
-          {/* A bucket shorter than its neighbours is faded: its bar is not comparable. */}
+          {/* A bucket shorter than its neighbours is faded and dashed-outlined: its bar is not comparable. */}
           {(data as { partial?: boolean }[]).map((row, i) => (
-            <Cell key={i} fillOpacity={row.partial ? 0.4 : 1} />
+            <Cell
+              key={i}
+              fillOpacity={row.partial ? 0.25 : 1}
+              stroke={row.partial ? colorOf(bar.key) : undefined}
+              strokeDasharray={row.partial ? "3 2" : undefined}
+            />
           ))}
         </Bar>
         {line ? (

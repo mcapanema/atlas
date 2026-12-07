@@ -10,6 +10,7 @@ import {
   trendRows,
   windowDomain,
 } from "@/lib/chartData";
+import { formatSeconds } from "@/lib/duration";
 import { firstSentence } from "@/lib/firstSentence";
 import { STATS_WINDOW_DAYS } from "@/lib/windows";
 import { ChartCard, ChartEmpty, ChartGroup } from "./ChartCard";
@@ -48,7 +49,7 @@ export function LeadTimeCharts({
         <Distribution
           label={label}
           rows={leadTimeRows(distribution)}
-          marks={percentileMarks(distribution)}
+          marks={percentileMarks(distribution, formatSeconds)}
           seriesLabel="Completed items"
           yTitle="Items"
           xTitle="Lead time (days)"

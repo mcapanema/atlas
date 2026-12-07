@@ -78,6 +78,21 @@ describe("FlowCharts", () => {
     expect(path).not.toMatch(/C/);
   });
 
+  it("outlines a partial bar", () => {
+    const weekly = {
+      ...history([
+        { start: "2026-11-06T00:00:00Z", end: "2026-11-08T00:00:00Z", completed: 7 },
+        { start: "2026-11-08T00:00:00Z", end: "2026-11-15T00:00:00Z", completed: 3 },
+      ]),
+      bucket_days: 7,
+    };
+    const { container } = render(<FlowCharts history={weekly} chartLabel="90d" />);
+    const bar = container.querySelector(".recharts-bar-rectangle path");
+    expect(bar).toHaveAttribute("fill-opacity", "0.25");
+    expect(bar).toHaveAttribute("stroke-dasharray", "3 2");
+    expect(bar?.getAttribute("stroke")).toBe(bar?.getAttribute("fill"));
+  });
+
   it("fades a short oldest bucket and names its length on the axis", () => {
     const weekly = {
       ...history([
@@ -88,7 +103,7 @@ describe("FlowCharts", () => {
     };
     const { container } = render(<FlowCharts history={weekly} chartLabel="90d" />);
     const bars = [...container.querySelectorAll(".recharts-bar-rectangle path")];
-    expect(bars.map((b) => b.getAttribute("fill-opacity"))).toEqual(["0.4", "1"]);
+    expect(bars.map((b) => b.getAttribute("fill-opacity"))).toEqual(["0.25", "1"]);
     expect(within(container).getAllByText("8 Nov (2d)").length).toBeGreaterThan(0);
   });
 
@@ -262,8 +277,8 @@ describe("LeadTimeCharts", () => {
 
   it("labels P50 and P85 apart when they differ", () => {
     render(<LeadTimeCharts distribution={dist(0.5, 2.5)} snapshots={[]} chartLabel="90d" />);
-    expect(screen.getByText("P50")).toBeInTheDocument();
-    expect(screen.getByText("P85")).toBeInTheDocument();
+    expect(screen.getByText("P50 · 12h")).toBeInTheDocument();
+    expect(screen.getByText("P85 · 2d 12h")).toBeInTheDocument();
   });
 
   it("says so when nothing completed", () => {

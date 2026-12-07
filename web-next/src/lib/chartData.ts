@@ -205,8 +205,14 @@ export function leadTimeTooltip(row: DistributionRow): string {
   return `${row.count} item${row.count === 1 ? "" : "s"} took ${row.span ?? row.label}`;
 }
 
+const worded = (name: string, seconds: number | null, format?: (s: number) => string) =>
+  format && seconds != null ? `${name} · ${format(seconds)}` : name;
+
 /** P50 and P85 on the bins holding them; one "P50 = P85" label when they share a bin (F13). */
-export function percentileMarks(histogram: LeadTimeHistogram): DistributionMark[] {
+export function percentileMarks(
+  histogram: LeadTimeHistogram,
+  format?: (seconds: number) => string,
+): DistributionMark[] {
   const labels = histogram.bins.map((b) => `${b.start_days}d`);
   const at = (seconds: number | null) =>
     seconds == null ? undefined : labels[Math.floor(seconds / DAY_SECONDS)];
@@ -214,8 +220,8 @@ export function percentileMarks(histogram: LeadTimeHistogram): DistributionMark[
   const p85 = at(histogram.p85_seconds);
   if (p50 !== undefined && p50 === p85) return [{ at: p50, text: "P50 = P85" }];
   return [
-    ...(p50 === undefined ? [] : [{ at: p50, text: "P50" }]),
-    ...(p85 === undefined ? [] : [{ at: p85, text: "P85" }]),
+    ...(p50 === undefined ? [] : [{ at: p50, text: worded("P50", histogram.p50_seconds, format) }]),
+    ...(p85 === undefined ? [] : [{ at: p85, text: worded("P85", histogram.p85_seconds, format) }]),
   ];
 }
 

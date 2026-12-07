@@ -56,7 +56,7 @@ export default function TeamPage() {
   const [searchParams] = useSearchParams();
   const [last] = useLastTeam();
   if (teams.isError) {
-    return <SectionError title="Teams" onRetry={() => void teams.refetch()} />;
+    return <SectionError title="Teams" scope="page" onRetry={() => void teams.refetch()} />;
   }
   if (!teams.data) return <Skeleton className="h-40 w-full" />;
   const team = pickTeam(teams.data, searchParams.get("team"), last);
@@ -248,6 +248,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           {failed.length > 0 ? (
             <SectionError
               title="System diagram"
+              error={failed[0].error}
               onRetry={() => failed.forEach((q) => void q.refetch())}
             />
           ) : system ? (

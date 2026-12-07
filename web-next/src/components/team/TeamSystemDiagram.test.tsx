@@ -11,6 +11,7 @@ const stage = (state: string, over: Partial<StageReading> = {}): StageReading =>
   share: 0.25,
   isWait: false,
   isBottleneck: false,
+  items: 40,
   ...over,
 });
 
@@ -27,6 +28,7 @@ const base: TeamSystem = {
   forecastRemaining: 227,
   wip: 6,
   forecastBasisDays: 90,
+  minSample: 5,
 };
 
 const items = () =>
@@ -75,21 +77,29 @@ describe("TeamSystemDiagram", () => {
     expect(container.innerHTML).not.toContain("ring-primary");
   });
 
-  it("says the time splits when no state leads by the margin", () => {
+  it("drops the captions the headline already says", () => {
     render(
       <TeamSystemDiagram
         system={{
           ...base,
           bottleneck: null,
           split: ["In Progress", "In Review"],
-          stages: [stage("In Progress", { share: 0.39 }), stage("In Review", { share: 0.38 })],
+          bugSpike: "Bug inflow in the period's last week was 4× the earlier weeks' average",
         }}
       />,
     );
-    expect(
-      screen.getByText("In Progress and In Review split the in-progress time (39% / 38%)."),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Bottleneck")).not.toBeInTheDocument();
+    expect(screen.queryByText(/split the in-progress time \(/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Bug inflow/)).not.toBeInTheDocument();
+  });
+
+  it("notes a stage resting on too few items", () => {
+    render(
+      <TeamSystemDiagram
+        system={{ ...base, stages: [stage("Blocked", { items: 1 }), stage("In Review")] }}
+      />,
+    );
+    expect(items()[1]).toHaveTextContent("Too few items (1 of 5)");
+    expect(items()[2]).not.toHaveTextContent("Too few items");
   });
 
   it("has a heading and an unplaced-items sentence a reader can parse", () => {
@@ -173,20 +183,6 @@ describe("TeamSystemDiagram", () => {
     expect(screen.getByText("19% of completed work was bugs")).toBeInTheDocument();
     rerender(<TeamSystemDiagram system={{ ...base, bugShare: null }} />);
     expect(screen.queryByText(/was bugs/)).not.toBeInTheDocument();
-  });
-
-  it("names the bug spike under the diagram", () => {
-    render(
-      <TeamSystemDiagram
-        system={{
-          ...base,
-          bugSpike: "Bug inflow in the period's last week was 4× the earlier weeks' average",
-        }}
-      />,
-    );
-    expect(
-      screen.getByText("Bug inflow in the period's last week was 4× the earlier weeks' average."),
-    ).toBeInTheDocument();
   });
 
   it("wraps long unbreakable state names", () => {

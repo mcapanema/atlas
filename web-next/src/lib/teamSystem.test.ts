@@ -75,6 +75,7 @@ function stateTimes(rows: Array<[string, boolean]>, bottleneck: string | null): 
       items: 1,
       team: null,
     })),
+    min_sample: 5,
   } as unknown as StateTimes;
 }
 
@@ -174,7 +175,9 @@ describe("deriveTeamSystem", () => {
       share: 0.5,
       isWait: true,
       isBottleneck: true,
+      items: 1,
     });
+    expect(s.minSample).toBe(5);
     expect(s.stages[0]?.isBottleneck).toBe(false);
     expect(s.bottleneck).toBe("Review");
   });

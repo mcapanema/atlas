@@ -113,7 +113,7 @@ describe("AgingWorkSection", () => {
   it("explains a median-only flag for a P50 team percentile", () => {
     inRouter(<AgingWorkSection data={aging([item()], 50)} order={order} />);
     expect(screen.getByRole("heading", { name: "In progress now" })).toBeInTheDocument();
-    expect(screen.getByText("Work started and not finished today.")).toBeInTheDocument();
+    expect(screen.getByText("Started and not yet finished, as of today.")).toBeInTheDocument();
   });
 });
 
@@ -298,8 +298,19 @@ describe("BugsSection", () => {
     expect(
       screen.getByText("Priority unknown for 2 bugs (not synced yet, or not sent by the source)."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Counts as bug: Bug")).toBeInTheDocument();
+    expect(screen.getByText("Bug label: “Bug”")).toBeInTheDocument();
     expect(screen.getByText("The type filter does not apply to this section.")).toBeInTheDocument();
+  });
+
+  it("calls fixed bugs fixed everywhere", () => {
+    showBugs(bugs(), true);
+    expect(screen.getAllByText("Fixed").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Completed")).not.toBeInTheDocument();
+  });
+
+  it("names the bug labels", () => {
+    showBugs(bugs({ bug_labels: ["bug", "defect"] }), true);
+    expect(screen.getByText("Bug labels: “bug”, “defect”")).toBeInTheDocument();
   });
 
   it("says what each bug count covers under the figure", () => {

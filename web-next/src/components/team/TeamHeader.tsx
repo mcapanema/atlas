@@ -25,9 +25,8 @@ const statesSummary = (n: number) => (n === 0 ? "Exclude states" : `Excluding ${
 
 function FreshnessStamp({ fresh }: { fresh: Freshness }) {
   if (!fresh.stale) return <span>{fresh.label}</span>;
-  // text-destructive is 5:1 on the page background in light and 6:1 in dark.
   return (
-    <span className="inline-flex items-center gap-1 font-medium text-destructive">
+    <span className="inline-flex items-center gap-1 font-medium text-status-watch">
       <TriangleAlert aria-hidden className="size-3.5" />
       {fresh.label} · may be out of date
     </span>
@@ -114,7 +113,7 @@ export function TeamHeader({
         />
         {hasActiveFilters(filters) ? (
           <Button variant="ghost" size="sm" onClick={() => onFiltersChange({})}>
-            Reset filters
+            Reset
           </Button>
         ) : null}
         <div className="ml-auto">
