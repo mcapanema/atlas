@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { stateCategory } from "@/lib/stateCategory";
 import { hasActiveFilters } from "@/lib/metricsFilters";
 import type { Freshness } from "@/lib/readings";
@@ -77,7 +78,7 @@ export function TeamHeader({
   return (
     <header className="flex flex-col gap-3">
       <h1 className="text-2xl font-semibold tracking-tight">{team.name}</h1>
-      <p className="min-h-14 max-w-prose text-lg font-medium text-balance">
+      <p className="min-h-21 max-w-prose text-lg font-medium text-balance">
         {headline ? <HeadlineText headline={headline} /> : null}
       </p>
       <div className="flex flex-wrap items-center gap-2">
@@ -113,9 +114,18 @@ export function TeamHeader({
           onChange={choose("excludeStates")}
         />
         {hasActiveFilters(filters) ? (
-          <Button variant="ghost" size="sm" onClick={() => onFiltersChange({})}>
-            Reset
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button variant="ghost" size="sm" onClick={() => onFiltersChange({})}>
+                  Reset
+                </Button>
+              }
+            />
+            <TooltipContent>
+              Back to the last 30 days, all types and no excluded states.
+            </TooltipContent>
+          </Tooltip>
         ) : null}
         <div className="ml-auto">
           {/* Keyed: one team's sync result must not carry over to the next. */}

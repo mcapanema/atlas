@@ -269,7 +269,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
               />
             </section>
           ) : (
-            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-52 w-full" />
           )}
         </div>
         <TeamHealthSection

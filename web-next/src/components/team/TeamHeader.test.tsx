@@ -1,18 +1,19 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import type { MetricsFilters } from "@/api/metrics";
 import type { Team } from "@/api/teams";
 import { renderWithClient } from "@/test/render";
 import { TeamHeader } from "./TeamHeader";
 
 const team = { id: "t1", name: "Alpha" } as Team;
 
-function show(states: string[], onFiltersChange = vi.fn()) {
+function show(states: string[], onFiltersChange = vi.fn(), filters: MetricsFilters = {}) {
   renderWithClient(
     <TeamHeader
       teams={[team]}
       team={team}
-      filters={{}}
+      filters={filters}
       states={states}
       headline={null}
       period={null}
@@ -25,10 +26,21 @@ function show(states: string[], onFiltersChange = vi.fn()) {
 }
 
 describe("TeamHeader headline", () => {
-  it("reserves two lines so the page below does not shift when it arrives", () => {
+  it("reserves three lines so the page below does not shift when it arrives", () => {
     show([]);
     const headline = screen.getByRole("heading", { level: 1 }).nextElementSibling;
-    expect(headline).toHaveClass("min-h-14");
+    expect(headline).toHaveClass("min-h-21");
+    expect(headline).not.toHaveClass("min-h-14");
+  });
+
+  it("says what Reset clears", async () => {
+    show([], vi.fn(), { types: ["bug"] });
+    fireEvent.focus(screen.getByRole("button", { name: "Reset" }));
+    await waitFor(() =>
+      expect(
+        screen.getByText("Back to the last 30 days, all types and no excluded states."),
+      ).toBeInTheDocument(),
+    );
   });
 });
 
