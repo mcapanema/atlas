@@ -126,12 +126,20 @@ function Stage({ s, ranged }: { s: StageReading; ranged: boolean }) {
   );
 }
 
+/** The no-new-work assumption is stated only where a date is shown: badge and sentence share this guard. */
+function shownOnlyWithDate(
+  detail: string | null,
+  node: { date: string | null; remaining: number | null; failed: boolean },
+): string | null {
+  return !node.failed && node.remaining !== 0 && node.date !== null ? detail : null;
+}
+
 function Forecast({
   date,
   remaining,
   basisDays,
   confidence,
-  netDetail,
+  netDetail: netDetailIfAny,
   onRetry,
 }: {
   date: string | null;
@@ -141,6 +149,7 @@ function Forecast({
   netDetail: string | null;
   onRetry?: () => void;
 }) {
+  const netDetail = shownOnlyWithDate(netDetailIfAny, { date, remaining, failed: !!onRetry });
   let body: ReactNode;
   if (onRetry) body = <LoadFailed onRetry={onRetry} />;
   else if (remaining === 0)

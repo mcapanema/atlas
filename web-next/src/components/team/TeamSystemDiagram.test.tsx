@@ -297,6 +297,16 @@ it("badges the forecast that assumes no new work and says the net pace", () => {
   expect(within(items()[4]).getByText("Assumes no new work")).toBeInTheDocument();
 });
 
+it("does not badge an assumption the node does not show", () => {
+  const flagged = { ...base, arrivalsPerWeek: 63, completionsPerWeek: 69 };
+  const { rerender } = render(<TeamSystemDiagram system={{ ...flagged, forecastRemaining: 0 }} />);
+  expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
+  rerender(<TeamSystemDiagram system={{ ...flagged, forecastP85: null }} />);
+  expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
+  rerender(<TeamSystemDiagram system={flagged} onRetryForecast={() => {}} />);
+  expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
+});
+
 it("does not flag a forecast when arrivals are well below completions", () => {
   render(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: 10, completionsPerWeek: 72 }} />);
   expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
