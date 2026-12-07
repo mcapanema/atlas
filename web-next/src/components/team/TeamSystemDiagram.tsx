@@ -83,7 +83,7 @@ function Node({
               {help ? <HelpLabel label={label} help={[help]} /> : label}
             </span>
             {badges?.map((b) => (
-              <Badge key={b} variant="watch" className="h-auto max-w-full shrink whitespace-normal">
+              <Badge key={b} variant="watch" size="wrap">
                 {b}
               </Badge>
             ))}

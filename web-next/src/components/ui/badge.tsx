@@ -22,9 +22,15 @@ const badgeVariants = cva(
         watch: "border-status-watch text-status-watch",
         canceled: "border-border text-muted-foreground line-through",
       },
+      size: {
+        default: "",
+        // Long text wraps inside its container instead of running past the edge.
+        wrap: "h-auto max-w-full shrink rounded-md whitespace-normal",
+      },
     },
     defaultVariants: {
       variant: "default",
+      size: "default",
     },
   },
 );
@@ -32,6 +38,7 @@ const badgeVariants = cva(
 function Badge({
   className,
   variant = "default",
+  size = "default",
   render,
   ...props
 }: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
@@ -39,7 +46,7 @@ function Badge({
     defaultTagName: "span",
     props: mergeProps<"span">(
       {
-        className: cn(badgeVariants({ variant }), className),
+        className: cn(badgeVariants({ variant, size }), className),
       },
       props,
     ),

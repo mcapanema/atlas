@@ -42,7 +42,9 @@ it("sets a node's basis only from sm up, so phones stack compact nodes", () => {
 
 it("lets a node's badge wrap inside the card instead of running past its edge", () => {
   render(<TeamSystemDiagram system={base} />);
-  expect(screen.getByText("Bottleneck")).toHaveClass("max-w-full", "h-auto", "whitespace-normal");
+  const badge = screen.getByText("Bottleneck");
+  expect(badge).toHaveClass("max-w-full", "h-auto", "whitespace-normal", "rounded-md");
+  expect(badge).not.toHaveClass("whitespace-nowrap", "h-5");
 });
 
 describe("TeamSystemDiagram", () => {
