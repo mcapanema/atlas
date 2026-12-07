@@ -5,6 +5,7 @@ import type { DoraBand, DoraMetrics } from "@/api/metrics";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatSeconds } from "@/lib/duration";
 import { BandWord, type Tone } from "./BandWord";
+import { SectionHeading } from "./ChartCard";
 import { HelpLabel } from "./HelpLabel";
 
 const WORD: Record<DoraBand, string> = {
@@ -85,7 +86,8 @@ export function DoraSection({
   if (data.codebases === 0) {
     // Nothing to measure: one muted line, not a full-width card.
     return (
-      <section aria-label="Delivery performance">
+      <section aria-label="Delivery performance" className="flex flex-col gap-2">
+        <SectionHeading>Delivery performance (DORA)</SectionHeading>
         <p className="max-w-prose text-sm text-pretty text-muted-foreground">
           No repositories are mapped to this team, so delivery performance (DORA) isn&rsquo;t
           measured.{" "}
@@ -101,9 +103,9 @@ export function DoraSection({
     <section aria-label="Delivery performance">
       <Card>
         <CardContent className="flex flex-col gap-4">
-          <h2 className="text-base font-medium">
+          <SectionHeading>
             <HelpLabel label={`Delivery performance (DORA, ${window})`} help={[SECTION_HELP]} />
-          </h2>
+          </SectionHeading>
           <dl className="flex flex-wrap gap-x-6 gap-y-4">
             <Key
               label="Deploy frequency"

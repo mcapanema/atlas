@@ -7,6 +7,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { HelpLabel } from "./HelpLabel";
 
 /** A titled group of cards: an h2 (or h3 inside another group) over its cards. `id` makes it a link target. */
+/** A page section's h2: one step above the 14px card titles. */
+export function SectionHeading({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <h2 id={id} className="text-lg font-semibold tracking-tight">
+      {children}
+    </h2>
+  );
+}
+
 export function ChartGroup({
   title,
   id,
@@ -20,10 +29,13 @@ export function ChartGroup({
   level?: 2 | 3;
   children: ReactNode;
 }) {
-  const Heading = level === 2 ? "h2" : "h3";
   return (
     <section id={id} aria-label={title} className="flex scroll-mt-16 flex-col gap-4">
-      <Heading className="text-base font-medium">{title}</Heading>
+      {level === 2 ? (
+        <SectionHeading>{title}</SectionHeading>
+      ) : (
+        <h3 className="text-base font-medium">{title}</h3>
+      )}
       {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       {children}
     </section>

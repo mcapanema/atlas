@@ -18,6 +18,7 @@ import { formatSeconds } from "@/lib/duration";
 import { spreadMeaning, throughputSentence } from "@/lib/meaning";
 import { isRanged, periodDays } from "@/lib/metricsFilters";
 import { flowEfficiencyReading } from "@/lib/readings";
+import { SectionHeading } from "./ChartCard";
 import { PercentilePair } from "./PercentilePair";
 import { StatTile } from "./StatTile";
 
@@ -242,7 +243,7 @@ export function FlowFigures({
   return (
     <section aria-label="Flow figures" className="flex flex-col gap-4">
       <div>
-        <h2 className="text-base font-medium">Flow</h2>
+        <SectionHeading>Flow</SectionHeading>
         <p className="text-sm text-muted-foreground">{subLine(view, days)}</p>
       </div>
       <div className="grid gap-4 xl:grid-cols-4">

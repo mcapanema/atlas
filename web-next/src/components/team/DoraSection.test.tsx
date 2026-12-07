@@ -17,7 +17,7 @@ describe("DoraSection", () => {
     expect(screen.getByRole("link", { name: /Connectors/ })).toHaveAttribute("href", "/connectors");
   });
 
-  it("shrinks to one muted line, not a card, when no repositories are mapped", () => {
+  it("no-repository notice has its heading", () => {
     renderWithClient(
       <DoraSection
         data={{ ...doraFixture, codebases: 0 }}
@@ -25,7 +25,19 @@ describe("DoraSection", () => {
         phrase="in the last 30 days"
       />,
     );
-    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Delivery performance (DORA)" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shrinks to a heading and one muted line, not a card, when no repositories are mapped", () => {
+    renderWithClient(
+      <DoraSection
+        data={{ ...doraFixture, codebases: 0 }}
+        window="30d"
+        phrase="in the last 30 days"
+      />,
+    );
     expect(screen.getByRole("region", { name: "Delivery performance" })).toHaveTextContent(
       /No repositories are mapped/,
     );

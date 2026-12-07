@@ -2,6 +2,7 @@ import type { DeliveryHealth, HealthComponent } from "@/api/metrics";
 import { Card, CardContent } from "@/components/ui/card";
 import { compareToPrevious } from "@/lib/deltas";
 import { componentHelp, componentLabel, plainReason } from "@/lib/health";
+import { SectionHeading } from "./ChartCard";
 import { BandWord, ScoreBar, type Tone } from "./BandWord";
 import { DeltaRow } from "./DeltaRow";
 import { HelpLabel } from "./HelpLabel";
@@ -83,9 +84,9 @@ export function HealthStrip({
     <section aria-label="Delivery health">
       <Card>
         <CardContent className="flex flex-col gap-4">
-          <h2 className="text-base font-medium">
+          <SectionHeading>
             <HelpLabel label="Health" help={[OVERALL_HELP]} />
-          </h2>
+          </SectionHeading>
           {score == null || band == null ? (
             // The health floor (health_min_sample) leaves small or idle teams unscored.
             <p className="text-sm text-muted-foreground">

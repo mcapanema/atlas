@@ -21,6 +21,7 @@ import {
 import type { ForecastConfidence } from "../../lib/readings";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
 import { sampleNoteText, showsFloorNote } from "../../lib/sampleNote";
+import { SectionHeading } from "./ChartCard";
 import { HelpLabel } from "./HelpLabel";
 
 function formatForecast(iso: string): string | null {
@@ -262,9 +263,7 @@ export function TeamSystemDiagram({
   const forecastDate = system.forecastP85 === null ? null : formatForecast(system.forecastP85);
   return (
     <div className="flex flex-col gap-3">
-      <h2 id="how-work-moves" className="text-base font-medium">
-        How work moves
-      </h2>
+      <SectionHeading id="how-work-moves">How work moves</SectionHeading>
       {rangeEnd ? (
         <p className="text-sm text-muted-foreground">
           Stages as of {formatDay(rangeEnd)}, the range&apos;s last day. The forecast is as of
