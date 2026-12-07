@@ -50,7 +50,7 @@ function Row({ row, order, min }: { row: StateTime; order: string[]; min: number
       <TableCell variant="figure">
         {formatSeconds(row.median_seconds)}
         {showsFloorNote(row.items, min) ? (
-          <span className="block font-sans text-xs font-normal text-muted-foreground">
+          <span className="block font-sans text-xs font-normal max-sm:whitespace-normal text-muted-foreground">
             {sampleNoteText(row.items, min, "items")}
           </span>
         ) : null}
@@ -99,7 +99,12 @@ export function StateTimeSection({
             <TableHead className="text-right">Share</TableHead>
             <TableHead className="hidden text-right sm:table-cell">Total</TableHead>
             <TableHead className="text-right">Median</TableHead>
-            <TableHead className="text-right">In this state now</TableHead>
+            <TableHead className="text-right">
+              <span aria-hidden className="sm:hidden">
+                Now
+              </span>
+              <span className="sr-only sm:not-sr-only">In this state now</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

@@ -55,7 +55,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        "h-10 px-2 text-left max-sm:px-1 align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
         className,
       )}
       {...props}
@@ -72,7 +72,7 @@ function TableCell({
     <td
       data-slot="table-cell"
       className={cn(
-        "p-2 align-middle [&:has([role=checkbox])]:pr-0",
+        "p-2 max-sm:px-1 align-middle [&:has([role=checkbox])]:pr-0",
         // figure: a right-aligned number in the mono face; wrap: prose that may break.
         variant === "figure" && "text-right font-mono whitespace-nowrap tabular-nums",
         variant === "wrap" && "whitespace-normal",
