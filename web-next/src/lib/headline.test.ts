@@ -123,7 +123,7 @@ describe("worstRegression", () => {
     ).toBeNull();
     expect(
       worstRegression(metrics({ completed: 10, lead85: 800 }), metrics({ completed: 10 })),
-    ).toBe("Lead time P85 up 300%");
+    ).toBe("Lead time P85 up 300% (3m → 13m)");
     expect(
       worstRegression(metrics({ completed: 9, lead85: 800 }), metrics({ completed: 10 })),
     ).toBeNull();
@@ -134,28 +134,35 @@ describe("worstRegression", () => {
   });
   it("picks the largest worsening at or above 25%", () => {
     expect(worstRegression(metrics({ lead50: 180, cycle85: 195 }), metrics({}))).toBe(
-      "Cycle time P85 up 95%",
+      "Cycle time P85 up 95% (1m → 3m)",
     );
   });
   it("ranks queue time with lead and cycle time", () => {
     expect(worstRegression(metrics({ queue50: 551, cycle85: 193 }), metrics({}))).toBe(
-      "Queue time P50 up 451%",
+      "Queue time P50 up 451% (1m → 9m)",
     );
   });
   it("ranks queue time only when both periods have it", () => {
     expect(
       worstRegression(metrics({ queue50: 551, cycle85: 193 }), metrics({ queue50: null })),
-    ).toBe("Cycle time P85 up 93%");
+    ).toBe("Cycle time P85 up 93% (1m → 3m)");
   });
   it("skips queue time when this period has none", () => {
     expect(
       worstRegression(metrics({ queue50: null, cycle85: 193 }), metrics({ queue50: 100 })),
-    ).toBe("Cycle time P85 up 93%");
+    ).toBe("Cycle time P85 up 93% (1m → 3m)");
   });
   it("is null when everything moved under 25%", () => {
     expect(worstRegression(metrics({ lead50: 120, lead85: 220 }), metrics({}))).toBeNull();
   });
   it("reports throughput falling", () => {
-    expect(worstRegression(metrics({ completed: 70 }), metrics({}))).toBe("Throughput down 30%");
+    expect(worstRegression(metrics({ completed: 70 }), metrics({}))).toBe(
+      "Throughput down 30% (100 → 70)",
+    );
+  });
+  it("gives the before and after values with the change", () => {
+    expect(worstRegression(metrics({ queue50: 82_800 }), metrics({ queue50: 14_400 }))).toBe(
+      "Queue time P50 up 475% (4h → 23h)",
+    );
   });
 });

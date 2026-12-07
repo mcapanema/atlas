@@ -87,7 +87,9 @@ function throughputTrend(recent: number, prior: number): string {
 
 /** A component's display name: the flow component is the throughput trend. */
 export function componentLabel(name: string): string {
-  return name === "flow" ? "Throughput trend" : name.charAt(0).toUpperCase() + name.slice(1);
+  return name === "flow"
+    ? "Throughput within the period"
+    : name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /** A component's hover definition; undefined for a name this build doesn't know. */

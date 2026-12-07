@@ -38,13 +38,13 @@ describe("HealthStrip", () => {
       <HealthStrip
         health={healthFixture}
         days={30}
-        regression="Cycle time P85 up 93%"
+        regression="Cycle time P85 up 93% (1m → 3m)"
         comparedWith="the previous 30 days"
       />,
     );
     expect(
       screen.getByText(
-        "Scored on this period alone; against the previous 30 days, cycle time P85 up 93%.",
+        "Scored on this period alone; against the previous 30 days, cycle time P85 up 93% (1m → 3m).",
       ),
     ).toBeInTheDocument();
     rerender(<HealthStrip health={healthFixture} days={30} regression={null} />);
@@ -87,7 +87,7 @@ describe("HealthStrip", () => {
 
   it("names the flow component the throughput trend", () => {
     render(<HealthStrip health={healthFixture} days={30} />);
-    expect(screen.getByText("Throughput trend")).toBeInTheDocument();
+    expect(screen.getByText("Throughput within the period")).toBeInTheDocument();
   });
 
   it("lays components out in as many columns as there are", () => {

@@ -1,4 +1,5 @@
 import type { DeliveryHealth, DurationStats, FlowMetrics } from "../api/metrics";
+import { formatSeconds } from "./duration";
 import type { TeamSystem } from "./teamSystem";
 
 const ARRIVALS_MARGIN = 1.1;
@@ -25,32 +26,43 @@ export function worstRegression(
     ...durations("Lead time", now.lead_time, previous.lead_time),
     ...durations("Cycle time", now.cycle_time, previous.cycle_time),
     ...durations("Queue time", now.queue_time, previous.queue_time),
-    worsening("Throughput", now.completed, previous.completed, "down"),
+    worsening("Throughput", [now.completed, previous.completed], "down"),
   ];
   const worst = candidates.reduce<Worsening | null>(
     (best, c) => (c && c.size >= REGRESSION_THRESHOLD && c.size > (best?.size ?? 0) ? c : best),
     null,
   );
-  return worst ? `${worst.label} ${worst.dir} ${Math.round(worst.size * 100)}%` : null;
+  return worst
+    ? `${worst.label} ${worst.dir} ${Math.round(worst.size * 100)}% (${worst.before} → ${worst.after})`
+    : null;
 }
 
 interface Worsening {
   label: string;
   size: number;
   dir: "up" | "down";
+  /** The previous and current values, formatted for the sentence. */
+  before: string;
+  after: string;
 }
 
 /** How much worse `cur` is than `prev`, as a share of `prev`; null when it can't be said. */
-function worsening(label: string, cur: number, prev: number, dir: "up" | "down"): Worsening | null {
+function worsening(
+  label: string,
+  [cur, prev]: [number, number],
+  dir: "up" | "down",
+  fmt: (n: number) => string = String,
+): Worsening | null {
   if (!prev) return null;
-  return { label, size: (dir === "up" ? cur - prev : prev - cur) / prev, dir };
+  const size = (dir === "up" ? cur - prev : prev - cur) / prev;
+  return { label, size, dir, before: fmt(prev), after: fmt(cur) };
 }
 
 function durations(label: string, cur: DurationStats | null, prev: DurationStats | null) {
   if (!cur || !prev) return [];
   return [
-    worsening(`${label} P50`, cur.p50_seconds, prev.p50_seconds, "up"),
-    worsening(`${label} P85`, cur.p85_seconds, prev.p85_seconds, "up"),
+    worsening(`${label} P50`, [cur.p50_seconds, prev.p50_seconds], "up", formatSeconds),
+    worsening(`${label} P85`, [cur.p85_seconds, prev.p85_seconds], "up", formatSeconds),
   ];
 }
 

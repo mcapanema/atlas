@@ -317,7 +317,7 @@ describe("TeamPage", () => {
     });
     show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
     expect(
-      await screen.findByText(/Lead time P50 up 100% on the previous 31 days\./),
+      await screen.findByText(/Lead time P50 up 100% \(1d 12h → 3d\) on the previous 31 days\./),
     ).toBeVisible();
     expect(screen.getByText(/In Review holds the most in-progress time\./)).toBeVisible();
   });
