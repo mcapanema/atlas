@@ -35,6 +35,15 @@ const aging = (items: AgingItem[], percentile = 85): AgingWip => ({
 const inRouter = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe("AgingWorkSection", () => {
+  it("long titles clamp to two lines", () => {
+    inRouter(
+      <AgingWorkSection data={aging([item({ title: "A very long title" })])} order={order} />,
+    );
+    const link = screen.getByRole("link", { name: "A very long title" });
+    expect(link.className).toContain("line-clamp-2");
+    expect(link.getAttribute("title")).toBe("A very long title");
+  });
+
   it("AgingWorkSection marks items past P85 with text", () => {
     inRouter(
       <AgingWorkSection

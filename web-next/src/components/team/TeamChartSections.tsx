@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import {
   useBugMetrics,
   useFlowHistory,
@@ -12,6 +14,7 @@ import { FlowCharts } from "@/components/team/FlowCharts";
 import { LeadTimeCharts } from "@/components/team/LeadTimeCharts";
 import { QuerySection } from "@/components/team/QuerySection";
 import { StateTimeSection } from "@/components/team/StateTimeSection";
+import { useIsMobile } from "@/components/ui/use-mobile";
 import {
   isRanged,
   periodDays,
@@ -19,6 +22,20 @@ import {
   windowLabel,
   windowPhrase,
 } from "@/lib/metricsFilters";
+
+/** On a phone the charts fold under their heading (they are ~3,700px); from 768px up they just render. */
+function PhoneFold({ children }: { children: ReactNode }) {
+  const phone = useIsMobile();
+  if (!phone) return children;
+  return (
+    <details>
+      <summary className="w-fit cursor-pointer rounded-xs text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        Show the evidence charts
+      </summary>
+      <div className="mt-3 flex flex-col gap-4">{children}</div>
+    </details>
+  );
+}
 
 /**
  * The evidence behind the figures: cumulative flow, throughput, WIP, lead time,
@@ -49,36 +66,43 @@ export function TeamChartSections({
   const chartLabel = windowLabel(view);
   return (
     <ChartGroup title="Evidence" id="evidence">
-      <QuerySection title="Flow charts" query={history}>
-        {(h) => <FlowCharts history={h} chartLabel={chartLabel} />}
-      </QuerySection>
-      <QuerySection title="Lead time charts" query={distribution}>
-        {(d) => (
-          <QuerySection title="Lead time charts" query={snapshots}>
-            {(s) => <LeadTimeCharts distribution={d} snapshots={s} chartLabel={chartLabel} />}
-          </QuerySection>
-        )}
-      </QuerySection>
-      <QuerySection title="Bugs" query={bugs}>
-        {(b) => (
-          <BugsSection
-            data={b}
-            teamId={scope.teamId}
-            windowText={chartLabel}
-            phrase={windowPhrase(view)}
-            typeFiltered={(view.types?.length ?? 0) > 0}
-            previous={previousBugs.data}
-            days={periodDays(view)}
-          />
-        )}
-      </QuerySection>
-      <QuerySection title="Time in state" query={stateTimes}>
-        {(st) =>
-          st.states.length > 0 ? (
-            <StateTimeSection data={st} order={order} window={chartLabel} ranged={isRanged(view)} />
-          ) : null
-        }
-      </QuerySection>
+      <PhoneFold>
+        <QuerySection title="Flow charts" query={history}>
+          {(h) => <FlowCharts history={h} chartLabel={chartLabel} />}
+        </QuerySection>
+        <QuerySection title="Lead time charts" query={distribution}>
+          {(d) => (
+            <QuerySection title="Lead time charts" query={snapshots}>
+              {(s) => <LeadTimeCharts distribution={d} snapshots={s} chartLabel={chartLabel} />}
+            </QuerySection>
+          )}
+        </QuerySection>
+        <QuerySection title="Bugs" query={bugs}>
+          {(b) => (
+            <BugsSection
+              data={b}
+              teamId={scope.teamId}
+              windowText={chartLabel}
+              phrase={windowPhrase(view)}
+              typeFiltered={(view.types?.length ?? 0) > 0}
+              previous={previousBugs.data}
+              days={periodDays(view)}
+            />
+          )}
+        </QuerySection>
+        <QuerySection title="Time in state" query={stateTimes}>
+          {(st) =>
+            st.states.length > 0 ? (
+              <StateTimeSection
+                data={st}
+                order={order}
+                window={chartLabel}
+                ranged={isRanged(view)}
+              />
+            ) : null
+          }
+        </QuerySection>
+      </PhoneFold>
     </ChartGroup>
   );
 }
