@@ -11,6 +11,7 @@ import {
   useFlowMetrics,
   useStateTimes,
   type BugMetrics,
+  type DeliveryHealth,
   type FlowHistory,
   type FlowMetrics,
   type MetricsFilters,
@@ -38,7 +39,7 @@ import {
   previousPeriod,
 } from "@/lib/metricsFilters";
 import { freshness } from "@/lib/readings";
-import { deriveTeamSystem } from "@/lib/teamSystem";
+import { deriveTeamSystem, type TeamSystem } from "@/lib/teamSystem";
 
 /** The team the URL names, else the last one viewed, else the first: never a blank picker (F7). */
 function pickTeam(teams: Team[], fromUrl: string | null, last: string | undefined) {
@@ -123,6 +124,34 @@ function signalsOf(
   };
 }
 
+/**
+ * Health and the previous period shape the sentence, so it waits for both (loaded or
+ * failed) and writes once; a failed previous period only drops the regression. A period
+ * change must not pair a fresh current period with a stale previous one (or the reverse).
+ */
+function headlineOf(
+  system: TeamSystem | null,
+  view: MetricsFilters,
+  q: {
+    health: Q<DeliveryHealth>;
+    metrics: Q<FlowMetrics>;
+    previous: Q<FlowMetrics>;
+    bugs: Q<BugMetrics>;
+  },
+) {
+  const ready =
+    system &&
+    !q.health.isPending &&
+    !q.previous.isPending &&
+    q.previous.isPlaceholderData === q.metrics.isPlaceholderData;
+  if (!ready) return null;
+  return teamHeadline(
+    system,
+    q.health.data,
+    signalsOf(view, q.metrics.data, q.previous.data, q.bugs.data),
+  );
+}
+
 function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [last, setLast] = useLastTeam();
@@ -167,16 +196,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         team={team}
         filters={filters}
         states={stateOrder}
-        // Health shapes the sentence, so it waits for health (loaded or failed) and writes once.
-        headline={
-          system && !health.isPending
-            ? teamHeadline(
-                system,
-                health.data,
-                signalsOf(view, metrics.data, previousFlow.data, bugs.data),
-              )
-            : null
-        }
+        headline={headlineOf(system, view, { health, metrics, previous: previousFlow, bugs })}
         period={periodText(filters, metrics.data)}
         fresh={freshness(history.data?.data_as_of ?? null, new Date())}
         // State options belong to the team, so its excluded states don't carry over.

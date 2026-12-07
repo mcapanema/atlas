@@ -607,6 +607,28 @@ describe("TeamPage", () => {
     }
   });
 
+  it("waits for the previous period before writing the headline, so it never says Healthy then flips", async () => {
+    stubApi({ hanging: "start=2026-10" });
+    show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
+    await screen.findByRole("list", { name: /how work moves/i });
+    vi.useFakeTimers();
+    try {
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(
+        screen.queryByText(/is the constraint|Healthy \(|holds the most/),
+      ).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("still writes the headline, without a regression, when the previous period fails", async () => {
+    stubApi({ failing: "start=2026-10" });
+    show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
+    expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();
+    expect(screen.queryByText(/on the previous/)).not.toBeInTheDocument();
+  });
+
   it("still writes the headline when health fails to load", async () => {
     stubApi({ failing: "/api/metrics/health" });
     show("/teams?team=t1");
