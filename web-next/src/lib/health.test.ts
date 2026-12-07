@@ -82,21 +82,18 @@ describe("plainReason", () => {
     );
   });
 
-  it("names the halves of the period instead of 'half-window'", () => {
-    expect(plainReason("throughput grew from 0 to 5 in the recent half-window")).toBe(
-      "Finished 5 in the second half of the period, none in the first half",
-    );
-  });
-
-  it("words the throughput trend as a change and capitalises reasons", () => {
-    expect(plainReason("completed 139 recently vs 165 in the prior half-window")).toBe(
-      "16% fewer finished in the second half of the period (139 vs 165)",
+  it("words the throughput trend as within this period", () => {
+    expect(plainReason("completed 139 recently vs 158 in the prior half-window")).toBe(
+      "12% fewer finished in this period's second half than its first (139 vs 158)",
     );
     expect(plainReason("completed 120 recently vs 100 in the prior half-window")).toBe(
-      "20% more finished in the second half of the period (120 vs 100)",
+      "20% more finished in this period's second half than its first (120 vs 100)",
     );
-    expect(plainReason("completed 5 recently vs 5 in the prior half-window")).toBe(
-      "As many finished in the second half of the period as the first (5 vs 5)",
+    expect(plainReason("completed 100 recently vs 100 in the prior half-window")).toBe(
+      "As many finished in this period's second half as its first (100 vs 100)",
+    );
+    expect(plainReason("throughput grew from 0 to 12 in the recent half-window")).toBe(
+      "Finished 12 in this period's second half, none in its first",
     );
     expect(componentLabel("flow")).toBe("Throughput trend");
     expect(componentLabel("risk")).toBe("Risk");

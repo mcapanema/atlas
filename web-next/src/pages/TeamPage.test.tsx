@@ -475,7 +475,7 @@ describe("TeamPage", () => {
     await screen.findByRole("region", { name: "Completion forecast" });
     const chip = (name: string, text: string) =>
       within(screen.getByRole("region", { name })).getByText(text);
-    expect(chip("Time in state", "90d")).toBeVisible();
+    expect(chip("Time in state", "30d")).toBeVisible();
     expect(chip("In progress now", "Now")).toBeVisible();
     expect(chip("Completion forecast", "Now")).toBeVisible();
     expect(chip("Cumulative flow", "30d")).toBeVisible();
@@ -493,9 +493,10 @@ describe("TeamPage", () => {
     expect(within(cfd).queryByText("30d")).toBeNull();
     const bugs = screen.getByRole("region", { name: "Bugs" });
     expect(within(bugs).getByText(label)).toBeVisible();
-    // The fixed sections keep their own basis.
+    // Time in state follows the period too, matching the diagram.
     const state = screen.getByRole("region", { name: "Time in state" });
-    expect(within(state).getByText("90d")).toBeVisible();
+    expect(within(state).getByText(label)).toBeVisible();
+    expect(within(state).queryByText("90d")).toBeNull();
   });
 
   it("TeamPage keeps other sections when bug metrics fail", async () => {
@@ -828,19 +829,12 @@ describe("TeamPage window", () => {
         for (const key of NO_PERIOD) expect(p.has(key), `${prefix} ${key}`).toBe(false);
       }
     }
-    const stateWindows = paramsOf(fetchSpy, "/api/metrics/state-times").map((p) =>
-      p.get("window_days"),
-    );
-    expect(stateWindows).toContain("90");
     expect(
       screen.getByText(
         /^Based on \d+ completions in the last 90 days, whatever period is selected above/,
       ),
     ).toBeVisible();
-    for (const sentence of [
-      "Work started and not finished today.",
-      "Where work spent its time over the last 90 days.",
-    ]) {
+    for (const sentence of ["Work started and not finished today."]) {
       expect(screen.getByText(sentence)).toBeVisible();
     }
   }
@@ -870,9 +864,10 @@ describe("TeamPage window", () => {
     expect(paramsOf(fetchSpy, "/api/metrics?").some((p) => p.get("window_days") === "30")).toBe(
       true,
     );
-    // The diagram's state times are windowed; the Time in state section keeps its 90 days.
+    // The diagram and Time in state share one windowed request: same numbers, no 90-day fetch.
     const windows = paramsOf(fetchSpy, "/api/metrics/state-times").map((p) => p.get("window_days"));
-    expect(windows.sort()).toEqual(["30", "90"]);
+    expect(windows).toEqual(["30"]);
+    expect(screen.getByText("Where work spent its time in this period.")).toBeVisible();
     // Bugs and health also ask for the previous period, by explicit dates.
     for (const prefix of ["/api/metrics/bugs", "/api/metrics/health"]) {
       expect(
@@ -884,7 +879,7 @@ describe("TeamPage window", () => {
     expect(screen.getByRole("heading", { name: "Lead time distribution" })).toBeVisible();
   });
 
-  it("follows ?window=7 except in the three fixed sections", async () => {
+  it("follows ?window=7 except in the two fixed sections", async () => {
     const fetchSpy = stubApi({ forecast: fullForecast });
     show("/teams?team=t1&window=7&types=bug");
     await settle();

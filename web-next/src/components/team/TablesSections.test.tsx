@@ -151,35 +151,19 @@ const times = (over: Partial<StateTimes> = {}): StateTimes => ({
 
 describe("StateTimeSection", () => {
   it("names wait states in words, with no second bottleneck badge", () => {
-    render(<StateTimeSection data={times()} order={order} />);
+    render(<StateTimeSection data={times()} order={order} window="30d" />);
     expect(screen.queryByText("90-day bottleneck")).not.toBeInTheDocument();
     expect(screen.getByText("wait")).toBeInTheDocument();
     expect(screen.getByText("<1%")).toBeInTheDocument();
     expect(screen.getByText("50%")).toBeInTheDocument();
   });
 
-  it("states its own 90-day basis and labels the queue as current", () => {
-    render(<StateTimeSection data={times()} order={order} />);
-    expect(
-      screen.getByText("Where work spent its time over the last 90 days."),
-    ).toBeInTheDocument();
+  it("follows the selected period and labels the queue as current", () => {
+    render(<StateTimeSection data={times()} order={order} window="30d" />);
+    expect(screen.getByText("30d")).toBeInTheDocument();
+    expect(screen.getByText("Where work spent its time in this period.")).toBeInTheDocument();
+    expect(screen.queryByText(/Over the last 90 days/)).not.toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "In this state now" })).toBeInTheDocument();
-  });
-
-  it("notes the 90-day leader plainly when the period's differs", () => {
-    const { rerender } = render(
-      <StateTimeSection data={times()} order={order} period={{ state: "In Progress" }} />,
-    );
-    expect(
-      screen.getByText("Over the last 90 days, In Review holds the most time (<1%)."),
-    ).toBeInTheDocument();
-    rerender(<StateTimeSection data={times()} order={order} period={{ state: "In Review" }} />);
-    expect(screen.queryByText(/Over the last 90 days/)).not.toBeInTheDocument();
-  });
-
-  it("keeps the 90-day note off when the period splits between two states", () => {
-    render(<StateTimeSection data={times()} order={order} split={["In Progress", "In Review"]} />);
-    expect(screen.queryByText(/Over the last 90 days/)).not.toBeInTheDocument();
   });
 
   it("notes a state row resting on too few items", () => {
@@ -188,6 +172,7 @@ describe("StateTimeSection", () => {
       <StateTimeSection
         data={times({ states: [{ ...base.states[0], items: 1 }, base.states[1]] })}
         order={order}
+        window="30d"
       />,
     );
     expect(screen.getAllByText("Too few items (1 of 5)")).toHaveLength(1);
@@ -195,12 +180,16 @@ describe("StateTimeSection", () => {
 
   it("explains a missing bottleneck", () => {
     const { rerender } = render(
-      <StateTimeSection data={times({ bottleneck: null, measured: 2 })} order={order} />,
+      <StateTimeSection
+        data={times({ bottleneck: null, measured: 2 })}
+        order={order}
+        window="30d"
+      />,
     );
     expect(
       screen.getByText("No bottleneck yet: 2 of 5 completed items measured."),
     ).toBeInTheDocument();
-    rerender(<StateTimeSection data={times({ bottleneck: null })} order={order} />);
+    rerender(<StateTimeSection data={times({ bottleneck: null })} order={order} window="30d" />);
     expect(screen.getByText("No bottleneck yet: no in-cycle time measured.")).toBeInTheDocument();
   });
 });
@@ -309,10 +298,10 @@ describe("BugsSection", () => {
     expect(screen.queryByText("inflow")).not.toBeInTheDocument();
   });
 
-  it("says its help covers the last 90 days", async () => {
-    render(<StateTimeSection data={times()} order={order} />);
+  it("says its help covers the period", async () => {
+    render(<StateTimeSection data={times()} order={order} window="30d" />);
     fireEvent.focus(screen.getByText("Time in state"));
-    expect(await screen.findByText(/completed in the last 90 days spent/)).toBeInTheDocument();
+    expect(await screen.findByText(/completed in the period spent/)).toBeInTheDocument();
   });
 
   it("words the inflow and outflow definitions with the period's phrase", async () => {

@@ -94,9 +94,8 @@ describe("TeamSystemDiagram", () => {
     expect(marked[0]?.textContent).toContain("In Review");
   });
 
-  it("shows Not available for null load", () => {
-    render(<TeamSystemDiagram system={{ ...base, loadWeeks: null }} />);
-    expect(screen.getByText("Not available")).toBeInTheDocument();
+  it("leaves work-in-progress load to Health", () => {
+    render(<TeamSystemDiagram system={base} />);
     expect(screen.queryByText(/of work in progress/)).not.toBeInTheDocument();
   });
 
@@ -230,9 +229,6 @@ describe("TeamSystemDiagram", () => {
     expect(text[2]).toContain("of in-progress time · typical time here 1d 2h · 3 here now");
     expect(text[3]).toContain("72 a week");
     expect(text[3]).toContain("Work finished, average week in this period.");
-    expect(text[3]).toContain(
-      "About 1.5 weeks of work in progress at this pace (net completions over the period).",
-    );
   });
 
   it("counts stage items at the range end under a custom range", () => {

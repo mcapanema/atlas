@@ -8,7 +8,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { formatDay } from "../../lib/dates";
 import {
   forecastMeaning,
-  loadMeaning,
   netFlowDetail,
   NO_NEW_WORK,
   rateMeaning,
@@ -199,7 +198,7 @@ export function TeamSystemDiagram({
   onRetryBugs?: () => void;
   onRetryForecast?: () => void;
 }) {
-  const { loadWeeks, bugShare, bugSpike, wip } = system;
+  const { bugShare, bugSpike, wip } = system;
   const placed = system.stages.reduce((sum, s) => sum + s.wip, 0);
   const shareOf = (state: string) =>
     Math.round((system.stages.find((s) => s.state === state)?.share ?? 0) * 100);
@@ -235,11 +234,6 @@ export function TeamSystemDiagram({
             meaning="Work finished, average week in this period."
             note="more items left Done than entered it"
           />
-          {loadWeeks === null ? (
-            <NotAvailable why="Load needs a positive completion rate." />
-          ) : (
-            <Sub>{loadMeaning(loadWeeks)}</Sub>
-          )}
         </Node>
         <Forecast
           date={forecastDate}

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   forecastMeaning,
-  loadMeaning,
   netFlowDetail,
   rateMeaning,
   spreadMeaning,
@@ -52,70 +51,6 @@ describe("rateMeaning", () => {
 
   it("is a dash without a rate", () => {
     expect(rateMeaning(null)).toBe("—");
-  });
-});
-
-describe("loadMeaning", () => {
-  it("names the diagram's load basis", () => {
-    expect(loadMeaning(2 / 7)).toBe(
-      "About 2 days of work in progress at this pace (net completions over the period).",
-    );
-  });
-
-  it("counts days below a week, at least one", () => {
-    expect(loadMeaning(0.2)).toBe(
-      "About 1 day of work in progress at this pace (net completions over the period).",
-    );
-    expect(loadMeaning(0.5)).toBe(
-      "About 4 days of work in progress at this pace (net completions over the period).",
-    );
-  });
-
-  it("says a week once the rounded days reach seven", () => {
-    expect(loadMeaning(0.93)).toBe(
-      "About 1 week of work in progress at this pace (net completions over the period).",
-    );
-    expect(loadMeaning(0.99)).toBe(
-      "About 1 week of work in progress at this pace (net completions over the period).",
-    );
-    expect(loadMeaning(0.92)).toBe(
-      "About 6 days of work in progress at this pace (net completions over the period).",
-    );
-  });
-
-  it("counts weeks from a week up, one decimal below 10", () => {
-    expect(loadMeaning(2.35)).toBe(
-      "About 2.4 weeks of work in progress at this pace (net completions over the period).",
-    );
-    expect(loadMeaning(12.4)).toBe(
-      "About 12 weeks of work in progress at this pace (net completions over the period).",
-    );
-  });
-
-  it("is singular for exactly one week, with no decimal", () => {
-    expect(loadMeaning(1)).toBe(
-      "About 1 week of work in progress at this pace (net completions over the period).",
-    );
-    expect(loadMeaning(1.04)).toBe(
-      "About 1 week of work in progress at this pace (net completions over the period).",
-    );
-  });
-
-  it("never prints a rounded-up 10.0", () => {
-    expect(loadMeaning(9.96)).toBe(
-      "About 10 weeks of work in progress at this pace (net completions over the period).",
-    );
-    expect(loadMeaning(3)).toBe(
-      "About 3 weeks of work in progress at this pace (net completions over the period).",
-    );
-  });
-
-  it("says there is none when nothing is in progress", () => {
-    expect(loadMeaning(0)).toBe("No work in progress.");
-  });
-
-  it("is a dash without a load", () => {
-    expect(loadMeaning(null)).toBe("—");
   });
 });
 

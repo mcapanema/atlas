@@ -63,7 +63,7 @@ export function plainReason(reason: string): string {
       )
       .replace(
         /throughput grew from 0 to (\d+) in the recent half-window/,
-        "finished $1 in the second half of the period, none in the first half",
+        "finished $1 in this period's second half, none in its first",
       )
       // Health's pace is completions over the period's tracked days, not the diagram's net Done
       // growth, so it names its basis; a zero load has no pace to name.
@@ -79,11 +79,10 @@ export function plainReason(reason: string): string {
 
 /** The throughput trend as a change between the period's halves, not two bare counts. */
 function throughputTrend(recent: number, prior: number): string {
-  const tail = `in the second half of the period (${recent} vs ${prior})`;
   if (recent === prior)
-    return `As many finished in the second half of the period as the first (${recent} vs ${prior})`;
+    return `As many finished in this period's second half as its first (${recent} vs ${prior})`;
   const percent = Math.round((Math.abs(recent - prior) / prior) * 100);
-  return `${percent}% ${recent > prior ? "more" : "fewer"} finished ${tail}`;
+  return `${percent}% ${recent > prior ? "more" : "fewer"} finished in this period's second half than its first (${recent} vs ${prior})`;
 }
 
 /** A component's display name: the flow component is the throughput trend. */

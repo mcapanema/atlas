@@ -11,16 +11,8 @@ import { ChartGroup } from "@/components/team/ChartCard";
 import { FlowCharts } from "@/components/team/FlowCharts";
 import { LeadTimeCharts } from "@/components/team/LeadTimeCharts";
 import { QuerySection } from "@/components/team/QuerySection";
-import { periodBottleneck } from "@/lib/teamSystem";
 import { StateTimeSection } from "@/components/team/StateTimeSection";
-import {
-  itemFilters,
-  periodDays,
-  previousPeriod,
-  windowLabel,
-  windowPhrase,
-} from "@/lib/metricsFilters";
-import { CHART_WINDOW_DAYS } from "@/lib/windows";
+import { periodDays, previousPeriod, windowLabel, windowPhrase } from "@/lib/metricsFilters";
 
 /**
  * The evidence behind the figures: cumulative flow, throughput, WIP, lead time,
@@ -46,15 +38,8 @@ export function TeamChartSections({
   const snapshots = useMetricSnapshots(scope); // type/state filters can't apply to saved snapshots
   const bugs = useBugMetrics(scope.teamId, view);
   const previousBugs = useBugMetrics(scope.teamId, previousPeriod(view, today));
-  // These two don't follow the period: item filters only, and time in state keeps its 90 days.
-  const items = itemFilters(view);
-  const stateTimes = useStateTimes(scope, { ...items, windowDays: CHART_WINDOW_DAYS });
-  // The diagram's state times (same query, so cached): its bottleneck over the selected period.
-  const periodTimes = useStateTimes(scope, view).data;
-  const { state: periodState, split } = periodTimes
-    ? periodBottleneck(periodTimes.states, periodTimes.bottleneck)
-    : { state: null, split: null };
-  const period = periodState === null ? null : { state: periodState };
+  // The diagram reads this same query (same key), so its numbers and the table's agree.
+  const stateTimes = useStateTimes(scope, view);
   const chartLabel = windowLabel(view);
   return (
     <ChartGroup title="Evidence" id="evidence">
@@ -84,7 +69,7 @@ export function TeamChartSections({
       <QuerySection title="Time in state" query={stateTimes}>
         {(st) =>
           st.states.length > 0 ? (
-            <StateTimeSection data={st} order={order} period={period} split={split} />
+            <StateTimeSection data={st} order={order} window={chartLabel} />
           ) : null
         }
       </QuerySection>

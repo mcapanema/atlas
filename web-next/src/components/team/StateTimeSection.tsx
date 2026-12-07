@@ -10,12 +10,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { formatSeconds } from "@/lib/duration";
 import { sampleNoteText, showsFloorNote } from "@/lib/sampleNote";
-import { CHART_WINDOW_DAYS } from "@/lib/windows";
 import { ChartCard } from "./ChartCard";
 import { StateBadge } from "./StateBadge";
 
 const HELP =
-  "Working time that items completed in the last 90 days spent in each state, from start to done. The state with the most total time is the bottleneck. Wait marks the team's wait states; In this state now counts items in that state today. In a project that spans teams, each team's states get their own rows.";
+  "Working time that items completed in the period spent in each state, from start to done. The state with the most total time is the bottleneck, unless the top two are within 5 points. Wait marks the team's wait states; In this state now counts items in that state today. In a project that spans teams, each team's states get their own rows.";
 
 /** "<1%" for a share that rounds to zero but isn't: a few days still count. */
 function formatShare(share: number): string {
@@ -27,11 +26,6 @@ function noBottleneck(data: StateTimes): string {
   return data.measured < data.min_sample
     ? `No bottleneck yet: ${data.measured} of ${data.min_sample} completed items measured.`
     : "No bottleneck yet: no in-cycle time measured.";
-}
-
-/** The diagram's bottleneck over the selected period. */
-export interface PeriodBottleneck {
-  state: string;
 }
 
 function Row({ row, order, min }: { row: StateTime; order: string[]; min: number }) {
@@ -60,38 +54,24 @@ function Row({ row, order, min }: { row: StateTime; order: string[]; min: number
   );
 }
 
-/**
- * Time in each workflow state. `period` is the diagram's bottleneck over the selected period;
- * the 90-day leader is a plain note when it isn't that one (the diagram carries the one badge).
- */
+/** Time in each workflow state over the page's period: the same query the diagram reads. */
 export function StateTimeSection({
   data,
   order,
-  period = null,
-  split = null,
+  window,
 }: {
   data: StateTimes;
   order: string[];
-  period?: PeriodBottleneck | null;
-  /** The two states sharing the period's in-progress time when none leads. */
-  split?: [string, string] | null;
+  /** The period chip, e.g. "30d" or a custom range. */
+  window: string;
 }) {
-  const leader = data.states.find(
-    (r) => r.state === data.bottleneck && r.team === data.bottleneck_team,
-  );
   return (
     <ChartCard
       title="Time in state"
-      window={`${CHART_WINDOW_DAYS}d`}
+      window={window}
       help={[HELP]}
-      description={`Where work spent its time over the last ${CHART_WINDOW_DAYS} days.`}
+      description="Where work spent its time in this period."
     >
-      {leader && leader.state !== period?.state && !split?.includes(leader.state) ? (
-        <p className="text-sm text-muted-foreground">
-          Over the last {CHART_WINDOW_DAYS} days, {leader.state} holds the most time (
-          {formatShare(leader.share)}).
-        </p>
-      ) : null}
       {data.bottleneck === null ? (
         <p className="text-sm text-muted-foreground">{noBottleneck(data)}</p>
       ) : null}
