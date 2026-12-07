@@ -474,6 +474,23 @@ describe("TeamPage", () => {
     expect(chip("Cumulative flow", "30d")).toBeVisible();
   });
 
+  it.each([
+    ["a custom range", "start=2026-11-05&end=2026-12-01", "5 Nov – 1 Dec 2026"],
+    ["a 7-day window", "window=7", "7d"],
+  ])("chips follow %s, not the default 30d", async (_name, query, label) => {
+    stubApi({});
+    show(`/teams?team=t1&${query}`);
+    await screen.findByRole("region", { name: "Completion forecast" });
+    const cfd = await screen.findByRole("region", { name: "Cumulative flow" });
+    expect(within(cfd).getByText(label)).toBeVisible();
+    expect(within(cfd).queryByText("30d")).toBeNull();
+    const bugs = screen.getByRole("region", { name: "Bugs" });
+    expect(within(bugs).getByText(label)).toBeVisible();
+    // The fixed sections keep their own basis.
+    const state = screen.getByRole("region", { name: "Time in state" });
+    expect(within(state).getByText("90d")).toBeVisible();
+  });
+
   it("TeamPage keeps other sections when bug metrics fail", async () => {
     stubApi({ failing: "/api/metrics/bugs" });
     show("/teams?team=t1");

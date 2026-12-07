@@ -233,24 +233,26 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           refreshing && "opacity-70",
         )}
       >
-        {failed.length > 0 ? (
-          <SectionError
-            title="System diagram"
-            onRetry={() => failed.forEach((q) => void q.refetch())}
-          />
-        ) : system ? (
-          <section id="work" aria-labelledby="how-work-moves" className="scroll-mt-4">
-            <TeamSystemDiagram
-              system={system}
-              ranged={isRanged(filters)}
-              confidence={confidenceOf(forecast, accuracy)}
-              onRetryBugs={bugs.isError ? () => void bugs.refetch() : undefined}
-              onRetryForecast={forecast.isError ? () => void forecast.refetch() : undefined}
+        <div id="work" className="scroll-mt-4">
+          {failed.length > 0 ? (
+            <SectionError
+              title="System diagram"
+              onRetry={() => failed.forEach((q) => void q.refetch())}
             />
-          </section>
-        ) : (
-          <Skeleton className="h-32 w-full" />
-        )}
+          ) : system ? (
+            <section aria-labelledby="how-work-moves">
+              <TeamSystemDiagram
+                system={system}
+                ranged={isRanged(filters)}
+                confidence={confidenceOf(forecast, accuracy)}
+                onRetryBugs={bugs.isError ? () => void bugs.refetch() : undefined}
+                onRetryForecast={forecast.isError ? () => void forecast.refetch() : undefined}
+              />
+            </section>
+          ) : (
+            <Skeleton className="h-32 w-full" />
+          )}
+        </div>
         <TeamRiskSections scope={scope} view={view} order={stateOrder} forecast={forecast} />
         <TeamMetricSections
           scope={scope}
