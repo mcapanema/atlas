@@ -20,7 +20,10 @@ export function TeamRiskSections({
   forecast,
   netNote,
   clears,
+  ranged,
 }: {
+  /** A custom range is selected: say these cards ignore it. */
+  ranged: boolean;
   /** False when the backlog isn't shrinking at this pace. */
   clears?: boolean | null;
   /** Net-pace sentence for the forecast card, when worth saying. */
@@ -36,7 +39,11 @@ export function TeamRiskSections({
   const items = itemFilters(view);
   const aging = useAgingWip(scope, items);
   return (
-    <ChartGroup title="Right now" id="now">
+    <ChartGroup
+      title="Right now"
+      id="now"
+      description={ranged ? "As of today, not the selected range." : undefined}
+    >
       <QuerySection title="In progress now" query={aging}>
         {(a) => (a.items.length > 0 ? <AgingWorkSection data={a} order={order} /> : null)}
       </QuerySection>

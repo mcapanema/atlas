@@ -40,6 +40,11 @@ export function isRanged(filters: MetricsFilters): boolean {
   return Boolean(filters.start && filters.end);
 }
 
+/** A custom range's last day (ISO), or null on a preset. */
+export function rangeEnd(filters: MetricsFilters): string | null {
+  return isRanged(filters) ? (filters.end ?? null) : null;
+}
+
 /** True when any filter differs from the page defaults (the 30-day window, no types, no excluded states). */
 export function hasActiveFilters(filters: MetricsFilters): boolean {
   return (

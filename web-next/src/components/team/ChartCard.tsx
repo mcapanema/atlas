@@ -11,10 +11,12 @@ export function ChartGroup({
   title,
   id,
   level = 2,
+  description,
   children,
 }: {
   title: string;
   id?: string;
+  description?: string;
   level?: 2 | 3;
   children: ReactNode;
 }) {
@@ -22,6 +24,7 @@ export function ChartGroup({
   return (
     <section id={id} aria-label={title} className="flex scroll-mt-16 flex-col gap-4">
       <Heading className="text-base font-medium">{title}</Heading>
+      {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       {children}
     </section>
   );

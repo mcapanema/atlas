@@ -25,4 +25,13 @@ describe("ChartCard", () => {
     expect(screen.getByRole("region", { name: "Evidence" })).toHaveAttribute("id", "evidence");
     expect(screen.queryByText("30d")).toBeNull();
   });
+
+  it("puts a group's description under its heading", () => {
+    render(
+      <ChartGroup title="Right now" description="As of today.">
+        body
+      </ChartGroup>,
+    );
+    expect(screen.getByText("As of today.")).toHaveClass("text-muted-foreground");
+  });
 });

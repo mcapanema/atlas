@@ -242,12 +242,20 @@ describe("TeamSystemDiagram", () => {
   });
 
   it("counts stage items at the range end under a custom range", () => {
-    render(<TeamSystemDiagram system={base} ranged />);
+    render(<TeamSystemDiagram system={base} rangeEnd="2026-12-01" />);
     const text = items().map((li) => li.textContent ?? "");
     expect(text[2]).toContain(
       "of in-progress time · typical time here 1d 2h · 3 here at range end",
     );
     expect(text[2]).not.toContain("here now");
+  });
+
+  it("says the diagram shows the range end and the forecast today", () => {
+    const line = "Stages as of 1 Dec 2026, the range's last day. The forecast is as of today.";
+    const { rerender } = render(<TeamSystemDiagram system={base} rangeEnd="2026-12-01" />);
+    expect(screen.getByText(line)).toBeVisible();
+    rerender(<TeamSystemDiagram system={base} />);
+    expect(screen.queryByText(line)).toBeNull();
   });
 
   it("says what the forecast counts as remaining", async () => {

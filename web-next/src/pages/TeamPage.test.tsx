@@ -322,6 +322,26 @@ describe("TeamPage", () => {
     expect(screen.getByText(/In Review holds the most in-progress time\./)).toBeVisible();
   });
 
+  it("says Right now is today, not the range", async () => {
+    stubApi({});
+    show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
+    expect(await screen.findByText("As of today, not the selected range.")).toBeVisible();
+  });
+
+  it("does not say so on a preset", async () => {
+    stubApi({});
+    show("/teams?team=t1");
+    await screen.findByRole("region", { name: "Right now" });
+    expect(screen.queryByText("As of today, not the selected range.")).toBeNull();
+  });
+
+  it("labels the range even when the forecast failed", async () => {
+    stubApi({ failing: "/api/forecasts" });
+    show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
+    expect(await screen.findByText(/Stages as of 5 Dec 2026/)).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Retry" }).length).toBeGreaterThan(0);
+  });
+
   it("labels the default view's range with the window it names", async () => {
     stubApi({});
     show("/teams?team=t1");

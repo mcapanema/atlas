@@ -235,22 +235,23 @@ function Forecast({
 
 /**
  * `onRetryBugs` / `onRetryForecast` are given only when that query failed.
- * `ranged`: a custom range, whose stage counts are taken at its end.
+ * `rangeEnd`: a custom range's last day (ISO), at which its stage counts are taken.
  */
 export function TeamSystemDiagram({
   system,
-  ranged = false,
+  rangeEnd = null,
   onRetryBugs,
   onRetryForecast,
   confidence,
 }: {
   system: TeamSystem;
-  ranged?: boolean;
+  rangeEnd?: string | null;
   confidence?: ForecastConfidence;
   onRetryBugs?: () => void;
   onRetryForecast?: () => void;
 }) {
   const { bugShare, wip } = system;
+  const ranged = rangeEnd !== null;
   const placed = system.stages.reduce((sum, s) => sum + s.wip, 0);
   const forecastDate = system.forecastP85 === null ? null : formatForecast(system.forecastP85);
   return (
@@ -258,6 +259,12 @@ export function TeamSystemDiagram({
       <h2 id="how-work-moves" className="text-base font-medium">
         How work moves
       </h2>
+      {rangeEnd ? (
+        <p className="text-sm text-muted-foreground">
+          Stages as of {formatDay(rangeEnd)}, the range&apos;s last day. The forecast is as of
+          today.
+        </p>
+      ) : null}
       <ol
         role="list"
         aria-label="How work moves through the team"
