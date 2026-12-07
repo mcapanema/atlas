@@ -99,7 +99,7 @@ describe("TeamHeader copy summary", () => {
     await act(async () => {
       vi.advanceTimersByTime(2000);
     });
-    expect(screen.getByRole("status")).toHaveTextContent("");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(screen.getByRole("button", { name: "Copy summary" })).toBeInTheDocument();
   });
 
