@@ -24,6 +24,14 @@ function show(states: string[], onFiltersChange = vi.fn()) {
   return onFiltersChange;
 }
 
+describe("TeamHeader headline", () => {
+  it("reserves two lines so the page below does not shift when it arrives", () => {
+    show([]);
+    const headline = screen.getByRole("heading", { level: 1 }).nextElementSibling;
+    expect(headline).toHaveClass("min-h-14");
+  });
+});
+
 describe("TeamHeader filters", () => {
   it("shows work item types capitalised", async () => {
     const onChange = show([]);

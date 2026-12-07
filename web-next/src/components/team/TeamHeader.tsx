@@ -77,7 +77,7 @@ export function TeamHeader({
   return (
     <header className="flex flex-col gap-3">
       <h1 className="text-2xl font-semibold tracking-tight">{team.name}</h1>
-      <p className="min-h-6 max-w-prose text-lg font-medium text-balance">
+      <p className="min-h-14 max-w-prose text-lg font-medium text-balance">
         {headline ? <HeadlineText headline={headline} /> : null}
       </p>
       <div className="flex flex-wrap items-center gap-2">

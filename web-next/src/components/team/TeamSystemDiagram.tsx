@@ -69,7 +69,7 @@ function Node({
   children: ReactNode;
 }) {
   return (
-    <li className="flex min-w-0 flex-1 basis-40 items-center gap-1">
+    <li className="flex min-w-0 flex-1 items-center gap-1 sm:basis-40">
       {arrow ? (
         <ChevronRight
           aria-hidden
@@ -83,7 +83,7 @@ function Node({
               {help ? <HelpLabel label={label} help={[help]} /> : label}
             </span>
             {badges?.map((b) => (
-              <Badge key={b} variant="watch">
+              <Badge key={b} variant="watch" className="h-auto max-w-full shrink whitespace-normal">
                 {b}
               </Badge>
             ))}

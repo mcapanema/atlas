@@ -48,7 +48,7 @@ export function TeamMetricSections({
   const phrase = windowPhrase(view);
   return (
     <>
-      <div id="health" className="scroll-mt-4">
+      <div id="health" className="scroll-mt-16">
         <QuerySection title="Delivery health" query={health}>
           {(h) => (
             <HealthStrip
@@ -64,7 +64,7 @@ export function TeamMetricSections({
       <QuerySection title="Delivery performance" query={dora}>
         {(d) => <DoraSection data={d} window={windowText} phrase={phrase} />}
       </QuerySection>
-      <div id="flow" className="scroll-mt-4">
+      <div id="flow" className="scroll-mt-16">
         <QuerySection title="Flow figures" query={metrics}>
           {(m) => (
             <QuerySection title="Flow figures" query={stateTimes}>

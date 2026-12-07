@@ -32,6 +32,19 @@ const base: TeamSystem = {
 const items = () =>
   within(screen.getByRole("list", { name: /how work moves/i })).getAllByRole("listitem");
 
+it("sets a node's basis only from sm up, so phones stack compact nodes", () => {
+  render(<TeamSystemDiagram system={base} />);
+  for (const li of items()) {
+    expect(li).toHaveClass("sm:basis-40");
+    expect(li).not.toHaveClass("basis-40");
+  }
+});
+
+it("lets a node's badge wrap inside the card instead of running past its edge", () => {
+  render(<TeamSystemDiagram system={base} />);
+  expect(screen.getByText("Bottleneck")).toHaveClass("max-w-full", "h-auto", "whitespace-normal");
+});
+
 describe("TeamSystemDiagram", () => {
   it("lists arrivals, every stage, completions and forecast in order", () => {
     render(<TeamSystemDiagram system={base} />);

@@ -20,7 +20,7 @@ export function ChartGroup({
 }) {
   const Heading = level === 2 ? "h2" : "h3";
   return (
-    <section id={id} aria-label={title} className="flex scroll-mt-4 flex-col gap-4">
+    <section id={id} aria-label={title} className="flex scroll-mt-16 flex-col gap-4">
       <Heading className="text-base font-medium">{title}</Heading>
       {children}
     </section>

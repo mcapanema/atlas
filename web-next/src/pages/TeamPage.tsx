@@ -244,7 +244,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           refreshing && "opacity-70",
         )}
       >
-        <div id="work" className="scroll-mt-4">
+        <div id="work" className="scroll-mt-16">
           {failed.length > 0 ? (
             <SectionError
               title="System diagram"
