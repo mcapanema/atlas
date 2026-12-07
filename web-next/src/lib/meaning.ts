@@ -64,7 +64,7 @@ export function onlyIfNothingArrives(remaining: number, basisDays: number, date:
 }
 
 /** Net weekly change at or beyond which the backlog counts as shrinking or growing. */
-const NET_THRESHOLD = 0.5;
+export const NET_THRESHOLD = 0.5;
 
 /** Whether completions outpace arrivals; null when either rate is unknown or nothing completes. */
 export function backlogShrinks(

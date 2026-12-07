@@ -1,8 +1,8 @@
 import type { DeliveryHealth, DurationStats, FlowMetrics } from "../api/metrics";
 import { formatSeconds } from "./duration";
+import { backlogShrinks, NET_THRESHOLD } from "./meaning";
 import type { TeamSystem } from "./teamSystem";
 
-const ARRIVALS_MARGIN = 1.1;
 export const REGRESSION_THRESHOLD = 0.25;
 /** A duration must add at least this share of the lead-time P85 to count; a big percentage of a tiny figure is noise. */
 export const MIN_ADDED_SHARE = 0.25;
@@ -84,10 +84,15 @@ function riskSentence(
   system: TeamSystem,
   signals: { regression: string | null; bugSpike: string | null; comparedWith: string },
 ): string | null {
-  const { arrivalsPerWeek: a, completionsPerWeek: c } = system;
+  const { arrivalsPerWeek: a, completionsPerWeek: c, forecastRemaining } = system;
   const parts: string[] = [];
-  if (a !== null && c !== null && a > 0 && a > c * ARRIVALS_MARGIN) {
-    parts.push("Arrivals exceed completions");
+  if (backlogShrinks(a, c) === false && forecastRemaining !== 0) {
+    // backlogShrinks is false only when both rates are known
+    parts.push(
+      (c ?? 0) - (a ?? 0) <= -NET_THRESHOLD
+        ? "The backlog is growing: arrivals outpace completions"
+        : "The backlog isn't shrinking: arrivals keep pace with completions",
+    );
   } else if (signals.regression) {
     parts.push(`${signals.regression} vs ${signals.comparedWith}`);
   }
@@ -100,14 +105,21 @@ function riskSentence(
 }
 
 /** What follows a risk: a healthy score named beside it, so the two never read as a contradiction, then the stage clause. */
-function riskRest({ bottleneck, split }: TeamSystem, healthy: DeliveryHealth | null): string {
+function riskRest(
+  { bottleneck, split }: TeamSystem,
+  healthy: DeliveryHealth | null,
+  backlogLeads: boolean,
+): string {
   const clause = bottleneck
     ? `${bottleneck} holds the most in-progress time.`
     : split
       ? `${split[0]} and ${split[1]} split the in-progress time.`
       : "";
   if (!healthy) return clause;
-  const still = `Health still scores ${Math.round(healthy.score ?? 0)}`;
+  const score = Math.round(healthy.score ?? 0);
+  const still = backlogLeads
+    ? `Health scores ${score} but doesn't score the backlog trend`
+    : `Health still scores ${score}`;
   return clause ? `${still}; ${clause}` : `${still}.`;
 }
 
@@ -120,7 +132,7 @@ export function teamHeadline(
   const { bottleneck, split } = system;
   const risk = riskSentence(system, signals);
   const healthy = health?.band === "healthy" && health.score !== null ? health : null;
-  if (risk) return { risk, rest: riskRest(system, healthy) };
+  if (risk) return { risk, rest: riskRest(system, healthy, risk.startsWith("The backlog")) };
   const lead = healthy ? `Healthy (${Math.round(healthy.score ?? 0)}), ` : "";
   if (split)
     return { risk, rest: `${lead}${split[0]} and ${split[1]} split the in-progress time.` };

@@ -25,10 +25,10 @@ const team = (id: string, name: string, source: Team["source"] = null): Team => 
   sprint_length_days: 14,
 });
 
-const day = (i: number) => ({
+const day = (i: number, shrinking: boolean) => ({
   day: `2026-11-${String(5 + i).padStart(2, "0")}`,
   todo: 0,
-  in_progress: 0,
+  in_progress: shrinking && i === 7 ? -1 : 0,
   done: i,
 });
 
@@ -36,10 +36,10 @@ const day = (i: number) => ({
 const historyStart = (days: number) =>
   new Date(Date.parse("2026-12-05T00:00:00Z") - days * 86_400_000).toISOString();
 
-const history = (dataAsOf: string | null, days = 90) => ({
+const history = (dataAsOf: string | null, days = 90, shrinking = false) => ({
   window_start: historyStart(days),
   window_end: "2026-12-05T00:00:00Z",
-  days: Array.from({ length: 8 }, (_, i) => day(i)),
+  days: Array.from({ length: 8 }, (_, i) => day(i, shrinking)),
   buckets: [
     { start: "2026-11-05T00:00:00Z", end: "2026-11-06T00:00:00Z", completed: 1 },
     { start: "2026-11-06T00:00:00Z", end: "2026-11-07T00:00:00Z", completed: 2 },
@@ -110,6 +110,8 @@ interface Setup {
   targeted?: object;
   /** Answers the flow metrics asked for a period that starts in October (the previous one). */
   previous?: object;
+  /** Arrivals just under completions, so the backlog shrinks and the headline can lead with a stage or regression. */
+  shrinking?: boolean;
 }
 
 function stubApi({
@@ -120,6 +122,7 @@ function stubApi({
   forecast = { completion: null },
   targeted,
   previous,
+  shrinking = false,
 }: Setup) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
@@ -128,7 +131,7 @@ function stubApi({
     if (url.startsWith("/api/teams")) return jsonResponse(teams);
     if (url.startsWith("/api/metrics/history")) {
       const days = new URL(url, "http://x").searchParams.get("window_days");
-      return jsonResponse(history(dataAsOf, days ? Number(days) : 90));
+      return jsonResponse(history(dataAsOf, days ? Number(days) : 90, shrinking));
     }
     if (url.startsWith("/api/metrics/state-times")) return jsonResponse(stateTimes);
     if (url.startsWith("/api/metrics/health"))
@@ -301,7 +304,7 @@ describe("TeamPage", () => {
   });
 
   it("renders the headline and the diagram", async () => {
-    stubApi({});
+    stubApi({ shrinking: true });
     show("/teams?team=t1");
     expect(await screen.findByText(/In Review is the constraint/)).toBeInTheDocument();
     const diagram = screen.getByRole("list", { name: /how work moves/i });
@@ -315,6 +318,7 @@ describe("TeamPage", () => {
     const half = { p85_seconds: lead.p85_seconds / 2 };
     stubApi({
       previous: { ...metrics, lead_time: { ...lead, ...half } },
+      shrinking: true,
     });
     show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
     expect(
@@ -820,7 +824,7 @@ describe("TeamPage", () => {
   });
 
   it("holds the headline while the bugs of a changed period are still the old period's", async () => {
-    stubApi({ hanging: "/api/metrics/bugs?team_id=t1&start=2026-11-10" });
+    stubApi({ hanging: "/api/metrics/bugs?team_id=t1&start=2026-11-10", shrinking: true });
     show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
     expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Range start"), { target: { value: "2026-11-10" } });
@@ -835,14 +839,14 @@ describe("TeamPage", () => {
   });
 
   it("still writes the headline, without a regression, when the previous period fails", async () => {
-    stubApi({ failing: "start=2026-10" });
+    stubApi({ failing: "start=2026-10", shrinking: true });
     show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
     expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();
     expect(screen.queryByText(/vs the previous/)).not.toBeInTheDocument();
   });
 
   it("still writes the headline when health fails to load", async () => {
-    stubApi({ failing: "/api/metrics/health" });
+    stubApi({ failing: "/api/metrics/health", shrinking: true });
     show("/teams?team=t1");
     expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();
   });
@@ -859,7 +863,7 @@ describe("TeamPage", () => {
   });
 
   it("titles the page with the team name and leads with the headline", async () => {
-    stubApi({});
+    stubApi({ shrinking: true });
     show("/teams?team=t2");
     expect(await screen.findByRole("heading", { level: 1, name: "Beta" })).toBeVisible();
     expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();

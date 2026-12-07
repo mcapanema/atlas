@@ -5,7 +5,7 @@ import { teamHeadline, worstRegression } from "./headline";
 import type { TeamSystem } from "./teamSystem";
 
 const sys = (o: Partial<TeamSystem>): TeamSystem => ({
-  arrivalsPerWeek: 5,
+  arrivalsPerWeek: 3,
   completionsPerWeek: 5,
   bugShare: null,
   bugSpike: null,
@@ -35,17 +35,46 @@ describe("teamHeadline", () => {
       "In Review is the constraint and it sets the forecast.",
     );
   });
-  it("flags arrivals exceeding completions", () => {
-    expect(
-      teamHeadline(sys({ arrivalsPerWeek: 8, bottleneck: "In Review" }), healthy, calm),
-    ).toEqual({
-      risk: "Arrivals exceed completions.",
-      rest: "Health still scores 97; In Review holds the most in-progress time.",
+  it("leads with a flat backlog", () => {
+    const flat = sys({
+      arrivalsPerWeek: 5,
+      completionsPerWeek: 5.2,
+      forecastRemaining: 40,
+      bottleneck: "In Review",
     });
-    expect(teamHeadline(sys({ arrivalsPerWeek: 8 }), undefined, calm)).toEqual({
-      risk: "Arrivals exceed completions.",
+    expect(teamHeadline(flat, healthy, worse)).toEqual({
+      risk: "The backlog isn't shrinking: arrivals keep pace with completions.",
+      rest: "Health scores 97 but doesn't score the backlog trend; In Review holds the most in-progress time.",
+    });
+    expect(teamHeadline({ ...flat, bottleneck: null }, healthy, worse).rest).toBe(
+      "Health scores 97 but doesn't score the backlog trend.",
+    );
+  });
+  it("leads with a growing backlog", () => {
+    const grow = sys({ arrivalsPerWeek: 8, completionsPerWeek: 5, forecastRemaining: 40 });
+    expect(teamHeadline(grow, undefined, worse)).toEqual({
+      risk: "The backlog is growing: arrivals outpace completions.",
       rest: "",
     });
+  });
+  it("adds a bug spike after the backlog", () => {
+    const spike = "Bug inflow in the period's last week was 4× the earlier weeks' average";
+    const flat = sys({ arrivalsPerWeek: 5, completionsPerWeek: 5.2, forecastRemaining: 40 });
+    expect(teamHeadline(flat, healthy, { ...worse, bugSpike: spike }).risk).toBe(
+      "The backlog isn't shrinking: arrivals keep pace with completions; bug inflow in the period's last week was 4× the earlier weeks' average.",
+    );
+  });
+  it("nothing remaining is no backlog story", () => {
+    const regression = { ...calm, regression: "Lead time P85 up 100% (7d → 14d)" };
+    const expected = "Lead time P85 up 100% (7d → 14d) vs the previous 30 days.";
+    const done = sys({ arrivalsPerWeek: 8, completionsPerWeek: 5, forecastRemaining: 0 });
+    expect(teamHeadline(done, healthy, regression).risk).toBe(expected);
+    const unknown = sys({ arrivalsPerWeek: null, completionsPerWeek: 5, forecastRemaining: 40 });
+    expect(teamHeadline(unknown, healthy, regression).risk).toBe(expected);
+  });
+  it("a shrinking backlog doesn't lead", () => {
+    const shrink = sys({ arrivalsPerWeek: 3, completionsPerWeek: 5, forecastRemaining: 40 });
+    expect(teamHeadline(shrink, healthy, calm).risk).toBeNull();
   });
   it("without a bottleneck says flow is steady", () => {
     expect(teamHeadline(sys({}), healthy, calm)).toEqual({ risk: null, rest: "Flow is steady." });
