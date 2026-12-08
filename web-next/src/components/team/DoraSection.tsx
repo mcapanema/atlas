@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatSeconds } from "@/lib/duration";
 import { BandWord, type Tone } from "./BandWord";
 import { SectionHeading } from "./ChartCard";
-import { HelpLabel } from "./HelpLabel";
+import { InfoButton } from "./InfoButton";
 
 const WORD: Record<DoraBand, string> = {
   elite: "Elite",
@@ -49,8 +49,9 @@ function Key({
 }) {
   return (
     <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
-      <dt className="text-xs text-muted-foreground">
-        <HelpLabel label={label} help={[help]} focusable={false} />
+      <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+        {label}
+        <InfoButton label={label} help={[help]} />
       </dt>
       <dd className="flex flex-col gap-1">
         <span className="font-mono text-xl font-medium tabular-nums">{value}</span>
@@ -86,7 +87,7 @@ export function DoraSection({
   if (data.codebases === 0) {
     // Nothing to measure: one muted line, not a full-width card.
     return (
-      <section aria-label="Delivery performance" className="flex flex-col gap-2">
+      <section aria-label="Delivery performance" className="flex flex-col gap-4">
         <SectionHeading>Delivery performance (DORA)</SectionHeading>
         <p className="max-w-prose text-sm text-pretty text-muted-foreground">
           No repositories are mapped to this team, so delivery performance (DORA) isn&rsquo;t
@@ -101,9 +102,10 @@ export function DoraSection({
   }
   return (
     <section aria-label="Delivery performance" className="flex flex-col gap-4">
-      <SectionHeading>
-        <HelpLabel label={`Delivery performance (DORA, ${window})`} help={[SECTION_HELP]} />
-      </SectionHeading>
+      <div className="flex items-center gap-1">
+        <SectionHeading>{`Delivery performance (DORA, ${window})`}</SectionHeading>
+        <InfoButton label="Delivery performance (DORA)" help={[SECTION_HELP]} />
+      </div>
       <Card>
         <CardContent>
           <dl className="flex flex-wrap gap-x-6 gap-y-4">

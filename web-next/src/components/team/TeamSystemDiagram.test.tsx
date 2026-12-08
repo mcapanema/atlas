@@ -302,7 +302,7 @@ it("a near-tie adds the net-pace line under the date", () => {
   const sys = { ...base, forecastRemaining: 225, arrivalsPerWeek: 64, completionsPerWeek: 70.5 };
   render(<TeamSystemDiagram system={sys} />);
   const node = items()[4];
-  expect(within(node).getByText("At the current net pace, about 35 weeks.")).toBeInTheDocument();
+  expect(within(node).getByText("At this period's net pace, about 35 weeks.")).toBeInTheDocument();
   expect(node.textContent).toContain("2 Feb 2027");
 });
 

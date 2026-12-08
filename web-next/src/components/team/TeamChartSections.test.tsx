@@ -47,6 +47,8 @@ describe("TeamChartSections", () => {
     const details = screen.getByText("Show the evidence charts").closest("details");
     expect(details).not.toBeNull();
     expect(details?.open).toBe(false);
+    // inline-flex would drop the native disclosure triangle.
+    expect(details?.querySelector("summary")?.className).not.toContain("inline-flex");
     expect(within(details as HTMLElement).getByText("Cumulative flow")).toBeTruthy();
     expect(details?.contains(heading)).toBe(false);
   });

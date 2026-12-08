@@ -206,8 +206,8 @@ describe("backlogShrinks and netFlowDetail agree", () => {
 
 describe("netPaceEstimate", () => {
   it("says how many weeks the backlog takes at the net pace", () => {
-    expect(netPaceEstimate(225, 64, 70.5)).toBe("At the current net pace, about 35 weeks.");
-    expect(netPaceEstimate(3, 64, 70)).toBe("At the current net pace, about 1 week.");
+    expect(netPaceEstimate(225, 64, 70.5)).toBe("At this period's net pace, about 35 weeks.");
+    expect(netPaceEstimate(3, 64, 70)).toBe("At this period's net pace, about 1 week.");
   });
 
   it("is null when arrivals are low, nothing remains, a rate is unknown, or the net is too small", () => {

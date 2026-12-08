@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useForecast } from "@/api/forecasts";
@@ -112,12 +113,14 @@ describe("ForecastSection", () => {
     expect(screen.queryByText(/90-day basis/)).not.toBeInTheDocument();
   });
 
-  it("defines Remaining and each finish date on hover and focus, not by title", async () => {
+  it("defines Remaining and each finish date on click, not by title", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
-    expect(await screen.findByText("Remaining")).toHaveAccessibleDescription(
+    await userEvent.click(await screen.findByRole("button", { name: "About Remaining" }));
+    expect(screen.getByRole("dialog", { name: "Remaining" })).toHaveTextContent(
       /^Items not yet done or canceled that the forecast counts/,
     );
-    expect(screen.getByText("P50 finish")).toHaveAccessibleDescription(
+    await userEvent.click(screen.getByRole("button", { name: "About P50 finish" }));
+    expect(screen.getByRole("dialog", { name: "P50 finish" })).toHaveTextContent(
       "Half the simulations finished by this date.",
     );
     expect(document.querySelector("dt[title]")).toBeNull();
@@ -175,7 +178,7 @@ describe("ForecastSection", () => {
   });
 
   it("shows the net-pace estimate under the P85 date", async () => {
-    const line = "At the current net pace, about 35 weeks.";
+    const line = "At this period's net pace, about 35 weeks.";
     show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, line);
     expect(await screen.findByText(line)).toBeInTheDocument();
     expect(screen.getByText("P85 finish").closest("div")).toContainElement(screen.getByText(line));
@@ -328,6 +331,8 @@ describe("ForecastSection", () => {
     const summary = await screen.findByText("Explore the forecast");
     const details = summary.closest("details");
     expect(summary.tagName).toBe("SUMMARY");
+    // inline-flex would drop the native disclosure triangle.
+    expect(summary.className).not.toContain("inline-flex");
     expect(details).not.toHaveAttribute("open");
     expect(details).toContainElement(screen.getByLabelText("Chance of finishing by"));
     expect(details).toContainElement(screen.getByLabelText("Assume remaining items"));

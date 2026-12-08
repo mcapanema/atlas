@@ -66,7 +66,10 @@ function Row({ item, data, order }: { item: AgingItem; data: AgingWip; order: st
         <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:hidden">
           <StateBadge state={item.state} order={order} />
           <Marks item={item} />
-          <span>{formatSeconds(item.age_seconds)}</span>
+          <span>
+            <span className="sr-only">Age </span>
+            {formatSeconds(item.age_seconds)}
+          </span>
           {flagWord}
         </span>
       </TableCell>

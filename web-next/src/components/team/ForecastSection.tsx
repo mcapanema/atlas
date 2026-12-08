@@ -21,7 +21,7 @@ import { basisDays } from "@/lib/teamSystem";
 import { firstSentence } from "@/lib/firstSentence";
 import { NO_NEW_WORK, REMAINING_HELP, WONT_CLEAR } from "@/lib/meaning";
 import { ChartCard, ChartEmpty } from "./ChartCard";
-import { HelpLabel } from "./HelpLabel";
+import { InfoButton } from "./InfoButton";
 import { QuerySection } from "./QuerySection";
 
 const WONT_CLEAR_RANGED = "Won't clear at the selected range's pace";
@@ -56,8 +56,9 @@ function Date3({
 }) {
   return (
     <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
-      <dt className="text-xs text-muted-foreground">
-        <HelpLabel label={label} help={[help]} focusable={false} />
+      <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+        {label}
+        <InfoButton label={label} help={[help]} />
       </dt>
       <dd className="font-mono text-xl font-medium tabular-nums">{formatDay(iso)}</dd>
       {note ? <dd className="text-sm text-muted-foreground">{note}</dd> : null}
@@ -217,7 +218,7 @@ function AssumedNote({
 function Explore({ children }: { children: ReactNode }) {
   return (
     <details>
-      <summary className="inline-flex w-fit cursor-pointer items-center max-sm:min-h-11 rounded-xs text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+      <summary className="w-fit cursor-pointer max-sm:py-3 rounded-xs text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         Explore the forecast
       </summary>
       <div className="mt-3 flex flex-col gap-3">{children}</div>
@@ -290,8 +291,9 @@ function Body({
       ) : null}
       <dl className="flex flex-wrap gap-x-8 gap-y-4">
         <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
-          <dt className="text-xs text-muted-foreground">
-            <HelpLabel label="Remaining" help={[REMAINING_HELP]} focusable={false} />
+          <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+            Remaining
+            <InfoButton label="Remaining" help={[REMAINING_HELP]} />
           </dt>
           <dd className="font-mono text-xl font-medium tabular-nums">{forecast.remaining}</dd>
         </div>

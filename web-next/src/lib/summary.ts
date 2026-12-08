@@ -25,8 +25,10 @@ function forecastLine(p: ForecastLine): string | null {
   if (!p.forecastP85) return null;
   const low = p.lowConfidence ? "low confidence" : null;
   if (p.forecastClears !== false) {
-    const notes = [estimateClause(p.estimate), low].filter(Boolean);
-    return `Forecast P85: ${p.forecastP85}${notes.length ? ` (${notes.join("; ")})` : ""}`;
+    const estimate = estimateClause(p.estimate);
+    const notes = [estimate, low].filter(Boolean);
+    const date = estimate ? `${p.forecastP85} if nothing new arrives` : p.forecastP85;
+    return `Forecast P85: ${date}${notes.length ? ` (${notes.join("; ")})` : ""}`;
   }
   const pace = p.ranged ? "the selected range's pace" : "this pace";
   const caveats = [`${p.forecastP85} only if nothing new arrives`, low].filter(Boolean);

@@ -200,9 +200,9 @@ function ForecastDate({
   return (
     <>
       {wontClear ? <p className="text-sm font-medium">{WONT_CLEAR}</p> : <Figure>{date}</Figure>}
-      {estimate ? <Sub wide>{estimate}</Sub> : null}
       {forecastSentence({ date, remaining, basisDays, wontClear })}
-      <a href="#now" className="link text-xs">
+      {estimate ? <Sub wide>{estimate}</Sub> : null}
+      <a href="#now" className="link inline-flex items-center text-xs max-sm:min-h-11">
         Forecast details
       </a>
     </>

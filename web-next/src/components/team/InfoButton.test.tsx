@@ -15,6 +15,14 @@ describe("InfoButton", () => {
     expect(screen.getByText("Second definition.")).toBeVisible();
   });
 
+  it("names the popover after its label", async () => {
+    render(<InfoButton label="Lead time" help={HELP} />);
+    await userEvent.click(screen.getByRole("button", { name: "About Lead time" }));
+    expect(screen.getByRole("dialog", { name: "Lead time" })).toHaveTextContent(
+      "First definition.",
+    );
+  });
+
   it("keyboard: Enter opens, Escape closes, focus returns", async () => {
     const user = userEvent.setup();
     render(<InfoButton label="Lead time" help={HELP} />);

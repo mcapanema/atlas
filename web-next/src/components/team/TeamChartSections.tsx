@@ -27,7 +27,7 @@ function PhoneFold({ children }: { children: ReactNode }) {
   if (!phone) return children;
   return (
     <details>
-      <summary className="inline-flex w-fit cursor-pointer items-center max-sm:min-h-11 rounded-xs text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+      <summary className="w-fit cursor-pointer max-sm:py-3 rounded-xs text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         Show the evidence charts
       </summary>
       <div className="mt-3 flex flex-col gap-4">{children}</div>

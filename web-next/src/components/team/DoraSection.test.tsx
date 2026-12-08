@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { doraFixture } from "@/test/fixtures";
@@ -113,7 +114,8 @@ describe("DoraSection", () => {
     renderWithClient(
       <DoraSection data={doraFixture} window="30d" phrase="between 5 Nov and 5 Dec 2026" />,
     );
-    expect(screen.getByText("Deploy frequency")).toHaveAccessibleDescription(
+    await userEvent.click(screen.getByRole("button", { name: "About Deploy frequency" }));
+    expect(screen.getByRole("dialog", { name: "Deploy frequency" })).toHaveTextContent(
       "Successful deployments to production per week between 5 Nov and 5 Dec 2026.",
     );
   });

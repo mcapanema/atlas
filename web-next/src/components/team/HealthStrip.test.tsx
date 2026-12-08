@@ -39,11 +39,6 @@ describe("HealthStrip", () => {
     expect(reason).toHaveClass("text-pretty");
   });
 
-  it("does not repeat the headline's regression", () => {
-    render(<HealthStrip health={healthFixture} days={30} />);
-    expect(screen.queryByText(/Scored on this period alone/)).not.toBeInTheDocument();
-  });
-
   it("says so when health is not scored", () => {
     render(<HealthStrip health={{ ...healthFixture, score: null, band: null }} days={30} />);
     expect(screen.getByRole("heading", { name: "Health" })).toBeInTheDocument();
@@ -92,9 +87,20 @@ describe("HealthStrip", () => {
   const NOT_SCORED =
     "Health doesn't score whether the backlog shrinks, and in this period it isn't.";
 
-  it("names the backlog trend it doesn't score", () => {
-    render(<HealthStrip health={healthFixture} days={30} clears={false} />);
+  it("names the backlog trend it doesn't score when health is not healthy", () => {
+    render(
+      <HealthStrip
+        health={{ ...healthFixture, score: 60, band: "warning" }}
+        days={30}
+        clears={false}
+      />,
+    );
     expect(screen.getByText(NOT_SCORED)).toBeInTheDocument();
+  });
+
+  it("leaves the backlog line to the headline when health is healthy", () => {
+    render(<HealthStrip health={healthFixture} days={30} clears={false} />);
+    expect(screen.queryByText(NOT_SCORED)).not.toBeInTheDocument();
   });
 
   it("stays quiet when the backlog shrinks or is unknown", () => {

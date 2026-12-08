@@ -114,7 +114,7 @@ export function netPaceEstimate(
   const net = completionsPerWeek - arrivalsPerWeek;
   if (net < NET_THRESHOLD) return null;
   const weeks = Math.ceil(remaining / net);
-  return `At the current net pace, about ${weeks} ${weeks === 1 ? "week" : "weeks"}.`;
+  return `At this period's net pace, about ${weeks} ${weeks === 1 ? "week" : "weeks"}.`;
 }
 
 /** What the forecast's Remaining counts (the forecasting service's open count and remaining rules). */

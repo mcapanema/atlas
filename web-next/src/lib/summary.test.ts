@@ -77,9 +77,16 @@ describe("pageSummary", () => {
   });
 
   it("the forecast line carries the estimate", () => {
-    const estimate = "At the current net pace, about 35 weeks.";
+    const estimate = "At this period's net pace, about 35 weeks.";
     expect(pageSummary({ ...input, estimate })?.split("\n")[3]).toBe(
-      "Forecast P85: 12 Jan 2027 (at the current net pace, about 35 weeks)",
+      "Forecast P85: 12 Jan 2027 if nothing new arrives (at this period's net pace, about 35 weeks)",
+    );
+  });
+
+  it("adds low confidence inside the estimate's parenthesis", () => {
+    const estimate = "At this period's net pace, about 35 weeks.";
+    expect(pageSummary({ ...input, estimate, lowConfidence: true })?.split("\n")[3]).toBe(
+      "Forecast P85: 12 Jan 2027 if nothing new arrives (at this period's net pace, about 35 weeks; low confidence)",
     );
   });
 

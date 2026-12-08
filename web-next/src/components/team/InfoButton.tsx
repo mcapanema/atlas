@@ -12,7 +12,7 @@ export function InfoButton({ label, help }: { label: string; help: string[] }) {
       >
         <Info />
       </PopoverTrigger>
-      <PopoverContent className="max-w-xs">
+      <PopoverContent aria-label={label} className="max-w-xs">
         {help.map((h) => (
           <p key={h} className="text-sm">
             {h}

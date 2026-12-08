@@ -11,7 +11,7 @@ import { itemFilters } from "@/lib/metricsFilters";
 
 /**
  * What to act on today: the items in progress and the completion forecast. Neither
- * follows the page's period (item filters only), so both are "Now" cards.
+ * follows the page's period (item filters only).
  */
 export function TeamRiskSections({
   scope,

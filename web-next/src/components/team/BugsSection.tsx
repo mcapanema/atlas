@@ -19,7 +19,7 @@ import { sampleNoteText, showsFloorNote } from "@/lib/sampleNote";
 import { firstSentence } from "@/lib/firstSentence";
 import { ChartCard } from "./ChartCard";
 import { DeltaRow } from "./DeltaRow";
-import { HelpLabel } from "./HelpLabel";
+import { InfoButton } from "./InfoButton";
 
 const PRIORITY: Record<PriorityFix["priority"], string> = {
   urgent: "Urgent",
@@ -54,8 +54,9 @@ function Figure({
 }) {
   return (
     <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
-      <dt className="text-xs text-muted-foreground">
-        <HelpLabel label={label} help={[help]} focusable={false} />
+      <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+        {label}
+        <InfoButton label={label} help={[help]} />
       </dt>
       <dd className="flex flex-col gap-1">
         <span className="font-mono text-xl font-medium tabular-nums">{value}</span>
@@ -141,9 +142,10 @@ function FixRow({ label, stats, min }: { label: string; stats: FixStats; min: nu
 function FixTable({ data }: { data: BugMetrics }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <h4 className="text-xs font-medium text-muted-foreground">
-        <HelpLabel label="Bug lead time by priority" help={[FIX_HELP]} focusable={false} />
-      </h4>
+      <div className="flex items-center gap-1">
+        <h4 className="text-xs font-medium text-muted-foreground">Bug lead time by priority</h4>
+        <InfoButton label="Bug lead time by priority" help={[FIX_HELP]} />
+      </div>
       <Table compact>
         <TableHeader>
           <TableRow>

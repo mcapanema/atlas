@@ -190,7 +190,7 @@ describe("StateTimeSection", () => {
     expect(screen.getByText("wait")).toBeInTheDocument();
   });
 
-  it("follows the selected period and labels the queue as current", () => {
+  it("follows the selected period and has four columns", () => {
     render(<StateTimeSection data={times()} order={order} window="30d" />);
     expect(screen.getByText("30d")).toBeInTheDocument();
     expect(
@@ -207,7 +207,7 @@ describe("StateTimeSection", () => {
     ]);
   });
 
-  it("names the count at the range's end for a custom range", () => {
+  it("has no range-end column", () => {
     render(<StateTimeSection data={times()} order={order} window="5 Nov – 5 Dec 2026" />);
     expect(screen.queryByRole("columnheader", { name: /range end|state now/ })).toBeNull();
   });
@@ -393,7 +393,8 @@ describe("BugsSection", () => {
 
   it("words the inflow and outflow definitions with the period's phrase", async () => {
     showBugs(bugs());
-    expect(screen.getByText("Bugs created")).toHaveAccessibleDescription(
+    await userEvent.click(screen.getByRole("button", { name: "About Bugs created" }));
+    expect(screen.getByRole("dialog", { name: "Bugs created" })).toHaveTextContent(
       "Bugs created between 5 Nov and 5 Dec 2026, by creation date: the inflow.",
     );
   });

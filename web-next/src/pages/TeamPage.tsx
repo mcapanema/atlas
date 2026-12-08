@@ -68,7 +68,7 @@ export default function TeamPage() {
         <h1 className="text-2xl font-semibold tracking-tight">No teams yet</h1>
         <p className="text-muted-foreground">
           Teams arrive with the first sync.{" "}
-          <Link to="/connectors" className="underline underline-offset-4">
+          <Link to="/connectors" className="link">
             Open Connectors
           </Link>{" "}
           to set one up.
