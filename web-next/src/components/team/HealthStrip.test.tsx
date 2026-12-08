@@ -5,6 +5,12 @@ import { healthFixture } from "@/test/fixtures";
 import { HealthStrip } from "./HealthStrip";
 
 describe("HealthStrip", () => {
+  it("health heading sits outside its card", () => {
+    render(<HealthStrip health={healthFixture} days={30} />);
+    const h = screen.getByRole("heading", { level: 2, name: "Health" });
+    expect(h.closest('[data-slot="card"]')).toBeNull();
+  });
+
   it("shows band word and each component reason", () => {
     render(<HealthStrip health={healthFixture} days={30} />);
     const overall = screen.getByRole("group", { name: "Overall health" });

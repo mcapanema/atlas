@@ -180,7 +180,7 @@ function Setup({ data, teamId }: { data: BugMetrics; teamId: string }) {
     <Alert>
       <AlertTitle>{message}</AlertTitle>
       <AlertDescription>
-        <Link to={`/metric-rules?team=${teamId}`} className="underline underline-offset-4">
+        <Link to={`/metric-rules?team=${teamId}`} className="link">
           Map a bug label in Metric rules
         </Link>
       </AlertDescription>

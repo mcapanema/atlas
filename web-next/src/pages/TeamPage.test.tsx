@@ -567,6 +567,7 @@ describe("TeamPage", () => {
       "#work",
       "#health",
       "#now",
+      "#dora",
       "#flow",
       "#evidence",
     ]);

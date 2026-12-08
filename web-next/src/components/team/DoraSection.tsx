@@ -91,7 +91,7 @@ export function DoraSection({
         <p className="max-w-prose text-sm text-pretty text-muted-foreground">
           No repositories are mapped to this team, so delivery performance (DORA) isn&rsquo;t
           measured.{" "}
-          <Link to="/connectors" className="text-foreground underline underline-offset-4">
+          <Link to="/connectors" className="link text-foreground">
             Map a repository to this team on the Connectors page
           </Link>{" "}
           to measure it.
@@ -100,12 +100,12 @@ export function DoraSection({
     );
   }
   return (
-    <section aria-label="Delivery performance">
+    <section aria-label="Delivery performance" className="flex flex-col gap-4">
+      <SectionHeading>
+        <HelpLabel label={`Delivery performance (DORA, ${window})`} help={[SECTION_HELP]} />
+      </SectionHeading>
       <Card>
-        <CardContent className="flex flex-col gap-4">
-          <SectionHeading>
-            <HelpLabel label={`Delivery performance (DORA, ${window})`} help={[SECTION_HELP]} />
-          </SectionHeading>
+        <CardContent>
           <dl className="flex flex-wrap gap-x-6 gap-y-4">
             <Key
               label="Deploy frequency"

@@ -6,6 +6,26 @@ import { renderWithClient } from "@/test/render";
 import { DoraSection } from "./DoraSection";
 
 describe("DoraSection", () => {
+  it("heading sits outside the card when repositories are mapped", () => {
+    renderWithClient(<DoraSection data={doraFixture} window="30d" phrase="in the last 30 days" />);
+    const h = screen.getByRole("heading", { level: 2, name: /Delivery performance \(DORA/ });
+    expect(h.closest('[data-slot="card"]')).toBeNull();
+    expect(document.querySelector('[data-slot="card"]')).not.toBeNull();
+  });
+
+  it("heading sits outside any card with no repositories, and the link has the link look", () => {
+    renderWithClient(
+      <DoraSection
+        data={{ ...doraFixture, codebases: 0 }}
+        window="30d"
+        phrase="in the last 30 days"
+      />,
+    );
+    const h = screen.getByRole("heading", { level: 2, name: "Delivery performance (DORA)" });
+    expect(h.closest('[data-slot="card"]')).toBeNull();
+    expect(screen.getByRole("link", { name: /Connectors/ })).toHaveClass("link");
+  });
+
   it("links the connectors page when no repositories are mapped", () => {
     renderWithClient(
       <DoraSection

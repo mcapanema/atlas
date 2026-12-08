@@ -112,6 +112,7 @@ describe("FlowFigures", () => {
       name: "Not measured — set waiting states",
     });
     expect(link).toHaveAttribute("href", "/metric-rules");
+    expect(link).toHaveClass("link");
     expect(screen.queryByText("42%")).not.toBeInTheDocument();
   });
 

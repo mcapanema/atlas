@@ -46,7 +46,7 @@ function Row({ item, data, order }: { item: AgingItem; data: AgingWip; order: st
         <Link
           to={`/work-items/${item.work_item_id}`}
           title={item.title}
-          className="line-clamp-2 underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
+          className="link line-clamp-2"
         >
           {item.title}
         </Link>
@@ -95,7 +95,7 @@ export function AgingWorkSection({ data, order }: { data: AgingWip; order: strin
       </Table>
       {initial.length < data.items.length ? (
         <div>
-          <Button variant="ghost" size="sm" aria-expanded={all} onClick={() => setAll(!all)}>
+          <Button variant="outline" aria-expanded={all} onClick={() => setAll(!all)}>
             {all
               ? flagged.length > 0
                 ? "Show flagged only"

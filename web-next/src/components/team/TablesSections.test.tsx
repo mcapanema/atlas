@@ -41,6 +41,7 @@ describe("AgingWorkSection", () => {
     );
     const link = screen.getByRole("link", { name: "A very long title" });
     expect(link.className).toContain("line-clamp-2");
+    expect(link).toHaveClass("link");
     expect(link.getAttribute("title")).toBe("A very long title");
   });
 
@@ -75,6 +76,7 @@ describe("AgingWorkSection", () => {
       "aria-expanded",
       "false",
     );
+    expect(screen.getByRole("button", { name: "Show all 3" })).toHaveClass("border-border");
     fireEvent.click(screen.getByRole("button", { name: "Show all 3" }));
     expect(screen.getByText("Fine one")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show flagged only" })).toHaveAttribute(
@@ -104,11 +106,9 @@ describe("AgingWorkSection", () => {
     ).toBeTruthy();
   });
 
-  it("underlines aging item links", () => {
+  it("gives aging item links the shared link look", () => {
     inRouter(<AgingWorkSection data={aging([item()])} order={order} />);
-    expect(screen.getByRole("link", { name: "Fix the thing" }).className).toContain(
-      "decoration-muted-foreground/50",
-    );
+    expect(screen.getByRole("link", { name: "Fix the thing" })).toHaveClass("link");
   });
 
   it("offers no toggle when every row is already shown", () => {
@@ -396,10 +396,9 @@ describe("BugsSection", () => {
   it("points to Metric rules when no label counts as a bug", () => {
     showBugs(bugs({ state: "no_mapping" }));
     expect(screen.getByText("No label counts as a bug for this team.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Map a bug label/ })).toHaveAttribute(
-      "href",
-      "/metric-rules?team=t1",
-    );
+    const link = screen.getByRole("link", { name: /Map a bug label/ });
+    expect(link).toHaveAttribute("href", "/metric-rules?team=t1");
+    expect(link).toHaveClass("link");
   });
 
   it("names the labels searched when none matched", () => {

@@ -85,6 +85,7 @@ const SECTIONS = [
   { id: "work", label: "How work moves" },
   { id: "health", label: "Health" },
   { id: "now", label: "Right now" },
+  { id: "dora", label: "DORA" },
   { id: "flow", label: "Flow" },
   { id: "evidence", label: "Evidence" },
 ];

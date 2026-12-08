@@ -76,12 +76,12 @@ export function HealthStrip({
       ? null
       : compareToPrevious(score / 100, before / 100, "higher", days, "points");
   return (
-    <section aria-label="Delivery health">
+    <section aria-label="Delivery health" className="flex flex-col gap-4">
+      <SectionHeading>
+        <HelpLabel label="Health" help={[OVERALL_HELP]} />
+      </SectionHeading>
       <Card>
         <CardContent className="flex flex-col gap-4">
-          <SectionHeading>
-            <HelpLabel label="Health" help={[OVERALL_HELP]} />
-          </SectionHeading>
           {score == null || band == null ? (
             // The health floor (health_min_sample) leaves small or idle teams unscored.
             <p className="text-sm text-muted-foreground">

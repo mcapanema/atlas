@@ -136,6 +136,11 @@
   --status-breach: #f0675c;
 }
 
+/* The one look for a link inside body copy or a table; navigation (SectionNav) styles its own. */
+@utility link {
+  @apply underline decoration-muted-foreground/50 underline-offset-4 transition-colors hover:decoration-foreground;
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {

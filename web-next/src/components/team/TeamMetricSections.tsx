@@ -70,9 +70,12 @@ export function TeamMetricSections({
   const phrase = windowPhrase(view);
   return (
     <>
-      <QuerySection title="Delivery performance" query={dora}>
-        {(d) => <DoraSection data={d} window={windowText} phrase={phrase} />}
-      </QuerySection>
+      {/* The nav target is a wrapper, like #health and #flow, so it exists while DORA loads or fails. */}
+      <div id="dora" className="scroll-mt-16">
+        <QuerySection title="Delivery performance" query={dora}>
+          {(d) => <DoraSection data={d} window={windowText} phrase={phrase} />}
+        </QuerySection>
+      </div>
       <div id="flow" className="scroll-mt-16">
         <QuerySection title="Flow figures" query={metrics}>
           {(m) => (

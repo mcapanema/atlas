@@ -70,7 +70,7 @@ function CopySummary({ summary }: { summary: string }) {
   // sr-only status carries the polite announcement.
   return (
     <div className="flex min-w-32">
-      <Button variant="ghost" size="sm" className="w-full" onClick={() => void copy()}>
+      <Button variant="outline" className="w-full" onClick={() => void copy()}>
         {note || "Copy summary"}
       </Button>
       <span role="status" className="sr-only">
@@ -85,7 +85,7 @@ function ResetButton({ onReset }: { onReset: () => void }) {
     <Tooltip>
       <TooltipTrigger
         render={
-          <Button variant="ghost" size="sm" onClick={onReset}>
+          <Button variant="outline" onClick={onReset}>
             Reset
           </Button>
         }

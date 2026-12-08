@@ -126,7 +126,7 @@ function percentileTrend(
 
 function NotMeasuredLink() {
   return (
-    <Link to="/metric-rules" className="font-sans text-sm font-normal underline underline-offset-4">
+    <Link to="/metric-rules" className="link font-sans text-sm font-normal">
       Not measured — set waiting states
     </Link>
   );

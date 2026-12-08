@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { MetricsFilters } from "@/api/metrics";
 import type { Team } from "@/api/teams";
+import { cn } from "cn";
+import { buttonVariants } from "@/components/ui/button";
 import { renderWithClient } from "@/test/render";
 import { TeamHeader } from "./TeamHeader";
 
@@ -30,6 +32,18 @@ function show(
   );
   return onFiltersChange;
 }
+
+describe("TeamHeader actions", () => {
+  it("header actions are one button style", () => {
+    show([], vi.fn(), { types: ["bug"] }, "Alpha: 3 done");
+    // Merged as Button merges them: border-border replaces the base border-transparent.
+    const outline = cn(buttonVariants({ variant: "outline" })).split(/\s+/);
+    for (const name of ["Copy summary", "Reset"]) {
+      const classes = screen.getByRole("button", { name }).className.split(/\s+/);
+      for (const c of outline) expect(classes).toContain(c);
+    }
+  });
+});
 
 describe("TeamHeader headline", () => {
   it("reserves three lines so the page below does not shift when it arrives", () => {

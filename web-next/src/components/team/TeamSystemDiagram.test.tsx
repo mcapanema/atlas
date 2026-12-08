@@ -310,10 +310,9 @@ it("the diagram's forecast links to its details", () => {
   const sys = { ...base, arrivalsPerWeek: 63, completionsPerWeek: 69 };
   render(<TeamSystemDiagram system={sys} />);
   const node = items()[4];
-  expect(within(node).getByRole("link", { name: "Forecast details" })).toHaveAttribute(
-    "href",
-    "#now",
-  );
+  const details = within(node).getByRole("link", { name: "Forecast details" });
+  expect(details).toHaveAttribute("href", "#now");
+  expect(details).toHaveClass("link");
   expect(within(node).queryByText("Assumes no new work")).not.toBeInTheDocument();
   expect(node.textContent).not.toContain("shrinks by about");
   expect(within(node).queryByText("Low confidence")).not.toBeInTheDocument();
