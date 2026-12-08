@@ -45,6 +45,22 @@ describe("AgingWorkSection", () => {
     expect(link.getAttribute("title")).toBe("A very long title");
   });
 
+  it("phone rows carry state, age and flag under the title", () => {
+    inRouter(
+      <AgingWorkSection
+        data={aging([item({ over_percentile: true, blocked: true, type: "bug" })])}
+        order={order}
+      />,
+    );
+    const titleCell = screen.getByRole("link", { name: "Fix the thing" }).closest("td")!;
+    const line = titleCell.querySelector(".sm\\:hidden") as HTMLElement;
+    expect(line).not.toBeNull();
+    for (const text of ["In Review", "5d", "Past P85", "Blocked", "Bug"]) {
+      expect(within(line).getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.getByRole("columnheader", { name: "State" })).toHaveClass("max-sm:hidden");
+  });
+
   it("AgingWorkSection marks items past P85 with text", () => {
     inRouter(
       <AgingWorkSection
@@ -56,10 +72,11 @@ describe("AgingWorkSection", () => {
         order={order}
       />,
     );
-    expect(screen.getByText("Past P85")).toBeInTheDocument();
-    expect(screen.getByText("Past P50")).toBeInTheDocument();
-    expect(screen.getByText("Blocked")).toBeInTheDocument();
-    expect(screen.getByText("Bug")).toBeInTheDocument();
+    // Each appears twice: the desktop cell and the phone line.
+    expect(screen.getAllByText("Past P85")).toHaveLength(2);
+    expect(screen.getAllByText("Past P50")).toHaveLength(2);
+    expect(screen.getAllByText("Blocked")).toHaveLength(2);
+    expect(screen.getAllByText("Bug")).toHaveLength(2);
   });
 
   it("shows only flagged rows first, and all after the toggle", () => {

@@ -38,8 +38,20 @@ function flag(item: AgingItem, percentile: number): string | null {
   return item.over_median ? "Past P50" : null;
 }
 
+function Marks({ item }: { item: AgingItem }) {
+  return (
+    <>
+      {item.blocked ? <BandWord tone="breach">Blocked</BandWord> : null}
+      {item.type === "bug" ? <span className="text-xs text-muted-foreground">Bug</span> : null}
+    </>
+  );
+}
+
 function Row({ item, data, order }: { item: AgingItem; data: AgingWip; order: string[] }) {
   const past = flag(item, data.percentile);
+  const flagWord = past ? (
+    <BandWord tone={item.over_percentile ? "breach" : "watch"}>{past}</BandWord>
+  ) : null;
   return (
     <TableRow>
       <TableCell variant="wrap">
@@ -50,18 +62,24 @@ function Row({ item, data, order }: { item: AgingItem; data: AgingWip; order: st
         >
           {item.title}
         </Link>
-      </TableCell>
-      <TableCell>
-        <span className="flex flex-wrap items-center gap-2">
+        {/* On a phone the State, Age and Flag columns fold into this line. */}
+        <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:hidden">
           <StateBadge state={item.state} order={order} />
-          {item.blocked ? <BandWord tone="breach">Blocked</BandWord> : null}
-          {item.type === "bug" ? <span className="text-xs text-muted-foreground">Bug</span> : null}
+          <Marks item={item} />
+          <span>{formatSeconds(item.age_seconds)}</span>
+          {flagWord}
         </span>
       </TableCell>
-      <TableCell variant="figure">{formatSeconds(item.age_seconds)}</TableCell>
-      <TableCell>
-        {past ? <BandWord tone={item.over_percentile ? "breach" : "watch"}>{past}</BandWord> : null}
+      <TableCell className="max-sm:hidden">
+        <span className="flex flex-wrap items-center gap-2">
+          <StateBadge state={item.state} order={order} />
+          <Marks item={item} />
+        </span>
       </TableCell>
+      <TableCell variant="figure" className="max-sm:hidden">
+        {formatSeconds(item.age_seconds)}
+      </TableCell>
+      <TableCell className="max-sm:hidden">{flagWord}</TableCell>
     </TableRow>
   );
 }
@@ -82,9 +100,9 @@ export function AgingWorkSection({ data, order }: { data: AgingWip; order: strin
         <TableHeader>
           <TableRow>
             <TableHead>Item</TableHead>
-            <TableHead>State</TableHead>
-            <TableHead className="text-right">Age</TableHead>
-            <TableHead>Flag</TableHead>
+            <TableHead className="max-sm:hidden">State</TableHead>
+            <TableHead className="text-right max-sm:hidden">Age</TableHead>
+            <TableHead className="max-sm:hidden">Flag</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
