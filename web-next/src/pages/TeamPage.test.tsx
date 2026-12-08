@@ -952,9 +952,7 @@ describe("TeamPage window", () => {
         /^Based on \d+ completions in the last 90 days, whatever period is selected above/,
       ),
     ).toBeVisible();
-    for (const sentence of ["Started and not yet finished, as of today."]) {
-      expect(screen.getByText(sentence)).toBeVisible();
-    }
+    expect(screen.getByText(/^Started and not yet finished, as of today\./)).toBeVisible();
   }
 
   /** The previous-period requests (flow, bugs, health): explicit dates before the page's period. */

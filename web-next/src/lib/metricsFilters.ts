@@ -95,14 +95,17 @@ export function periodText(
   filters: MetricsFilters,
   window: { window_start: string; window_end: string } | undefined,
 ): string | null {
-  if (filters.start && filters.end) return formatRange(filters.start, filters.end);
+  if (filters.start && filters.end) {
+    const n = periodDays(filters);
+    return `${formatRange(filters.start, filters.end)} · ${n} ${n === 1 ? "day" : "days"}`;
+  }
   if (!window) return null;
   const days = filters.windowDays ?? STATS_WINDOW_DAYS;
   return `Last ${days} days · ${formatRange(window.window_start, window.window_end)}`;
 }
 
 /** Local-calendar `YYYY-MM-DD` (never toISOString, which is UTC and shifts the day). */
-function localIso(d: Date): string {
+export function localIso(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }

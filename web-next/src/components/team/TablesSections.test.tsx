@@ -97,6 +97,13 @@ describe("AgingWorkSection", () => {
     expect(screen.getAllByRole("link")).toHaveLength(7);
   });
 
+  it("in progress names the flag baseline", () => {
+    inRouter(<AgingWorkSection data={aging([item()])} order={order} />);
+    expect(
+      screen.getByText(/Flags compare each item's age with cycle times of the last 90 days\./),
+    ).toBeTruthy();
+  });
+
   it("underlines aging item links", () => {
     inRouter(<AgingWorkSection data={aging([item()])} order={order} />);
     expect(screen.getByRole("link", { name: "Fix the thing" }).className).toContain(
@@ -122,7 +129,7 @@ describe("AgingWorkSection", () => {
   it("explains a median-only flag for a P50 team percentile", () => {
     inRouter(<AgingWorkSection data={aging([item()], 50)} order={order} />);
     expect(screen.getByRole("heading", { name: "In progress now" })).toBeInTheDocument();
-    expect(screen.getByText("Started and not yet finished, as of today.")).toBeInTheDocument();
+    expect(screen.getByText(/^Started and not yet finished, as of today\./)).toBeInTheDocument();
   });
 });
 

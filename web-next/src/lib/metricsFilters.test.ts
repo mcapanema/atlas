@@ -71,8 +71,20 @@ describe("periodText", () => {
 
   it("names a custom range by its own dates, window or not", () => {
     const filters = { start: "2026-05-01", end: "2026-05-31" };
-    expect(periodText(filters, window)).toBe("1 May – 31 May 2026");
-    expect(periodText(filters, undefined)).toBe("1 May – 31 May 2026");
+    expect(periodText(filters, window)).toBe("1 May – 31 May 2026 · 31 days");
+    expect(periodText(filters, undefined)).toBe("1 May – 31 May 2026 · 31 days");
+  });
+
+  it("a range names its length", () => {
+    expect(periodText({ start: "2026-11-08", end: "2026-12-07" }, undefined)).toBe(
+      "8 Nov – 7 Dec 2026 · 30 days",
+    );
+  });
+
+  it("a one-day range says 1 day", () => {
+    expect(periodText({ start: "2026-12-07", end: "2026-12-07" }, undefined)).toBe(
+      "7 Dec – 7 Dec 2026 · 1 day",
+    );
   });
 
   it("names a preset by its length and the window the API resolved", () => {

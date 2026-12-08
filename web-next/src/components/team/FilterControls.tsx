@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { localIso } from "@/lib/metricsFilters";
 import { STATS_WINDOW_DAYS } from "@/lib/windows";
 
 const PERIODS = [
@@ -26,8 +27,6 @@ const PERIODS = [
 ];
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-const DAY_MS = 86_400_000;
-const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Window preset select, plus numeric start/end inputs while a custom range is set. */
 export function PeriodControl({
@@ -43,8 +42,9 @@ export function PeriodControl({
   const pick = (next: string | null) => {
     if (next !== "custom") return onChange({ ...itemFilters, windowDays: Number(next) });
     const today = new Date();
-    const from = new Date(today.getTime() - STATS_WINDOW_DAYS * DAY_MS);
-    onChange({ ...itemFilters, start: isoDay(from), end: isoDay(today) });
+    const days = windowDays ?? STATS_WINDOW_DAYS;
+    const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1));
+    onChange({ ...itemFilters, start: localIso(from), end: localIso(today) });
   };
   const setBound = (bound: "start" | "end", next: string) => {
     if (!ISO_DAY.test(next) || !start || !end) return;
