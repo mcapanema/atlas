@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { DeliveryHealth, FlowMetrics } from "../api/metrics";
 import { teamHeadline, worstRegression } from "./headline";
-import type { TeamSystem } from "./teamSystem";
+import type { StageReading, TeamSystem } from "./teamSystem";
 
 const sys = (o: Partial<TeamSystem>): TeamSystem => ({
   arrivalsPerWeek: 3,
@@ -19,6 +19,17 @@ const sys = (o: Partial<TeamSystem>): TeamSystem => ({
   minSample: 5,
   ...o,
 });
+const stg = (state: string, medianSeconds: number, items: number): StageReading => ({
+  state,
+  wip: 0,
+  medianSeconds,
+  share: 0,
+  isWait: false,
+  isBottleneck: false,
+  items,
+});
+const slow = [stg("In Review", 18 * 3600, 40), stg("Waiting for Deploy", 44 * 3600, 12)];
+const CLAUSE = "Waiting for Deploy holds items longest, 1d 20h typical.";
 const healthy = { band: "healthy", score: 96.8 } as DeliveryHealth;
 const calm = { regression: null, bugSpike: null, comparedWith: "the previous 30 days" };
 const worse = { ...calm, regression: "Lead time P50 up 80%" };
@@ -30,30 +41,45 @@ describe("teamHeadline", () => {
       "The backlog is growing: arrivals outpace completions.",
     );
   });
-  it("names the bottleneck for a healthy team", () => {
-    expect(teamHeadline(sys({ bottleneck: "In Review" }), healthy, calm)).toEqual({
+  it("calm headline names the slowest stage", () => {
+    expect(teamHeadline(sys({ stages: slow }), healthy, calm)).toEqual({
       risk: null,
-      rest: "Healthy (97), watch the In Review queue.",
+      rest: `Healthy (97). ${CLAUSE}`,
     });
   });
-  it("names the bottleneck as the constraint without a healthy band", () => {
-    expect(teamHeadline(sys({ bottleneck: "In Review" }), undefined, calm).rest).toBe(
-      "In Review is the constraint and it sets the forecast.",
-    );
+  it("calm headline without a healthy band is the clause alone", () => {
+    expect(teamHeadline(sys({ stages: slow }), undefined, calm).rest).toBe(CLAUSE);
+  });
+  it("calm and healthy without a qualifying stage says only the score", () => {
+    const few = sys({ stages: [stg("Blocked", 9999, 1)] });
+    expect(teamHeadline(few, healthy, calm).rest).toBe("Healthy (97).");
   });
   it("leads with a flat backlog", () => {
     const flat = sys({
       arrivalsPerWeek: 5,
       completionsPerWeek: 5.2,
       forecastRemaining: 40,
-      bottleneck: "In Review",
+      stages: slow,
     });
     expect(teamHeadline(flat, healthy, worse)).toEqual({
       risk: "The backlog isn't shrinking: arrivals keep pace with completions.",
-      rest: "Health scores 97 but doesn't score the backlog trend; In Review holds the most in-progress time.",
+      rest: `Health scores 97 but doesn't score the backlog trend; ${CLAUSE}`,
     });
-    expect(teamHeadline({ ...flat, bottleneck: null }, healthy, worse).rest).toBe(
+  });
+  it("no qualifying stage leaves the clause out", () => {
+    const flat = sys({
+      arrivalsPerWeek: 5,
+      completionsPerWeek: 5.2,
+      forecastRemaining: 40,
+      stages: [stg("Blocked", 9999, 1)],
+    });
+    expect(teamHeadline(flat, healthy, worse).rest).toBe(
       "Health scores 97 but doesn't score the backlog trend.",
+    );
+  });
+  it("risk rest ends with the slowest stage", () => {
+    expect(teamHeadline(sys({ stages: slow }), healthy, worse).rest).toBe(
+      `Health still scores 97; ${CLAUSE}`,
     );
   });
   it("leads with a growing backlog", () => {
@@ -82,17 +108,17 @@ describe("teamHeadline", () => {
     const shrink = sys({ arrivalsPerWeek: 3, completionsPerWeek: 5, forecastRemaining: 40 });
     expect(teamHeadline(shrink, healthy, calm).risk).toBeNull();
   });
-  it("without a bottleneck says flow is steady", () => {
-    expect(teamHeadline(sys({}), healthy, calm)).toEqual({ risk: null, rest: "Flow is steady." });
+  it("without a stage says flow is steady", () => {
+    expect(teamHeadline(sys({}), undefined, calm)).toEqual({ risk: null, rest: "Flow is steady." });
   });
   it("leads with the worst regression and names the comparison", () => {
-    expect(teamHeadline(sys({ bottleneck: "In Review" }), healthy, worse)).toEqual({
+    expect(teamHeadline(sys({ stages: slow }), healthy, worse)).toEqual({
       risk: "Lead time P50 up 80% vs the previous 30 days.",
-      rest: "Health still scores 97; In Review holds the most in-progress time.",
+      rest: `Health still scores 97; ${CLAUSE}`,
     });
   });
   it("never says Healthy while something got worse", () => {
-    const { risk, rest } = teamHeadline(sys({ bottleneck: "In Review" }), healthy, worse);
+    const { risk, rest } = teamHeadline(sys({ stages: slow }), healthy, worse);
     expect(`${risk} ${rest}`).not.toContain("Healthy");
   });
   it("joins a regression and a bug spike in one risk sentence", () => {
@@ -102,30 +128,13 @@ describe("teamHeadline", () => {
     );
     expect(teamHeadline(sys({}), healthy, { ...calm, bugSpike: spike }).risk).toBe(`${spike}.`);
   });
-  it("names the split when nothing got worse", () => {
-    const split = sys({ split: ["In Progress", "In Review"] });
-    expect(teamHeadline(split, healthy, calm)).toEqual({
-      risk: null,
-      rest: "Healthy (97), In Progress and In Review split the in-progress time.",
-    });
-    expect(teamHeadline(split, undefined, calm).rest).toBe(
-      "In Progress and In Review split the in-progress time.",
-    );
-  });
-  it("says the time splits when there is no single bottleneck", () => {
-    expect(teamHeadline(sys({ split: ["In Progress", "In Review"] }), healthy, worse).rest).toBe(
-      "Health still scores 97; In Progress and In Review split the in-progress time.",
-    );
-  });
   it("keeps health out of the risk headline unless healthy", () => {
     const warn = { band: "warning", score: 60 } as DeliveryHealth;
-    const split = sys({ split: ["In Progress", "In Review"] });
-    expect(teamHeadline(split, warn, worse).rest).toBe(
-      "In Progress and In Review split the in-progress time.",
+    const some = sys({ stages: slow });
+    expect(teamHeadline(some, warn, worse).rest).toBe(CLAUSE);
+    expect(teamHeadline(some, { band: "healthy", score: null } as DeliveryHealth, worse).rest).toBe(
+      CLAUSE,
     );
-    expect(
-      teamHeadline(split, { band: "healthy", score: null } as DeliveryHealth, worse).rest,
-    ).toBe("In Progress and In Review split the in-progress time.");
     expect(teamHeadline(sys({}), healthy, worse).rest).toBe("Health still scores 97.");
   });
 });

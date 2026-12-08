@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { Forecast } from "../api/forecasts";
 import type { BugMetrics, FlowHistory, FlowMetrics, StateTimes } from "../api/metrics";
-import { deriveTeamSystem, periodBottleneck } from "./teamSystem";
+import { deriveTeamSystem, periodBottleneck, slowestStage } from "./teamSystem";
+import type { StageReading, TeamSystem } from "./teamSystem";
 
 const stage = (state: string, share: number) => ({ state, share });
 
@@ -216,5 +217,22 @@ describe("deriveTeamSystem", () => {
     ).toBeNull();
     const forecast = { completion: { p85_date: "2026-12-20" } } as Forecast;
     expect(deriveTeamSystem({ ...base, forecast }).forecastP85).toBe("2026-12-20");
+  });
+});
+
+describe("slowestStage", () => {
+  const st = (state: string, medianSeconds: number, items: number) =>
+    ({ state, medianSeconds, items }) as StageReading;
+  const sys = (stages: StageReading[]) => ({ stages, minSample: 5 }) as TeamSystem;
+  it("picks the largest median among stages with enough items", () => {
+    const s = sys([st("In Review", 18 * 3600, 40), st("Waiting for Deploy", 44 * 3600, 12)]);
+    expect(slowestStage(s)?.state).toBe("Waiting for Deploy");
+  });
+  it("skips stages below the sample floor", () => {
+    const s = sys([st("In Review", 18 * 3600, 40), st("Blocked", 44 * 86400, 1)]);
+    expect(slowestStage(s)?.state).toBe("In Review");
+  });
+  it("is null without stages", () => {
+    expect(slowestStage(sys([]))).toBeNull();
   });
 });

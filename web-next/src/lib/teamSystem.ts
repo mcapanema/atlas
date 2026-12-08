@@ -62,6 +62,16 @@ function bugShare(bugs: BugMetrics | undefined): number | null {
   return total > 0 ? bugs.completed / total : null;
 }
 
+/** The stage with the largest median among those backed by at least `minSample` items; null when none is. */
+export function slowestStage({ stages, minSample }: TeamSystem): StageReading | null {
+  return stages
+    .filter((s) => s.items >= minSample)
+    .reduce<StageReading | null>(
+      (best, s) => (!best || s.medianSeconds > best.medianSeconds ? s : best),
+      null,
+    );
+}
+
 /** A state must lead the next by this much share of in-progress time to be named the bottleneck. */
 export const BOTTLENECK_MARGIN = 0.05;
 

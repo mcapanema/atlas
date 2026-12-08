@@ -306,7 +306,9 @@ describe("TeamPage", () => {
   it("renders the headline and the diagram", async () => {
     stubApi({ shrinking: true });
     show("/teams?team=t1");
-    expect(await screen.findByText(/In Review is the constraint/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/In Review holds items longest, 1d typical\./),
+    ).toBeInTheDocument();
     const diagram = screen.getByRole("list", { name: /how work moves/i });
     expect(within(diagram).getByText("Bottleneck")).toBeInTheDocument();
     expect(screen.getByText("Last 30 days · 5 Nov – 5 Dec 2026")).toBeInTheDocument();
@@ -324,7 +326,7 @@ describe("TeamPage", () => {
     expect(
       await screen.findByText(/Lead time P85 up 100% \(3d 12h → 7d\) vs the previous 31 days\./),
     ).toBeVisible();
-    expect(screen.getByText(/In Review holds the most in-progress time\./)).toBeVisible();
+    expect(screen.getByText(/In Review holds items longest, 1d typical\./)).toBeVisible();
   });
 
   it("says Right now is today, not the range", async () => {
@@ -788,7 +790,7 @@ describe("TeamPage", () => {
       try {
         await vi.advanceTimersByTimeAsync(1_000);
         expect(screen.queryByRole("list", { name: /how work moves/i })).not.toBeInTheDocument();
-        expect(screen.queryByText(/is the constraint|Healthy \(/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/holds items longest|Healthy \(/)).not.toBeInTheDocument();
       } finally {
         vi.useRealTimers();
       }
@@ -802,7 +804,7 @@ describe("TeamPage", () => {
     vi.useFakeTimers();
     try {
       await vi.advanceTimersByTimeAsync(1_000);
-      expect(screen.queryByText(/is the constraint|Healthy \(/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/holds items longest|Healthy \(/)).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -815,9 +817,7 @@ describe("TeamPage", () => {
     vi.useFakeTimers();
     try {
       await vi.advanceTimersByTimeAsync(1_000);
-      expect(
-        screen.queryByText(/is the constraint|Healthy \(|holds the most/),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/holds items longest|Healthy \(/)).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -826,13 +826,13 @@ describe("TeamPage", () => {
   it("holds the headline while the bugs of a changed period are still the old period's", async () => {
     stubApi({ hanging: "/api/metrics/bugs?team_id=t1&start=2026-11-10", shrinking: true });
     show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
-    expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();
+    expect(await screen.findByText(/holds items longest/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Range start"), { target: { value: "2026-11-10" } });
     await waitFor(() => expect(search()).toContain("start=2026-11-10"));
     vi.useFakeTimers();
     try {
       await vi.advanceTimersByTimeAsync(1_000);
-      expect(screen.queryByText(/is the constraint/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/holds items longest/)).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -841,14 +841,14 @@ describe("TeamPage", () => {
   it("still writes the headline, without a regression, when the previous period fails", async () => {
     stubApi({ failing: "start=2026-10", shrinking: true });
     show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
-    expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();
+    expect(await screen.findByText(/holds items longest/)).toBeInTheDocument();
     expect(screen.queryByText(/vs the previous/)).not.toBeInTheDocument();
   });
 
   it("still writes the headline when health fails to load", async () => {
     stubApi({ failing: "/api/metrics/health", shrinking: true });
     show("/teams?team=t1");
-    expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();
+    expect(await screen.findByText(/holds items longest/)).toBeInTheDocument();
   });
 
   it("shows Sync for a team as the API returns it, with an external id and no tracker", async () => {
@@ -866,7 +866,7 @@ describe("TeamPage", () => {
     stubApi({ shrinking: true });
     show("/teams?team=t2");
     expect(await screen.findByRole("heading", { level: 1, name: "Beta" })).toBeVisible();
-    expect(await screen.findByText(/is the constraint/)).toBeInTheDocument();
+    expect(await screen.findByText(/holds items longest/)).toBeInTheDocument();
   });
 
   it("rejects a range whose start passes its end", async () => {
