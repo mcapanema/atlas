@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
@@ -193,17 +194,18 @@ describe("FlowFigures", () => {
       ],
     };
     for (const [label, helps] of Object.entries(labels)) {
-      const trigger = screen.getByText(label);
-      expect(trigger).not.toHaveAttribute("tabindex");
-      expect(trigger).toHaveAccessibleDescription(helps.join(" "));
+      await userEvent.click(screen.getByRole("button", { name: `About ${label}` }));
+      for (const h of helps) expect(await screen.findByText(h)).toBeVisible();
+      await userEvent.keyboard("{Escape}");
     }
   });
 
   it("words a custom range as dates, not as a duration", async () => {
     show(true, true, flowMetricsFixture, "between 5 Nov and 5 Dec 2026");
-    expect(screen.getByText("Throughput")).toHaveAccessibleDescription(
-      /^Work items completed between 5 Nov and 5 Dec 2026\./,
-    );
+    await userEvent.click(screen.getByRole("button", { name: "About Throughput" }));
+    expect(
+      await screen.findByText(/^Work items completed between 5 Nov and 5 Dec 2026\./),
+    ).toBeVisible();
   });
 
   it("shows P50 and P85 side by side at the same size", () => {

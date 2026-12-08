@@ -26,6 +26,11 @@ describe("StatTile", () => {
     expect(screen.getByText("trend slot")).toBeInTheDocument();
   });
 
+  it("has an info button named for its label", () => {
+    show();
+    expect(screen.getByRole("button", { name: "About Throughput" })).toBeInTheDocument();
+  });
+
   it.each([
     ["better", "text-status-healthy"],
     ["worse", "text-status-watch"],

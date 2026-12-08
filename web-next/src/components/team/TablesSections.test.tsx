@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
@@ -130,7 +131,7 @@ describe("AgingWorkSection", () => {
 
   it("offers no toggle when every row is already shown", () => {
     inRouter(<AgingWorkSection data={aging([item()])} order={order} />);
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Show/ })).not.toBeInTheDocument();
   });
 
   it("shows no assignee and links each item to its detail page", () => {
@@ -386,7 +387,7 @@ describe("BugsSection", () => {
 
   it("says its help covers the period", async () => {
     render(<StateTimeSection data={times()} order={order} window="30d" />);
-    fireEvent.focus(screen.getByText("Time in state"));
+    await userEvent.click(screen.getByRole("button", { name: "About Time in state" }));
     expect(await screen.findByText(/completed in the period spent/)).toBeInTheDocument();
   });
 

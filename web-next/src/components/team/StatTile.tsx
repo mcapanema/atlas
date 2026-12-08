@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Delta } from "@/lib/deltas";
 import { DeltaRow } from "./DeltaRow";
-import { HelpLabel } from "./HelpLabel";
+import { InfoButton } from "./InfoButton";
 
 /**
  * One flow figure: label, value (or `figures`, e.g. a P50/P85 pair carrying its own changes),
@@ -30,8 +30,9 @@ export function StatTile({
     <article aria-label={label}>
       <Card size="sm">
         <CardContent className="flex flex-col gap-2">
-          <div className="text-sm text-muted-foreground">
-            <HelpLabel label={label} help={help} focusable={false} />
+          <div className="flex items-center gap-1 text-sm text-muted-foreground">
+            {label}
+            <InfoButton label={label} help={help} />
           </div>
           {figures ?? (
             <span className="font-mono text-3xl font-semibold tabular-nums">{value}</span>

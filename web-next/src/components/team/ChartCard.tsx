@@ -4,7 +4,7 @@ import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { HelpLabel } from "./HelpLabel";
+import { InfoButton } from "./InfoButton";
 
 /** A page section's h2: one step above the 14px card titles. */
 export function SectionHeading({ id, children }: { id?: string; children: ReactNode }) {
@@ -44,7 +44,7 @@ export function ChartGroup({
 
 /**
  * A titled section card: the title (an h3 by default, an h4 inside a nested ChartGroup) has its
- * definition on hover and focus; `description` is the same idea in one visible line.
+ * definition behind an info button; `description` is the same idea in one visible line.
  */
 export function ChartCard({
   title,
@@ -70,9 +70,8 @@ export function ChartCard({
       <Card>
         <CardContent className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Heading className="text-sm font-medium">
-              <HelpLabel label={title} help={help} />
-            </Heading>
+            <Heading className="text-sm font-medium">{title}</Heading>
+            <InfoButton label={title} help={help} />
             {window ? <Badge variant="outline">{window}</Badge> : null}
           </div>
           {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}

@@ -5,7 +5,7 @@ import { componentHelp, componentLabel, plainReason } from "@/lib/health";
 import { SectionHeading } from "./ChartCard";
 import { BandWord, ScoreBar, type Tone } from "./BandWord";
 import { DeltaRow } from "./DeltaRow";
-import { HelpLabel } from "./HelpLabel";
+import { InfoButton } from "./InfoButton";
 
 type Band = HealthComponent["band"];
 
@@ -30,8 +30,9 @@ function Component({ c }: { c: HealthComponent }) {
   return (
     <li className="flex min-w-0 flex-col gap-1">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-sm">
-          {help ? <HelpLabel label={label} help={[help]} focusable={false} /> : label}
+        <span className="flex items-center gap-1 text-sm">
+          {label}
+          {help ? <InfoButton label={label} help={[help]} /> : null}
         </span>
         <span className="font-mono text-sm tabular-nums">
           {c.score}
@@ -77,9 +78,10 @@ export function HealthStrip({
       : compareToPrevious(score / 100, before / 100, "higher", days, "points");
   return (
     <section aria-label="Delivery health" className="flex flex-col gap-4">
-      <SectionHeading>
-        <HelpLabel label="Health" help={[OVERALL_HELP]} />
-      </SectionHeading>
+      <div className="flex items-center gap-1">
+        <SectionHeading>Health</SectionHeading>
+        <InfoButton label="Health" help={[OVERALL_HELP]} />
+      </div>
       <Card>
         <CardContent className="flex flex-col gap-4">
           {score == null || band == null ? (

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import type { FlowHistory } from "@/api/metrics";
@@ -252,7 +253,7 @@ describe("LeadTimeCharts", () => {
 
   it("no longer says the distribution's percentiles can differ from the figures", async () => {
     render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={[]} chartLabel="30d" />);
-    fireEvent.focus(screen.getByText("Lead time distribution"));
+    await userEvent.click(screen.getByRole("button", { name: "About Lead time distribution" }));
     expect(
       await screen.findByText(/The dashed lines mark the exact P50 and P85/),
     ).toBeInTheDocument();
