@@ -11,6 +11,7 @@ import {
   backlogShrinks,
   forecastMeaning,
   netFlowDetail,
+  netPaceEstimate,
   NO_NEW_WORK,
   onlyIfNothingArrives,
   rateMeaning,
@@ -190,17 +191,20 @@ function ForecastDate({
   basisDays,
   clears,
   netDetail,
+  estimate,
 }: {
   date: string;
   remaining: number | null;
   basisDays: number | null;
   clears: boolean | null;
   netDetail: string | null;
+  estimate: string | null;
 }) {
   const wontClear = clears === false;
   return (
     <>
       {wontClear ? <p className="text-sm font-medium">{WONT_CLEAR}</p> : <Figure>{date}</Figure>}
+      {estimate ? <Sub wide>{estimate}</Sub> : null}
       {forecastSentence({ date, remaining, basisDays, wontClear })}
       {netDetail ? <Sub wide>{netDetail}</Sub> : null}
     </>
@@ -213,6 +217,7 @@ function Forecast({
   basisDays,
   confidence,
   netDetail: netDetailIfAny,
+  estimate: estimateIfAny,
   clears,
   failure,
 }: {
@@ -221,10 +226,13 @@ function Forecast({
   basisDays: number | null;
   confidence?: ForecastConfidence;
   netDetail: string | null;
+  estimate: string | null;
   clears: boolean | null;
   failure?: Failure;
 }) {
-  const netDetail = shownOnlyWithDate(netDetailIfAny, { date, remaining, failed: !!failure });
+  const shown = { date, remaining, failed: !!failure };
+  const netDetail = shownOnlyWithDate(netDetailIfAny, shown);
+  const estimate = shownOnlyWithDate(estimateIfAny, shown);
   let body: ReactNode;
   if (failure) body = <LoadFailed failure={failure} />;
   else if (remaining === 0)
@@ -239,6 +247,7 @@ function Forecast({
         basisDays={basisDays}
         clears={clears}
         netDetail={netDetail}
+        estimate={estimate}
       />
     );
   }
@@ -317,6 +326,11 @@ export function TeamSystemDiagram({
           basisDays={system.forecastBasisDays}
           confidence={confidence}
           netDetail={netFlowDetail(system.arrivalsPerWeek, system.completionsPerWeek)}
+          estimate={netPaceEstimate(
+            system.forecastRemaining,
+            system.arrivalsPerWeek,
+            system.completionsPerWeek,
+          )}
           clears={backlogShrinks(system.arrivalsPerWeek, system.completionsPerWeek)}
           failure={forecastFailure}
         />

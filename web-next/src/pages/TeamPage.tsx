@@ -43,7 +43,7 @@ import {
   rangeEnd,
 } from "@/lib/metricsFilters";
 import { pageSummary } from "@/lib/summary";
-import { backlogShrinks, netFlowDetail } from "@/lib/meaning";
+import { backlogShrinks, netFlowDetail, netPaceEstimate } from "@/lib/meaning";
 import { forecastConfidence, freshness, type ForecastConfidence } from "@/lib/readings";
 import { deriveTeamSystem, type TeamSystem } from "@/lib/teamSystem";
 
@@ -194,6 +194,7 @@ function summaryOf(i: {
   forecast: Q<Forecast>;
   clears: boolean | null;
   confidence: ForecastConfidence | undefined;
+  estimate: string | null;
 }) {
   return pageSummary({
     team: i.team,
@@ -204,6 +205,7 @@ function summaryOf(i: {
     clears: i.clears,
     ranged: isRanged(i.filters),
     lowConfidence: i.confidence?.level === "low",
+    estimate: i.estimate,
   });
 }
 
@@ -253,6 +255,9 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const headline = headlineOf(system, view, { health, metrics, previous: previousFlow, bugs });
   const clears = clearsOf(system, forecast);
   const confidence = confidenceOf(forecast, accuracy);
+  const estimate = system
+    ? netPaceEstimate(system.forecastRemaining, system.arrivalsPerWeek, system.completionsPerWeek)
+    : null;
   const summary = summaryOf({
     team: team.name,
     filters,
@@ -262,6 +267,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
     forecast,
     clears,
     confidence,
+    estimate,
   });
   const { regression, comparedWith } = signalsOf(view, metrics.data, previousFlow.data, undefined);
 
@@ -331,6 +337,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           order={stateOrder}
           forecast={forecast}
           netNote={system ? netFlowDetail(system.arrivalsPerWeek, system.completionsPerWeek) : null}
+          estimate={estimate}
           clears={clears}
         />
         <TeamMetricSections scope={scope} view={view} previous={previousFlow} />

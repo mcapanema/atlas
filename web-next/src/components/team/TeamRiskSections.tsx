@@ -19,9 +19,12 @@ export function TeamRiskSections({
   order,
   forecast,
   netNote,
+  estimate,
   clears,
   ranged,
 }: {
+  /** Net-pace estimate for the forecast's P85 date, when worth saying. */
+  estimate?: string | null;
   /** A custom range is selected: say these cards ignore it. */
   ranged: boolean;
   /** False when the backlog isn't shrinking at this pace. */
@@ -52,6 +55,7 @@ export function TeamRiskSections({
         filters={items}
         forecast={forecast}
         netNote={netNote}
+        estimate={estimate}
         clears={clears}
         ranged={ranged}
       />

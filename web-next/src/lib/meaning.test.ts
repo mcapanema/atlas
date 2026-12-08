@@ -4,6 +4,7 @@ import {
   backlogShrinks,
   forecastMeaning,
   netFlowDetail,
+  netPaceEstimate,
   onlyIfNothingArrives,
   rateMeaning,
   spreadMeaning,
@@ -200,5 +201,22 @@ describe("backlogShrinks and netFlowDetail agree", () => {
   it("treats a net of exactly 0.5 as shrinking and just under as not", () => {
     expect(backlogShrinks(10, 10.5)).toBe(true);
     expect(backlogShrinks(10, 10.49)).toBe(false);
+  });
+});
+
+describe("netPaceEstimate", () => {
+  it("says how many weeks the backlog takes at the net pace", () => {
+    expect(netPaceEstimate(225, 64, 70.5)).toBe("At the current net pace, about 35 weeks.");
+    expect(netPaceEstimate(3, 64, 70)).toBe("At the current net pace, about 1 week.");
+  });
+
+  it("is null when arrivals are low, nothing remains, a rate is unknown, or the net is too small", () => {
+    expect(netPaceEstimate(225, 30, 70)).toBeNull();
+    expect(netPaceEstimate(0, 64, 70)).toBeNull();
+    expect(netPaceEstimate(null, 64, 70)).toBeNull();
+    expect(netPaceEstimate(225, null, 70)).toBeNull();
+    expect(netPaceEstimate(225, 64, null)).toBeNull();
+    expect(netPaceEstimate(225, 70, 70.2)).toBeNull();
+    expect(netPaceEstimate(225, 0, 0)).toBeNull();
   });
 });

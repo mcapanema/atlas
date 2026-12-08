@@ -43,13 +43,24 @@ function methodHelp(days: number, trials: number): string {
   return `Runs ${trials.toLocaleString("en-US")} simulations of the remaining work. Each simulated day draws a completion count from this scope's actual daily throughput over its last ${days} days of history (the team's forecast history, set in Metric rules; shorter for a young scope), zero-throughput days included. Each bar is how many simulations finished on that date; the dashed lines mark P50 and P85.`;
 }
 
-function Date3({ label, help, iso }: { label: string; help: string; iso: string }) {
+function Date3({
+  label,
+  help,
+  iso,
+  note,
+}: {
+  label: string;
+  help: string;
+  iso: string;
+  note?: string | null;
+}) {
   return (
     <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
       <dt className="text-xs text-muted-foreground">
         <HelpLabel label={label} help={[help]} focusable={false} />
       </dt>
       <dd className="font-mono text-xl font-medium tabular-nums">{formatDay(iso)}</dd>
+      {note ? <dd className="text-sm text-muted-foreground">{note}</dd> : null}
     </div>
   );
 }
@@ -214,6 +225,11 @@ function Explore({ children }: { children: ReactNode }) {
   );
 }
 
+/** The estimate describes the real backlog, so a what-if or an empty backlog drops it. */
+function estimateNote(estimate: string | null | undefined, remaining: number, assumed?: number) {
+  return assumed === undefined && remaining > 0 ? estimate : null;
+}
+
 function Body({
   forecast,
   real,
@@ -227,10 +243,12 @@ function Body({
   target,
   onTarget,
   netNote,
+  estimate,
   clears,
   ranged,
 }: {
   netNote?: string | null;
+  estimate?: string | null;
   clears?: boolean | null;
   ranged?: boolean;
   forecast: Forecast;
@@ -286,6 +304,7 @@ function Body({
           label="P85 finish"
           help="85% of simulations finished by then. The date to commit to."
           iso={completion.p85_date}
+          note={estimateNote(estimate, forecast.remaining, assumed)}
         />
         <Date3
           label="P95 finish"
@@ -336,9 +355,12 @@ export function ForecastSection({
   filters,
   forecast,
   netNote,
+  estimate,
   clears,
   ranged,
 }: {
+  /** The net-pace estimate for the P85 date, when worth saying. */
+  estimate?: string | null;
   /** A custom range is selected: the pace is that range's. */
   ranged?: boolean;
   /** False when the backlog isn't shrinking at this pace, so the dates are conditional. */
@@ -390,6 +412,7 @@ export function ForecastSection({
               target={target}
               onTarget={setTarget}
               netNote={netNote}
+              estimate={estimate}
               clears={clears}
               ranged={ranged}
             />

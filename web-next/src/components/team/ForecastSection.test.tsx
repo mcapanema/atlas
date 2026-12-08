@@ -43,7 +43,9 @@ function Harness({
   netNote,
   clears,
   ranged,
+  estimate,
 }: {
+  estimate?: string | null;
   netNote?: string | null;
   clears?: boolean | null;
   ranged?: boolean;
@@ -57,6 +59,7 @@ function Harness({
       netNote={netNote}
       clears={clears}
       ranged={ranged}
+      estimate={estimate}
     />
   );
 }
@@ -67,6 +70,7 @@ function show(
   netNote?: string | null,
   clears?: boolean | null,
   ranged?: boolean,
+  estimate?: string | null,
 ) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
@@ -90,7 +94,9 @@ function show(
     }
     return jsonResponse({}, 404);
   });
-  return renderWithClient(<Harness netNote={netNote} clears={clears} ranged={ranged} />);
+  return renderWithClient(
+    <Harness netNote={netNote} clears={clears} ranged={ranged} estimate={estimate} />,
+  );
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -166,6 +172,13 @@ describe("ForecastSection", () => {
         "Assumes no new work. The backlog shrinks by about 6.0 a week net in this period.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("shows the net-pace estimate under the P85 date", async () => {
+    const line = "At the current net pace, about 35 weeks.";
+    show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, line);
+    expect(await screen.findByText(line)).toBeInTheDocument();
+    expect(screen.getByText("P85 finish").closest("div")).toContainElement(screen.getByText(line));
   });
 
   it("shows no net note when nothing remains", async () => {

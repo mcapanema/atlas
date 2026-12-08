@@ -298,6 +298,14 @@ describe("TeamSystemDiagram", () => {
   });
 });
 
+it("a near-tie adds the net-pace line under the date", () => {
+  const sys = { ...base, forecastRemaining: 225, arrivalsPerWeek: 64, completionsPerWeek: 70.5 };
+  render(<TeamSystemDiagram system={sys} />);
+  const node = items()[4];
+  expect(within(node).getByText("At the current net pace, about 35 weeks.")).toBeInTheDocument();
+  expect(node.textContent).toContain("2 Feb 2027");
+});
+
 it("badges the forecast that assumes no new work and says the net pace", () => {
   const sys = { ...base, arrivalsPerWeek: 63, completionsPerWeek: 69 };
   const { rerender } = render(<TeamSystemDiagram system={sys} />);

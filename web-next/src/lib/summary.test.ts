@@ -54,6 +54,7 @@ describe("pageSummary", () => {
     clears: true as boolean | null,
     ranged: false,
     lowConfidence: false,
+    estimate: null as string | null,
   };
 
   it("is null until a headline exists", () => {
@@ -73,6 +74,13 @@ describe("pageSummary", () => {
       "Alpha\nSteady.",
     );
     expect(pageSummary({ ...input, health: undefined })).not.toContain("Health");
+  });
+
+  it("the forecast line carries the estimate", () => {
+    const estimate = "At the current net pace, about 35 weeks.";
+    expect(pageSummary({ ...input, estimate })?.split("\n")[3]).toBe(
+      "Forecast P85: 12 Jan 2027 (at the current net pace, about 35 weeks)",
+    );
   });
 
   const forecastLine = (over: object) => pageSummary({ ...input, ...over })?.split("\n")[3];

@@ -101,6 +101,22 @@ export function netFlowDetail(
   return "Arrivals keep pace with completions in this period, so the backlog isn't shrinking.";
 }
 
+/** How long the backlog takes at the net pace, for a near-tie where the no-new-work date is a stretch; null when netFlowDetail stays quiet or the backlog won't clear. */
+export function netPaceEstimate(
+  remaining: number | null,
+  arrivalsPerWeek: number | null,
+  completionsPerWeek: number | null,
+): string | null {
+  if (!remaining || arrivalsPerWeek === null || completionsPerWeek === null) return null;
+  if (completionsPerWeek <= 0 || arrivalsPerWeek < ARRIVALS_FLAG_SHARE * completionsPerWeek) {
+    return null;
+  }
+  const net = completionsPerWeek - arrivalsPerWeek;
+  if (net < NET_THRESHOLD) return null;
+  const weeks = Math.ceil(remaining / net);
+  return `At the current net pace, about ${weeks} ${weeks === 1 ? "week" : "weeks"}.`;
+}
+
 /** What the forecast's Remaining counts (the forecasting service's open count and remaining rules). */
 export const REMAINING_HELP =
   "Items not yet done or canceled that the forecast counts: by default every open item, from triage and backlog to in progress, narrowed by the remaining rules in Metric rules and by the type and state filters.";
