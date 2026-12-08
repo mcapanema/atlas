@@ -217,7 +217,7 @@ function AssumedNote({
 function Explore({ children }: { children: ReactNode }) {
   return (
     <details>
-      <summary className="w-fit cursor-pointer rounded-xs text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+      <summary className="inline-flex w-fit cursor-pointer items-center max-sm:min-h-11 rounded-xs text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         Explore the forecast
       </summary>
       <div className="mt-3 flex flex-col gap-3">{children}</div>
