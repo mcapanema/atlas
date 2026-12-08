@@ -170,8 +170,6 @@ describe("StateTimeSection", () => {
     render(<StateTimeSection data={times()} order={order} window="30d" />);
     expect(screen.queryByText("90-day bottleneck")).not.toBeInTheDocument();
     expect(screen.getByText("wait")).toBeInTheDocument();
-    expect(screen.getByText("<1%")).toBeInTheDocument();
-    expect(screen.getByText("50%")).toBeInTheDocument();
   });
 
   it("follows the selected period and labels the queue as current", () => {
@@ -179,18 +177,21 @@ describe("StateTimeSection", () => {
     expect(screen.getByText("30d")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "The diagram's states with their total time, and how many completed items each median rests on.",
+        "The diagram's states with their total time and typical time, and how many completed items each median rests on.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Over the last 90 days/)).not.toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "In this state now" })).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "State",
+      "Total",
+      "Median",
+      "Items",
+    ]);
   });
 
   it("names the count at the range's end for a custom range", () => {
-    render(<StateTimeSection data={times()} order={order} window="5 Nov – 5 Dec 2026" ranged />);
-    expect(screen.getByRole("columnheader", { name: "At range end" })).toBeInTheDocument();
-    expect(screen.queryByText("In this state now")).not.toBeInTheDocument();
-    expect(screen.getByText("End")).toBeInTheDocument();
+    render(<StateTimeSection data={times()} order={order} window="5 Nov – 5 Dec 2026" />);
+    expect(screen.queryByRole("columnheader", { name: /range end|state now/ })).toBeNull();
   });
 
   it("counts the items behind each state's median", () => {
@@ -206,7 +207,7 @@ describe("StateTimeSection", () => {
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "The diagram's states with their total time, and how many completed items each median rests on.",
+        "The diagram's states with their total time and typical time, and how many completed items each median rests on.",
       ),
     ).toBeInTheDocument();
   });

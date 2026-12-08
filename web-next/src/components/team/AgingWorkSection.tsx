@@ -75,7 +75,6 @@ export function AgingWorkSection({ data, order }: { data: AgingWip; order: strin
   return (
     <ChartCard
       title="In progress now"
-      window="Now"
       help={help(data)}
       description={`Started and not yet finished, as of today. Flags compare each item's age with cycle times of ${lastDays(data.history_days)}.`}
     >

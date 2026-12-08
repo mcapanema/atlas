@@ -306,33 +306,39 @@ it("a near-tie adds the net-pace line under the date", () => {
   expect(node.textContent).toContain("2 Feb 2027");
 });
 
-it("badges the forecast that assumes no new work and says the net pace", () => {
+it("the diagram's forecast links to its details", () => {
   const sys = { ...base, arrivalsPerWeek: 63, completionsPerWeek: 69 };
-  const { rerender } = render(<TeamSystemDiagram system={sys} />);
+  render(<TeamSystemDiagram system={sys} />);
   const node = items()[4];
-  expect(within(node).getByText("Assumes no new work")).toBeInTheDocument();
-  expect(node.textContent).toContain("shrinks by about 6.0 a week net in this period.");
+  expect(within(node).getByRole("link", { name: "Forecast details" })).toHaveAttribute(
+    "href",
+    "#now",
+  );
+  expect(within(node).queryByText("Assumes no new work")).not.toBeInTheDocument();
+  expect(node.textContent).not.toContain("shrinks by about");
   expect(within(node).queryByText("Low confidence")).not.toBeInTheDocument();
-  rerender(
+});
+
+it("keeps the Low confidence badge on the forecast", () => {
+  const sys = { ...base, arrivalsPerWeek: 63, completionsPerWeek: 69 };
+  render(
     <TeamSystemDiagram system={sys} confidence={{ level: "low", reasons: ["no-completions"] }} />,
   );
   expect(within(items()[4]).getByText("Low confidence")).toBeInTheDocument();
-  expect(within(items()[4]).getByText("Assumes no new work")).toBeInTheDocument();
 });
 
-it("does not badge an assumption the node does not show", () => {
-  const flagged = { ...base, arrivalsPerWeek: 63, completionsPerWeek: 69 };
-  const { rerender } = render(<TeamSystemDiagram system={{ ...flagged, forecastRemaining: 0 }} />);
-  expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
-  rerender(<TeamSystemDiagram system={{ ...flagged, forecastP85: null }} />);
-  expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
+it("links to the details only where a date or verdict is shown", () => {
+  const { rerender } = render(<TeamSystemDiagram system={{ ...base, forecastRemaining: 0 }} />);
+  expect(screen.queryByRole("link", { name: "Forecast details" })).not.toBeInTheDocument();
+  rerender(<TeamSystemDiagram system={{ ...base, forecastP85: null }} />);
+  expect(screen.queryByRole("link", { name: "Forecast details" })).not.toBeInTheDocument();
   rerender(
     <TeamSystemDiagram
-      system={flagged}
+      system={base}
       forecastFailure={{ error: new Error("x"), retry: () => {} }}
     />,
   );
-  expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Forecast details" })).not.toBeInTheDocument();
 });
 
 it("says why an inline part failed", () => {
@@ -360,11 +366,6 @@ it("shows no cause for an unknown failure", () => {
   expect(screen.getByText("Couldn't load.")).toBeInTheDocument();
 });
 
-it("does not flag a forecast when arrivals are well below completions", () => {
-  render(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: 10, completionsPerWeek: 72 }} />);
-  expect(screen.queryByText("Assumes no new work")).not.toBeInTheDocument();
-});
-
 it("leads with won't-clear when the backlog isn't shrinking", () => {
   render(
     <TeamSystemDiagram
@@ -375,7 +376,6 @@ it("leads with won't-clear when the backlog isn't shrinking", () => {
   expect(within(node).getByText("Won't clear at this pace")).toBeInTheDocument();
   expect(node.textContent).toContain("Only if nothing new arrives:");
   expect(node.textContent).toContain("by 12 Jan 2027");
-  expect(within(node).getByText("Assumes no new work")).toBeInTheDocument();
   expect(node.querySelector(".font-mono")).toBeNull();
 });
 

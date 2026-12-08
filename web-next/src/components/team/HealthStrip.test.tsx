@@ -33,21 +33,8 @@ describe("HealthStrip", () => {
     expect(reason).toHaveClass("text-pretty");
   });
 
-  it("says health scores the period alone when the headline reports a change", () => {
-    const { rerender } = render(
-      <HealthStrip
-        health={healthFixture}
-        days={30}
-        regression="Cycle time P85 up 93% (1m → 3m)"
-        comparedWith="the previous 30 days"
-      />,
-    );
-    expect(
-      screen.getByText(
-        "Scored on this period alone; against the previous 30 days, cycle time P85 up 93% (1m → 3m).",
-      ),
-    ).toBeInTheDocument();
-    rerender(<HealthStrip health={healthFixture} days={30} regression={null} />);
+  it("does not repeat the headline's regression", () => {
+    render(<HealthStrip health={healthFixture} days={30} />);
     expect(screen.queryByText(/Scored on this period alone/)).not.toBeInTheDocument();
   });
 

@@ -13,18 +13,8 @@ import { sampleNoteText, showsFloorNote } from "@/lib/sampleNote";
 import { ChartCard } from "./ChartCard";
 import { StateBadge } from "./StateBadge";
 
-const count = (ranged: boolean) =>
-  ranged
-    ? "At range end counts items in that state on the range's last day."
-    : "In this state now counts items in that state today.";
-
-const help = (ranged: boolean) =>
-  `Working time that items completed in the period spent in each state, from start to done. The state with the most total time is the bottleneck, unless the top two are within 5 points. Wait marks the team's wait states; ${count(ranged)} In a project that spans teams, each team's states get their own rows.`;
-
-/** "<1%" for a share that rounds to zero but isn't: a few days still count. */
-function formatShare(share: number): string {
-  return share > 0 && share < 0.005 ? "<1%" : `${Math.round(share * 100)}%`;
-}
+const HELP =
+  "Working time that items completed in the period spent in each state, from start to done. The state with the most total time is the bottleneck, unless the top two are within 5 points. Wait marks the team's wait states. In a project that spans teams, each team's states get their own rows.";
 
 /** Why there is no bottleneck: too few items measured, or none held time in a state. */
 function noBottleneck(data: StateTimes): string {
@@ -42,10 +32,7 @@ function Row({ row, order, min }: { row: StateTime; order: string[]; min: number
           {row.wait_state ? <Badge variant="outline">wait</Badge> : null}
         </span>
       </TableCell>
-      <TableCell variant="figure">{formatShare(row.share)}</TableCell>
-      <TableCell variant="figure" className="hidden sm:table-cell">
-        {formatSeconds(row.total_seconds)}
-      </TableCell>
+      <TableCell variant="figure">{formatSeconds(row.total_seconds)}</TableCell>
       <TableCell variant="figure">
         {formatSeconds(row.median_seconds)}
         {showsFloorNote(row.items, min) ? (
@@ -55,7 +42,6 @@ function Row({ row, order, min }: { row: StateTime; order: string[]; min: number
         ) : null}
       </TableCell>
       <TableCell variant="figure">{row.items}</TableCell>
-      <TableCell variant="figure">{row.queue}</TableCell>
     </TableRow>
   );
 }
@@ -65,21 +51,18 @@ export function StateTimeSection({
   data,
   order,
   window,
-  ranged = false,
 }: {
   data: StateTimes;
   order: string[];
   /** The period chip, e.g. "30d" or a custom range. */
   window: string;
-  /** A custom range: the queue is counted at its end, not today. */
-  ranged?: boolean;
 }) {
   return (
     <ChartCard
       title="Time in state"
       window={window}
-      help={[help(ranged)]}
-      description="The diagram's states with their total time, and how many completed items each median rests on."
+      help={[HELP]}
+      description="The diagram's states with their total time and typical time, and how many completed items each median rests on."
     >
       {data.bottleneck === null ? (
         <p className="text-sm text-muted-foreground">{noBottleneck(data)}</p>
@@ -88,23 +71,9 @@ export function StateTimeSection({
         <TableHeader>
           <TableRow>
             <TableHead>State</TableHead>
-            <TableHead className="text-right">Share</TableHead>
-            <TableHead className="hidden text-right sm:table-cell">Total</TableHead>
+            <TableHead className="text-right">Total</TableHead>
             <TableHead className="text-right">Median</TableHead>
-            <TableHead className="text-right">
-              <span aria-hidden className="sm:hidden">
-                n
-              </span>
-              <span className="sr-only sm:not-sr-only">Items</span>
-            </TableHead>
-            <TableHead className="text-right">
-              <span aria-hidden className="sm:hidden">
-                {ranged ? "End" : "Now"}
-              </span>
-              <span className="sr-only sm:not-sr-only">
-                {ranged ? "At range end" : "In this state now"}
-              </span>
-            </TableHead>
+            <TableHead className="text-right">Items</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

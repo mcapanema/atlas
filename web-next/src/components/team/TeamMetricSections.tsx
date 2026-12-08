@@ -21,8 +21,6 @@ export function TeamHealthSection({
   view,
   health,
   today,
-  regression,
-  comparedWith,
   clears,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
@@ -31,9 +29,6 @@ export function TeamHealthSection({
   health: UseQueryResult<DeliveryHealth>;
   /** The page's one "today", so the previous period's query key stays stable. */
   today: Date;
-  /** The regression the headline reports, if it does; health notes it scores one period alone. */
-  regression?: string | null;
-  comparedWith?: string;
   clears?: boolean | null;
 }) {
   const previousHealth = useDeliveryHealth(scope, previousPeriod(view, today));
@@ -45,8 +40,6 @@ export function TeamHealthSection({
             health={h}
             previous={previousHealth.data}
             days={periodDays(view)}
-            regression={regression}
-            comparedWith={comparedWith}
             clears={clears}
           />
         )}

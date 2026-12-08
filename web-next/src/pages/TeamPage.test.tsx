@@ -582,8 +582,9 @@ describe("TeamPage", () => {
     const chip = (name: string, text: string) =>
       within(screen.getByRole("region", { name })).getByText(text);
     expect(chip("Time in state", "30d")).toBeVisible();
-    expect(chip("In progress now", "Now")).toBeVisible();
-    expect(chip("Completion forecast", "Now")).toBeVisible();
+    for (const name of ["In progress now", "Completion forecast"]) {
+      expect(within(screen.getByRole("region", { name })).queryByText("Now")).toBeNull();
+    }
     expect(chip("Cumulative flow", "30d")).toBeVisible();
   });
 
@@ -985,7 +986,7 @@ describe("TeamPage window", () => {
     expect(windows).toEqual(["30"]);
     expect(
       screen.getByText(
-        "The diagram's states with their total time, and how many completed items each median rests on.",
+        "The diagram's states with their total time and typical time, and how many completed items each median rests on.",
       ),
     ).toBeVisible();
     // Bugs and health also ask for the previous period, by explicit dates.
@@ -1050,7 +1051,6 @@ describe("TeamPage window", () => {
       expect(p.get("end")).toBe("2026-12-05");
       expect(p.has("window_days")).toBe(false);
     }
-    expect(screen.getByRole("columnheader", { name: "At range end" })).toBeInTheDocument();
     expectFixedSections(fetchSpy);
   });
 });

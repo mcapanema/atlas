@@ -15,13 +15,7 @@ import { LeadTimeCharts } from "@/components/team/LeadTimeCharts";
 import { QuerySection } from "@/components/team/QuerySection";
 import { StateTimeSection } from "@/components/team/StateTimeSection";
 import { useIsMobile } from "@/components/ui/use-mobile";
-import {
-  isRanged,
-  periodDays,
-  previousPeriod,
-  windowLabel,
-  windowPhrase,
-} from "@/lib/metricsFilters";
+import { periodDays, previousPeriod, windowLabel, windowPhrase } from "@/lib/metricsFilters";
 
 /**
  * On a phone the charts fold under their heading (they are ~3,700px); from 768px up they just render.
@@ -97,12 +91,7 @@ export function TeamChartSections({
         <QuerySection title="Time in state" query={stateTimes}>
           {(st) =>
             st.states.length > 0 ? (
-              <StateTimeSection
-                data={st}
-                order={order}
-                window={chartLabel}
-                ranged={isRanged(view)}
-              />
+              <StateTimeSection data={st} order={order} window={chartLabel} />
             ) : null
           }
         </QuerySection>

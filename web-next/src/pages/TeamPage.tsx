@@ -209,11 +209,6 @@ function summaryOf(i: {
   });
 }
 
-/** Health names the regression only when the headline does (it leads with arrivals otherwise). */
-function reportedRegression(headline: { risk: string | null } | null, regression: string | null) {
-  return regression && headline?.risk?.startsWith(regression) ? regression : null;
-}
-
 function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [last, setLast] = useLastTeam();
@@ -269,7 +264,6 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
     confidence,
     estimate,
   });
-  const { regression, comparedWith } = signalsOf(view, metrics.data, previousFlow.data, undefined);
 
   return (
     <div className="flex flex-col gap-6">
@@ -326,8 +320,6 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           view={view}
           health={health}
           today={today}
-          regression={reportedRegression(headline, regression)}
-          comparedWith={comparedWith}
           clears={clears}
         />
         <TeamRiskSections

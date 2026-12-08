@@ -10,9 +10,7 @@ import { formatDay } from "../../lib/dates";
 import {
   backlogShrinks,
   forecastMeaning,
-  netFlowDetail,
   netPaceEstimate,
-  NO_NEW_WORK,
   onlyIfNothingArrives,
   rateMeaning,
   REMAINING_SHORT,
@@ -157,7 +155,7 @@ function Stage({ s, ranged, minSample }: { s: StageReading; ranged: boolean; min
   );
 }
 
-/** The no-new-work assumption is stated only where a date is shown: badge and sentence share this guard. */
+/** The net-pace estimate is stated only where a date is shown. */
 function shownOnlyWithDate(
   detail: string | null,
   node: { date: string | null; remaining: number | null; failed: boolean },
@@ -190,14 +188,12 @@ function ForecastDate({
   remaining,
   basisDays,
   clears,
-  netDetail,
   estimate,
 }: {
   date: string;
   remaining: number | null;
   basisDays: number | null;
   clears: boolean | null;
-  netDetail: string | null;
   estimate: string | null;
 }) {
   const wontClear = clears === false;
@@ -206,7 +202,12 @@ function ForecastDate({
       {wontClear ? <p className="text-sm font-medium">{WONT_CLEAR}</p> : <Figure>{date}</Figure>}
       {estimate ? <Sub wide>{estimate}</Sub> : null}
       {forecastSentence({ date, remaining, basisDays, wontClear })}
-      {netDetail ? <Sub wide>{netDetail}</Sub> : null}
+      <a
+        href="#now"
+        className="text-xs underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
+      >
+        Forecast details
+      </a>
     </>
   );
 }
@@ -216,7 +217,6 @@ function Forecast({
   remaining,
   basisDays,
   confidence,
-  netDetail: netDetailIfAny,
   estimate: estimateIfAny,
   clears,
   failure,
@@ -225,13 +225,11 @@ function Forecast({
   remaining: number | null;
   basisDays: number | null;
   confidence?: ForecastConfidence;
-  netDetail: string | null;
   estimate: string | null;
   clears: boolean | null;
   failure?: Failure;
 }) {
   const shown = { date, remaining, failed: !!failure };
-  const netDetail = shownOnlyWithDate(netDetailIfAny, shown);
   const estimate = shownOnlyWithDate(estimateIfAny, shown);
   let body: ReactNode;
   if (failure) body = <LoadFailed failure={failure} />;
@@ -246,7 +244,6 @@ function Forecast({
         remaining={remaining}
         basisDays={basisDays}
         clears={clears}
-        netDetail={netDetail}
         estimate={estimate}
       />
     );
@@ -256,10 +253,7 @@ function Forecast({
       wide
       label="Forecast P85"
       help={REMAINING_SHORT}
-      badges={[
-        ...(confidence?.level === "low" ? ["Low confidence"] : []),
-        ...(netDetail ? [NO_NEW_WORK] : []),
-      ]}
+      badges={confidence?.level === "low" ? ["Low confidence"] : undefined}
     >
       {body}
     </Node>
@@ -325,7 +319,6 @@ export function TeamSystemDiagram({
           remaining={system.forecastRemaining}
           basisDays={system.forecastBasisDays}
           confidence={confidence}
-          netDetail={netFlowDetail(system.arrivalsPerWeek, system.completionsPerWeek)}
           estimate={netPaceEstimate(
             system.forecastRemaining,
             system.arrivalsPerWeek,
