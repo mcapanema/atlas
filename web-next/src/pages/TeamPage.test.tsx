@@ -324,7 +324,7 @@ describe("TeamPage", () => {
     ).toBeInTheDocument();
     const diagram = screen.getByRole("list", { name: /how work moves/i });
     expect(within(diagram).getByText("Bottleneck")).toBeInTheDocument();
-    expect(screen.getByText("Last 30 days · 5 Nov – 5 Dec 2026")).toBeInTheDocument();
+    expect(screen.getByText("Last 30 days · 6 Nov – 5 Dec 2026")).toBeInTheDocument();
   });
 
   it("names a custom range's comparison in the headline", async () => {
@@ -449,7 +449,7 @@ describe("TeamPage", () => {
     stubApi({});
     show("/teams?team=t1");
     // History defaults to 90 days server-side; the label and range must still agree (30 days).
-    expect(await screen.findByText("Last 30 days · 5 Nov – 5 Dec 2026")).toBeInTheDocument();
+    expect(await screen.findByText("Last 30 days · 6 Nov – 5 Dec 2026")).toBeInTheDocument();
   });
 
   it("keeps the header when the diagram's data fails, and retries", async () => {
