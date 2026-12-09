@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/components/ui/use-mobile";
 import { stateCategory } from "@/lib/stateCategory";
 import type { Freshness } from "@/lib/readings";
@@ -56,6 +57,22 @@ function HeadlineText({ headline: { risk, rest, target } }: { headline: Headline
       {risk && rest ? " " : null}
       {rest ? <span className="text-muted-foreground">{rest}</span> : null}
     </>
+  );
+}
+
+/** The headline's reserved place: two text lines while it loads, not a blank band. */
+function HeadlineSlot({ headline }: { headline: Headline | "loading" | null }) {
+  return (
+    <div className="min-h-21 max-w-prose text-lg font-medium text-balance md:min-h-14">
+      {headline === "loading" ? (
+        <div role="status" aria-label="Loading the headline" className="flex flex-col gap-2 pt-1">
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-2/3" />
+        </div>
+      ) : headline ? (
+        <HeadlineText headline={headline} />
+      ) : null}
+    </div>
   );
 }
 
@@ -163,7 +180,8 @@ export function TeamHeader({
   team: Team;
   filters: MetricsFilters;
   states: string[];
-  headline: Headline | null;
+  /** "loading" while its queries are pending; null when there is none to show (a failure). */
+  headline: Headline | "loading" | null;
   period: string | null;
   fresh: Freshness | null;
   /** Paste-ready text for Copy summary; the button is hidden without it. */
@@ -197,9 +215,7 @@ export function TeamHeader({
           </SelectContent>
         </Select>
       </h1>
-      <p className="min-h-21 max-w-prose text-lg font-medium text-balance md:min-h-14">
-        {headline ? <HeadlineText headline={headline} /> : null}
-      </p>
+      <HeadlineSlot headline={headline} />
       <div className="flex flex-wrap items-center gap-2">
         <PeriodControl filters={filters} onChange={onFiltersChange} />
         <FilterSheet on={on}>

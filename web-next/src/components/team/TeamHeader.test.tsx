@@ -77,6 +77,25 @@ describe("TeamHeader headline", () => {
     expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
   });
 
+  it("holds the headline's place with two text lines while it loads", () => {
+    renderWithClient(
+      <TeamHeader
+        teams={[team]}
+        team={team}
+        filters={{}}
+        states={[]}
+        headline="loading"
+        period={null}
+        fresh={null}
+        summary={null}
+        onTeamChange={vi.fn()}
+        onFiltersChange={vi.fn()}
+      />,
+    );
+    const busy = screen.getByRole("status", { name: "Loading the headline" });
+    expect(busy.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2);
+  });
+
   it("links the risk to the figure it names", () => {
     renderWithClient(
       <TeamHeader

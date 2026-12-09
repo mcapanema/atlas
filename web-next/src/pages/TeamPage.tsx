@@ -29,6 +29,7 @@ import { TeamHealthSection, TeamMetricSections } from "@/components/team/TeamMet
 import { TeamRiskSections } from "@/components/team/TeamRiskSections";
 import { TeamSystemDiagram } from "@/components/team/TeamSystemDiagram";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DiagramSkeleton } from "@/components/team/DiagramSkeleton";
 import { bugSpike } from "@/lib/bugs";
 import { teamHeadline, worstRegression } from "@/lib/headline";
 import { useLastTeam } from "@/lib/lastTeam";
@@ -327,7 +328,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         team={team}
         filters={filters}
         states={stateOrder}
-        headline={headline}
+        headline={headline ?? (failed.length > 0 ? null : "loading")}
         period={periodText(filters, metrics.data)}
         fresh={freshness(history.data?.data_as_of ?? null, new Date())}
         summary={summary}
@@ -364,7 +365,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
               />
             </section>
           ) : (
-            <Skeleton className="h-52 w-full" />
+            <DiagramSkeleton />
           )}
         </div>
         <TeamHealthSection
