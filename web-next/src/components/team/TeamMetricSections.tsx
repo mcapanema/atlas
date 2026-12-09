@@ -15,7 +15,7 @@ import { HealthStrip } from "@/components/team/HealthStrip";
 import { QuerySection } from "@/components/team/QuerySection";
 import { periodDays, previousPeriod, windowLabel, windowPhrase } from "@/lib/metricsFilters";
 
-/** Delivery health, on its own query (and the previous period's) and its own error. */
+/** Health, on its own query (and the previous period's) and its own error. */
 export function TeamHealthSection({
   scope,
   view,
@@ -34,7 +34,7 @@ export function TeamHealthSection({
   const previousHealth = useDeliveryHealth(scope, previousPeriod(view, today));
   return (
     <div id="health" className="scroll-mt-16">
-      <QuerySection title="Delivery health" query={health}>
+      <QuerySection title="Health" query={health}>
         {(h) => (
           <HealthStrip
             health={h}
@@ -48,7 +48,7 @@ export function TeamHealthSection({
   );
 }
 
-/** Delivery performance and flow figures: each on its own query and its own error. */
+/** DORA and flow figures: each on its own query and its own error. */
 export function TeamMetricSections({
   scope,
   view,
@@ -72,7 +72,7 @@ export function TeamMetricSections({
     <>
       {/* The nav target is a wrapper, like #health and #flow, so it exists while DORA loads or fails. */}
       <div id="dora" className="scroll-mt-16">
-        <QuerySection title="Delivery performance" query={dora}>
+        <QuerySection title="DORA" query={dora}>
           {(d) => <DoraSection data={d} window={windowText} phrase={phrase} />}
         </QuerySection>
       </div>

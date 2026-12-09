@@ -95,7 +95,7 @@ describe("plainReason", () => {
     expect(plainReason("throughput grew from 0 to 12 in the recent half-window")).toBe(
       "Finished 12 in this period's second half, none in its first",
     );
-    expect(componentLabel("flow")).toBe("Throughput within the period");
+    expect(componentLabel("flow")).toBe("Pace within the period");
     expect(componentLabel("risk")).toBe("Risk");
     expect(plainReason("no items blocked")).toBe("No items blocked");
   });

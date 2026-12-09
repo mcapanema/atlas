@@ -54,7 +54,7 @@ function Component({ c }: { c: HealthComponent }) {
 }
 
 /**
- * Delivery health: the overall score and band word, then each component as a
+ * Health: the overall score and band word, then each component as a
  * bar with its plain-language reason, so a weak one on a healthy team shows.
  */
 export function HealthStrip({
@@ -77,7 +77,7 @@ export function HealthStrip({
       ? null
       : compareToPrevious(score / 100, before / 100, "higher", days, "points");
   return (
-    <section aria-label="Delivery health" className="flex flex-col gap-4">
+    <section aria-label="Health" className="flex flex-col gap-4">
       <div className="flex items-center gap-1">
         <SectionHeading>Health</SectionHeading>
         <InfoButton label="Health" help={[OVERALL_HELP]} />

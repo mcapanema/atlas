@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import type { DoraBand, DoraMetrics } from "@/api/metrics";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatSeconds } from "@/lib/duration";
 import { BandWord, type Tone } from "./BandWord";
@@ -70,7 +71,7 @@ function Key({
   );
 }
 
-/** Delivery performance (DORA): four keys, each a value, its band word and its sample. */
+/** DORA: four keys, each a value, its band word and its sample. */
 export function DoraSection({
   data,
   window,
@@ -87,8 +88,8 @@ export function DoraSection({
   if (data.codebases === 0) {
     // Nothing to measure: one muted line, not a full-width card.
     return (
-      <section aria-label="Delivery performance" className="flex flex-col gap-4">
-        <SectionHeading>Delivery performance (DORA)</SectionHeading>
+      <section aria-label="DORA" className="flex flex-col gap-4">
+        <SectionHeading>DORA</SectionHeading>
         <p className="max-w-prose text-sm text-pretty text-muted-foreground">
           No repositories are mapped to this team, so delivery performance (DORA) isn&rsquo;t
           measured.{" "}
@@ -101,10 +102,11 @@ export function DoraSection({
     );
   }
   return (
-    <section aria-label="Delivery performance" className="flex flex-col gap-4">
+    <section aria-label="DORA" className="flex flex-col gap-4">
       <div className="flex items-center gap-1">
-        <SectionHeading>{`Delivery performance (DORA, ${window})`}</SectionHeading>
-        <InfoButton label="Delivery performance (DORA)" help={[SECTION_HELP]} />
+        <SectionHeading>DORA</SectionHeading>
+        <InfoButton label="DORA" help={[SECTION_HELP]} />
+        <Badge variant="outline">{window}</Badge>
       </div>
       <Card>
         <CardContent>

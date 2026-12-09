@@ -30,7 +30,7 @@ const COMPONENT_HELP = new Map<string, string>([
   ],
   [
     "flow",
-    "Throughput within the period: items completed in the recent half of the window against the half before it. Holding steady or growing scores 100.",
+    "Pace within the period: items completed in the recent half of the window against the half before it. Holding steady or growing scores 100.",
   ],
   [
     "stability",
@@ -77,7 +77,7 @@ export function plainReason(reason: string): string {
   );
 }
 
-/** Throughput within the period as a change between the period's halves, not two bare counts. */
+/** Pace within the period as a change between the period's halves, not two bare counts. */
 function throughputTrend(recent: number, prior: number): string {
   if (recent === prior)
     return `As many finished in this period's second half as its first (${recent} vs ${prior})`;
@@ -85,11 +85,9 @@ function throughputTrend(recent: number, prior: number): string {
   return `${percent}% ${recent > prior ? "more" : "fewer"} finished in this period's second half than its first (${recent} vs ${prior})`;
 }
 
-/** A component's display name: the flow component is throughput within the period. */
+/** A component's display name: the flow component is pace within the period. */
 export function componentLabel(name: string): string {
-  return name === "flow"
-    ? "Throughput within the period"
-    : name.charAt(0).toUpperCase() + name.slice(1);
+  return name === "flow" ? "Pace within the period" : name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /** A component's hover definition; undefined for a name this build doesn't know. */

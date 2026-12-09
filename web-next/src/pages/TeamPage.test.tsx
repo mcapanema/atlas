@@ -417,8 +417,8 @@ describe("TeamPage", () => {
     stubApi({});
     show("/teams?team=t1");
     const diagram = await screen.findByRole("list", { name: /how work moves/i });
-    const health = await screen.findByRole("region", { name: "Delivery health" });
-    const dora = await screen.findByRole("region", { name: "Delivery performance" });
+    const health = await screen.findByRole("region", { name: "Health" });
+    const dora = await screen.findByRole("region", { name: "DORA" });
     const flow = await screen.findByRole("region", { name: "Flow figures" });
     const follows = (a: Element, b: Element) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -428,10 +428,10 @@ describe("TeamPage", () => {
   });
 
   it.each([
-    ["/api/metrics/health", "Delivery health", "Delivery performance"],
-    ["/api/metrics/dora", "Delivery performance", "Delivery health"],
-    ["/api/metrics?", "Flow figures", "Delivery health"],
-    ["/api/metrics/state-times", "Flow figures", "Delivery health"],
+    ["/api/metrics/health", "Health", "DORA"],
+    ["/api/metrics/dora", "DORA", "Health"],
+    ["/api/metrics?", "Flow figures", "Health"],
+    ["/api/metrics/state-times", "Flow figures", "Health"],
   ])("keeps the other sections when %s fails", async (failing, title, other) => {
     stubApi({ failing });
     show("/teams?team=t1");
@@ -510,14 +510,7 @@ describe("TeamPage", () => {
     stubApi({});
     show("/teams?team=t1");
     await screen.findByRole("region", { name: "Completion forecast" });
-    const wanted = [
-      "How work moves",
-      "Health",
-      "Right now",
-      "Delivery performance (DORA, 30d)",
-      "Flow",
-      "Evidence",
-    ];
+    const wanted = ["How work moves", "Health", "Right now", "DORA", "Flow", "Evidence"];
     const seen = screen
       .getAllByRole("heading", { level: 2 })
       .map((h) => h.textContent ?? "")

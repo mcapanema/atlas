@@ -73,9 +73,9 @@ describe("HealthStrip", () => {
     expect(screen.queryByText(/vs previous/)).not.toBeInTheDocument();
   });
 
-  it("names the flow component throughput within the period", () => {
+  it("names the flow component pace within the period", () => {
     render(<HealthStrip health={healthFixture} days={30} />);
-    expect(screen.getByText("Throughput within the period")).toBeInTheDocument();
+    expect(screen.getByText("Pace within the period")).toBeInTheDocument();
   });
 
   it("lays components out in as many columns as there are", () => {

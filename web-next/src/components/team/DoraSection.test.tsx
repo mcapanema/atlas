@@ -9,7 +9,7 @@ import { DoraSection } from "./DoraSection";
 describe("DoraSection", () => {
   it("heading sits outside the card when repositories are mapped", () => {
     renderWithClient(<DoraSection data={doraFixture} window="30d" phrase="in the last 30 days" />);
-    const h = screen.getByRole("heading", { level: 2, name: /Delivery performance \(DORA/ });
+    const h = screen.getByRole("heading", { level: 2, name: "DORA" });
     expect(h.closest('[data-slot="card"]')).toBeNull();
     expect(document.querySelector('[data-slot="card"]')).not.toBeNull();
   });
@@ -22,7 +22,7 @@ describe("DoraSection", () => {
         phrase="in the last 30 days"
       />,
     );
-    const h = screen.getByRole("heading", { level: 2, name: "Delivery performance (DORA)" });
+    const h = screen.getByRole("heading", { level: 2, name: "DORA" });
     expect(h.closest('[data-slot="card"]')).toBeNull();
     expect(screen.getByRole("link", { name: /Connectors/ })).toHaveClass("link");
   });
@@ -46,9 +46,7 @@ describe("DoraSection", () => {
         phrase="in the last 30 days"
       />,
     );
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Delivery performance (DORA)" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "DORA" })).toBeInTheDocument();
   });
 
   it("shrinks to a heading and one muted line, not a card, when no repositories are mapped", () => {
@@ -59,14 +57,15 @@ describe("DoraSection", () => {
         phrase="in the last 30 days"
       />,
     );
-    expect(screen.getByRole("region", { name: "Delivery performance" })).toHaveTextContent(
+    expect(screen.getByRole("region", { name: "DORA" })).toHaveTextContent(
       /No repositories are mapped/,
     );
   });
 
   it("shows each key with its figure, band word and sample", () => {
     renderWithClient(<DoraSection data={doraFixture} window="30d" phrase="in the last 30 days" />);
-    expect(screen.getByText("Delivery performance (DORA, 30d)")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "DORA" })).toBeInTheDocument();
+    expect(screen.getByText("30d")).toBeInTheDocument();
     expect(screen.getByText("1.4 / week")).toBeInTheDocument();
     expect(screen.getByText("18h")).toBeInTheDocument();
     expect(screen.getByText("25%")).toBeInTheDocument();
