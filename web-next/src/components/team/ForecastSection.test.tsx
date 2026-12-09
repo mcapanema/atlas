@@ -223,6 +223,21 @@ describe("ForecastSection", () => {
     expect(screen.getByText("if nothing new arrives")).toBeInTheDocument();
   });
 
+  it("leads with the date to plan on when work keeps arriving, before the dates", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, PACE);
+    const lead = await screen.findByText(
+      "Work keeps arriving, so plan on ~Aug 2027. The P85 date, 5 Jan 2027, holds only if nothing new arrives.",
+    );
+    const dl = screen.getByText("At net pace").closest("dl")!;
+    expect(lead.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("names no plan-on date when arrivals don't threaten the P85 date", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    await screen.findByText("5 Jan 2027");
+    expect(screen.queryByText(/plan on/)).not.toBeInTheDocument();
+  });
+
   it("is the #forecast link target", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
     const card = await screen.findByRole("region", { name: "Completion forecast" });

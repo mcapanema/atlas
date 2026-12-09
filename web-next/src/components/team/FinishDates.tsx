@@ -10,7 +10,7 @@ import type { Help } from "./InfoButton";
 export const FINISH_HELP: readonly Help[] = [
   ["Remaining", REMAINING_HELP],
   ["P50 finish", "Half the simulations finished by this date."],
-  ["P85 finish", "85% of simulations finished by then. The date to commit to."],
+  ["P85 finish", "85% of simulations finished by then. The date to commit to, unless work keeps arriving: then plan on the net-pace month."],
   ["P95 finish", "95% of simulations finished by then."],
   ["At net pace", NET_PACE_HELP],
 ];

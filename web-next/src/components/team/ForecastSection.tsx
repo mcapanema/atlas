@@ -230,6 +230,19 @@ function WontClear({ ranged }: { ranged?: boolean }) {
   );
 }
 
+/**
+ * One answer before the two dates: the net pace shows only when arrivals make the
+ * no-new-work P85 a stretch, so that is when the page says which date to plan on.
+ */
+function PlanOn({ pace, p85 }: { pace: NetPace; p85: string }) {
+  return (
+    <p className="text-sm font-medium">
+      Work keeps arriving, so plan on {pace.date}. The P85 date, {formatDay(p85)}, holds only if
+      nothing new arrives.
+    </p>
+  );
+}
+
 /** Every open item on the history's last day (the CFD's To do plus In progress). */
 function openToday(days: { todo: number; in_progress: number }[] | undefined) {
   const last = days?.at(-1);
@@ -297,6 +310,7 @@ function Body({
   return (
     <>
       {clears === false && forecast.remaining > 0 ? <WontClear ranged={ranged} /> : null}
+      {pace ? <PlanOn pace={pace} p85={completion.p85_date} /> : null}
       <AssumedNote real={real} draft={draft} onDraft={onDraft} assumed={assumed} busy={busy} />
       <FinishDates
         remaining={forecast.remaining}
