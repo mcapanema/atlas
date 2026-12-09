@@ -72,6 +72,13 @@ export function slowestStage({ stages, minSample }: TeamSystem): StageReading | 
     );
 }
 
+/** True when a stage below the sample floor has a longer median than `slowest`, so the slowest is not the longest overall. */
+export function longerBelowFloor(system: TeamSystem, slowest: StageReading): boolean {
+  return system.stages.some(
+    (s) => s.items < system.minSample && s.medianSeconds > slowest.medianSeconds,
+  );
+}
+
 /** A state must lead the next by this much share of in-progress time to be named the bottleneck. */
 export const BOTTLENECK_MARGIN = 0.05;
 

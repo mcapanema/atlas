@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Forecast } from "../api/forecasts";
 import type { BugMetrics, FlowHistory, FlowMetrics, StateTimes } from "../api/metrics";
-import { deriveTeamSystem, periodBottleneck, slowestStage } from "./teamSystem";
+import { deriveTeamSystem, longerBelowFloor, periodBottleneck, slowestStage } from "./teamSystem";
 import type { StageReading, TeamSystem } from "./teamSystem";
 
 const stage = (state: string, share: number) => ({ state, share });
@@ -234,5 +234,19 @@ describe("slowestStage", () => {
   });
   it("is null without stages", () => {
     expect(slowestStage(sys([]))).toBeNull();
+  });
+});
+
+describe("longerBelowFloor", () => {
+  const st = (state: string, medianSeconds: number, items: number) =>
+    ({ state, medianSeconds, items }) as StageReading;
+  const sys = (stages: StageReading[]) => ({ stages, minSample: 5 }) as TeamSystem;
+  it("is true when a stage below the floor has a longer median", () => {
+    const stages = [st("In Review", 3 * 86400, 40), st("Blocked", 44 * 86400, 1)];
+    expect(longerBelowFloor(sys(stages), stages[0])).toBe(true);
+  });
+  it("is false when every stage meets the floor", () => {
+    const stages = [st("In Review", 3 * 86400, 40), st("QA", 44 * 86400, 9)];
+    expect(longerBelowFloor(sys(stages), stages[0])).toBe(false);
   });
 });

@@ -465,3 +465,32 @@ it("a stage's figure sits in its header", () => {
   expect(header).not.toBeNull();
   expect(header).toContainElement(screen.getByText("In Review"));
 });
+
+describe("the stage that holds items longest", () => {
+  const card = (name: string) =>
+    items().find((li) => li.textContent?.includes(name)) as HTMLElement;
+  const slow = [
+    stage("In Review", { medianSeconds: 3 * 86400 }),
+    stage("QA", { medianSeconds: 1 * 86400 }),
+  ];
+
+  it("is badged once, inside the slowest stage's card", () => {
+    render(<TeamSystemDiagram system={{ ...base, stages: slow }} />);
+    expect(screen.getAllByText("Holds items longest")).toHaveLength(1);
+    expect(within(card("In Review")).getByText("Holds items longest")).toBeInTheDocument();
+  });
+
+  it("is not badged when every stage is below the floor", () => {
+    const thin = slow.map((s) => ({ ...s, items: 1 }));
+    render(<TeamSystemDiagram system={{ ...base, stages: thin }} />);
+    expect(screen.queryByText("Holds items longest")).not.toBeInTheDocument();
+  });
+
+  it("sits beside the Bottleneck badge on a stage that is both", () => {
+    const both = [{ ...slow[0], isBottleneck: true } as StageReading, slow[1]];
+    render(<TeamSystemDiagram system={{ ...base, stages: both }} />);
+    const li = card("In Review");
+    expect(within(li).getByText("Bottleneck")).toBeInTheDocument();
+    expect(within(li).getByText("Holds items longest")).toBeInTheDocument();
+  });
+});

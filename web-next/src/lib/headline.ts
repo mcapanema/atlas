@@ -1,7 +1,7 @@
 import type { DeliveryHealth, DurationStats, FlowMetrics } from "../api/metrics";
 import { formatSeconds } from "./duration";
 import { backlogShrinks, NET_THRESHOLD } from "./meaning";
-import { slowestStage, type TeamSystem } from "./teamSystem";
+import { longerBelowFloor, slowestStage, type TeamSystem } from "./teamSystem";
 
 export const REGRESSION_THRESHOLD = 0.25;
 /** A duration must add at least this share of the lead-time P85 to count; a big percentage of a tiny figure is noise. */
@@ -112,7 +112,9 @@ function riskSentence(
 /** The sentence naming the stage that holds items longest, or null when no stage has enough items. */
 function stageClause(system: TeamSystem): string | null {
   const s = slowestStage(system);
-  return s ? `${s.state} holds items longest, ${formatSeconds(s.medianSeconds)} typical.` : null;
+  if (!s) return null;
+  const scope = longerBelowFloor(system, s) ? " among stages with enough items" : "";
+  return `${s.state} holds items longest${scope}, ${formatSeconds(s.medianSeconds)} typical.`;
 }
 
 /** What follows a risk: a healthy score named beside it, so the two never read as a contradiction, then the stage clause. */

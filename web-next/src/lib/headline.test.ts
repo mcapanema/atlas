@@ -47,6 +47,12 @@ describe("teamHeadline", () => {
       rest: `Healthy (97). ${CLAUSE}`,
     });
   });
+  it("says 'among stages with enough items' when a thinner stage ran longer", () => {
+    const thin = sys({ stages: [...slow, stg("Blocked", 44 * 86400, 1)] });
+    expect(teamHeadline(thin, undefined, calm).rest).toBe(
+      "Waiting for Deploy holds items longest among stages with enough items, 1d 20h typical.",
+    );
+  });
   it("calm headline without a healthy band is the clause alone", () => {
     expect(teamHeadline(sys({ stages: slow }), undefined, calm).rest).toBe(CLAUSE);
   });

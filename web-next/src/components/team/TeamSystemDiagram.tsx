@@ -18,6 +18,7 @@ import {
   WONT_CLEAR,
 } from "../../lib/meaning";
 import type { ForecastConfidence } from "../../lib/readings";
+import { slowestStage } from "../../lib/teamSystem";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
 import { sampleNoteText, showsFloorNote } from "../../lib/sampleNote";
 import { SectionHeading } from "./ChartCard";
@@ -69,7 +70,7 @@ function Node({
 }: {
   label: string;
   help?: string;
-  badges?: string[];
+  badges?: Array<{ text: string; variant: "watch" | "outline" }>;
   /** A chevron before the card, from `sm` up: work flows into this node from the one before. */
   arrow?: boolean;
   /** Starts its own row from `sm` up, with no chevron: the node whose text needs the room. */
@@ -94,8 +95,8 @@ function Node({
             <span className="text-xs wrap-anywhere text-muted-foreground">{label}</span>
             {help ? <InfoButton label={label} help={[help]} /> : null}
             {badges?.map((b) => (
-              <Badge key={b} variant="watch" size="wrap">
-                {b}
+              <Badge key={b.text} variant={b.variant} size="wrap">
+                {b.text}
               </Badge>
             ))}
             {figure ? <div className="ml-auto sm:ml-0 sm:basis-full">{figure}</div> : null}
@@ -131,12 +132,26 @@ function Rate({
   );
 }
 
-function Stage({ s, ranged, minSample }: { s: StageReading; ranged: boolean; minSample: number }) {
+function Stage({
+  s,
+  ranged,
+  minSample,
+  longest,
+}: {
+  s: StageReading;
+  ranged: boolean;
+  minSample: number;
+  /** The stage the headline names as holding items longest. */
+  longest: boolean;
+}) {
+  const badges: Array<{ text: string; variant: "watch" | "outline" }> = [];
+  if (s.isBottleneck) badges.push({ text: "Bottleneck", variant: "watch" });
+  if (longest) badges.push({ text: "Holds items longest", variant: "outline" });
   return (
     <Node
       arrow
       label={s.state}
-      badges={s.isBottleneck ? ["Bottleneck"] : undefined}
+      badges={badges}
       figure={<Figure>{Math.round(s.share * 100)}%</Figure>}
     >
       <Sub>{stageMeaning(s, ranged)}</Sub>
@@ -256,7 +271,9 @@ function Forecast({
       wide
       label="P85 finish"
       help={REMAINING_SHORT}
-      badges={confidence?.level === "low" ? ["Low confidence"] : undefined}
+      badges={
+        confidence?.level === "low" ? [{ text: "Low confidence", variant: "watch" }] : undefined
+      }
     >
       {body}
     </Node>
@@ -284,6 +301,7 @@ export function TeamSystemDiagram({
 }) {
   const { bugShare, wip } = system;
   const ranged = rangeEnd !== null;
+  const longest = slowestStage(system);
   const placed = system.stages.reduce((sum, s) => sum + s.wip, 0);
   const forecastDate = system.forecastP85 === null ? null : formatForecast(system.forecastP85);
   return (
@@ -309,7 +327,13 @@ export function TeamSystemDiagram({
           />
         </Node>
         {system.stages.map((s) => (
-          <Stage key={s.state} s={s} ranged={ranged} minSample={system.minSample} />
+          <Stage
+            key={s.state}
+            s={s}
+            ranged={ranged}
+            minSample={system.minSample}
+            longest={s === longest}
+          />
         ))}
         <Node label="Completions" arrow figure={rateFigure(system.completionsPerWeek)}>
           <Rate
