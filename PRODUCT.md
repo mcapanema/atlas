@@ -1,8 +1,10 @@
 # Product
 
-## Register
+<!-- impeccable:product-schema 1 -->
 
-product
+## Platform
+
+web
 
 ## Users
 
@@ -22,6 +24,38 @@ guidance. It sits on top of project-management tools as an intelligence
 layer. Success looks like an EM trusting Atlas's numbers enough to bring
 them into a leadership conversation — and acting on a risk before it
 becomes a slip.
+
+## Positioning
+
+Atlas replays every tracker event into one vendor-neutral model.
+Statistics predict (Monte Carlo, percentiles), the AI only explains, and
+every number can show the events behind it.
+
+## Operating Context
+
+- **Sources.** Connectors sync Linear, Jira, GitHub and Datadog into the
+  one event model (`app/infrastructure/connectors/`). Atlas observes these
+  tools; it never replaces them or writes work back into them.
+- **Rituals.** Teams use Atlas in the standup, the retrospective,
+  planning, the sprint review and a status update for leadership.
+- **Agents.** The same figures reach AI assistants through the Atlas MCP
+  server, and the Agent Skills in `skills/` teach an agent to use it.
+- **Deployment.** One self-hosted deployable: FastAPI serves the API and
+  the web app. The classic UI (`web/`) and the new UI (`web-next/`, at
+  `/next`) run side by side during the revamp.
+
+## Capabilities and Constraints
+
+- Flow metrics (lead, cycle, queue and touch time, throughput, WIP,
+  flow efficiency), cumulative flow, time in state and the bottleneck,
+  aging work, bug metrics, DORA, delivery health with reasons, and Monte
+  Carlo completion forecasts with a calibration record.
+- Metric rules per team decide how each metric counts (types, wait and
+  blocked states, working days, holidays, aging percentile).
+- **No per-person metrics.** People appear only on a work item; there are
+  no rankings, owner columns or people filters.
+- Durations and dates are percentiles (P50, P85, P95), never single
+  promises.
 
 ## Brand Personality
 
@@ -50,6 +84,28 @@ Reference points (specifically):
   configuration crowding out content.
 - **Startup landing aesthetics** — gradients, glassmorphism, oversized
   display type leaking into app UI.
+
+## Evidence on Hand
+
+Atlas is an internal tool. Its only real data is each organization's own
+delivery data, synced from its connected trackers. There are no customers,
+testimonials, case studies, pricing or benchmarks: never invent them. Demo
+or sample figures are labelled as such.
+
+## Product Principles
+
+From `docs/VISION.md`:
+
+1. **Delivery intelligence, not project management.** Atlas observes the
+   trackers; it does not become one.
+2. **AI explains, statistics predict.** Forecasts come from statistical
+   models; the LLM explains them and never produces them.
+3. **Events are the source of truth.** Every metric is rebuilt from the
+   event history, so it can be recomputed and traced.
+4. **Explainability first.** Every recommendation names the metrics,
+   practices and history behind it.
+5. **Continuous improvement, not reporting.** Success is a team that
+   improves, and the same metrics show whether a change worked.
 
 ## Design Principles
 
