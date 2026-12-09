@@ -118,6 +118,8 @@ export function sentenceTooltip<Row>(describe: (row: Row) => string, above?: num
         <ChartTooltipContent
           hideLabel
           hideIndicator
+          // A sentence wraps: one line ran past a phone's edge.
+          className="max-w-60 whitespace-normal"
           formatter={(_v, _n, item) => describe(item.payload as Row)}
         />
       }
