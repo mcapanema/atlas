@@ -72,6 +72,12 @@ function show(
 const tile = (name: string) => screen.getByRole("article", { name });
 
 describe("FlowFigures", () => {
+  it("names the window the lead and cycle time figures cover", () => {
+    show();
+    expect(tile("Lead time")).toHaveTextContent("Items finished in the last 30 days.");
+    expect(tile("Cycle time")).toHaveTextContent("Items finished in the last 30 days.");
+  });
+
   it("shows the gap between P50 and P85 as the meaning line", () => {
     show();
     expect(tile("Lead time")).toHaveTextContent(

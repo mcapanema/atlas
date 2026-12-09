@@ -276,7 +276,9 @@ describe("LeadTimeCharts", () => {
     render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={threeSnaps} chartLabel="30d" />);
     const card = screen.getByRole("region", { name: "Lead time trend (30-day rolling)" });
     expect(
-      within(card).getByText("The P50 and P85 lead time on each day, from saved snapshots."),
+      within(card).getByText(
+        "Each day's P50 and P85 lead time over the 30 days before it, so it can differ from the Lead time figures, which cover only the selected period.",
+      ),
     ).toBeInTheDocument();
     expect(within(card).getAllByText(/filters do not apply|filters don't apply/i)).toHaveLength(1);
     expect(within(card).getByText(/^3 saved snapshots; .*don't apply\.$/)).toBeInTheDocument();

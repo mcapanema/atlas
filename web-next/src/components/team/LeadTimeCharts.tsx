@@ -15,7 +15,8 @@ import { firstSentence } from "@/lib/firstSentence";
 import { STATS_WINDOW_DAYS } from "@/lib/windows";
 import { ChartCard, ChartEmpty, ChartGroup } from "./ChartCard";
 
-const TREND_HELP = "The P50 and P85 lead time on each day, from saved snapshots.";
+const TREND_HELP =
+  "Each day's P50 and P85 lead time over the 30 days before it, so it can differ from the Lead time figures, which cover only the selected period. From saved daily snapshots.";
 
 const DIST_HELP =
   "How many completed items fell into each lead-time bucket. A long right tail means a few items took far longer than typical. The dashed lines mark the exact P50 and P85 over this chart's window.";

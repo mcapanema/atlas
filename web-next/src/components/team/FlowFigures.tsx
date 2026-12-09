@@ -84,7 +84,9 @@ function durationTile(
           ]}
         />
       }
-      meaning={[meaning, copy.note, copy.trend ? TREND_BASIS : null].filter(Boolean).join(" ")}
+      meaning={[meaning, stats ? copy.note : null, copy.trend ? TREND_BASIS : null]
+        .filter(Boolean)
+        .join(" ")}
       trend={copy.trend}
     />
   );
@@ -265,6 +267,8 @@ export function FlowFigures({
         >
           {durationTile("lead_time", "Lead time", meta, {
             dates: true,
+            // The 30-day trend chart below reads differently on a short period: name this window.
+            note: `Items finished ${phrase}.`,
             trend: percentileTrend(snapshots, "lead_time", metrics, view),
             help: [
               "Median time from an item arriving to being completed. It arrives when created, or when it leaves Triage if the team's metric rules say so. Half of completed items took less than this.",
@@ -273,6 +277,7 @@ export function FlowFigures({
           })}
           {durationTile("cycle_time", "Cycle time", meta, {
             dates: true,
+            note: `Items finished ${phrase}.`,
             trend: percentileTrend(snapshots, "cycle_time", metrics, view),
             help: [
               "Median time from work starting on an item to it being completed. Excludes the wait before it was picked up.",
