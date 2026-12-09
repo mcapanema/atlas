@@ -13,7 +13,10 @@ from app.infrastructure.connectors import retry as retry_module
 from app.infrastructure.connectors.linear import datasource as datasource_module
 from app.infrastructure.connectors.linear.client import LinearAPIError, LinearGraphQLClient
 from app.infrastructure.connectors.linear.datasource import LinearDataSource
-from app.infrastructure.connectors.linear.mapping import HISTORY_PAGE_SIZE
+from app.infrastructure.connectors.linear.mapping import (
+    HISTORY_PAGE_SIZE,
+    STATE_HISTORY_PAGE_SIZE,
+)
 
 
 def _page(
@@ -609,3 +612,82 @@ async def test_history_paging_fails_fast_on_a_repeated_cursor() -> None:
         await _datasource(handler).fetch_work_items()
 
     assert history_calls == 1
+
+
+def _state_history_page(nodes: list[dict[str, Any]], end_cursor: str | None) -> httpx.Response:
+    page_info = {"hasNextPage": end_cursor is not None, "endCursor": end_cursor}
+    spans = {"nodes": nodes, "pageInfo": page_info}
+    return httpx.Response(200, json={"data": {"issue": {"stateHistory": spans}}})
+
+
+def _span(day: int, name: str, state_type: str) -> dict[str, Any]:
+    return {
+        "startedAt": f"2026-07-0{day}T09:00:00.000Z",
+        "state": {"name": name, "type": state_type},
+    }
+
+
+def _long_state_history_node() -> dict[str, Any]:
+    """Issue i1 whose state history goes on after cursor "s1"."""
+    return {
+        **_issue_node("i1"),
+        "stateHistory": {
+            "nodes": [_span(1, "Todo", "unstarted")],
+            "pageInfo": {"hasNextPage": True, "endCursor": "s1"},
+        },
+    }
+
+
+async def test_issues_query_asks_for_state_history() -> None:
+    queries: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if "issueLabels(" in body["query"]:
+            return _page("issueLabels", [])
+        queries.append(body["query"])
+        return _page("issues", [_issue_node("i1")])
+
+    await _datasource(handler).fetch_work_items()
+
+    assert f"stateHistory(first: {STATE_HISTORY_PAGE_SIZE})" in queries[0]
+    assert "startedAt state { name type }" in queries[0]
+
+
+async def test_fetch_work_items_pages_the_rest_of_a_long_state_history() -> None:
+    seen: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if "issueLabels(" in body["query"]:
+            return _page("issueLabels", [])
+        if "issue(id:" in body["query"] and "stateHistory(" in body["query"]:
+            seen.append((body["variables"]["id"], body["variables"]["after"]))
+            return _state_history_page([_span(2, "In Progress", "started")], None)
+        return _page("issues", [_long_state_history_node()])
+
+    await _datasource(handler).fetch_work_items()
+
+    assert seen == [("i1", "s1")]
+
+
+async def test_vanished_issue_keeps_its_partial_state_history(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    gone = httpx.Response(
+        200, json={"errors": [{"message": "Entity not found: Issue"}], "data": None}
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if "issueLabels(" in body["query"]:
+            return _page("issueLabels", [])
+        if "issue(id:" in body["query"]:
+            return gone
+        return _page("issues", [_long_state_history_node(), _issue_node("i2")])
+
+    with caplog.at_level(logging.WARNING):
+        items = await _datasource(handler).fetch_work_items()
+
+    assert [item.external_id for item in items] == ["i1", "i2"]
+    assert "i1 vanished" in caplog.text

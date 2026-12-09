@@ -26,6 +26,9 @@ logger = logging.getLogger(__name__)
 # interpolates it). A history of exactly this length has likely been
 # truncated by the cap — older events are silently missing.
 HISTORY_PAGE_SIZE = 250
+# State spans per page: an issue has few, and a smaller page keeps the
+# issues query under Linear's complexity limit; longer ones are paged.
+STATE_HISTORY_PAGE_SIZE = 50
 
 
 def map_team(node: dict[str, Any]) -> SourceTeam:
