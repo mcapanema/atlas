@@ -20,25 +20,23 @@ export function weakestComponents(health: DeliveryHealth, count: number): Health
 // How each component is scored. These mirror app/domain/metrics/health.py;
 // the scales and weights they name are the team's Metric rules.
 const COMPONENT_HELP = new Map<string, string>([
+  // One plain sentence each (F11): the scales behind them are in Metric rules.
   [
     "predictability",
-    "Share of the window's completed items that finished within the service level: the aging percentile of cycle times over the aging history before the window. Meeting it at that percentile's own rate scores 100; at the floor in Metric rules it scores 0.",
+    "Share of finished items that took no longer than the team's usual cycle time (its P85 by default, set in Metric rules).",
   ],
   [
     "efficiency",
-    "Flow efficiency of the items completed in the window: the share of their in-progress time that was not blocked and not in a waiting state.",
+    "Share of finished items' in-progress time that was not blocked and not waiting.",
   ],
-  [
-    "flow",
-    "Pace within the period: items completed in the recent half of the window against the half before it. Holding steady or growing scores 100.",
-  ],
+  ["flow", "Items finished in the period's second half against its first; steady or growing scores 100."],
   [
     "stability",
-    "Work in progress measured in weeks of throughput. At or under the best weeks in Metric rules scores 100; at or over the worst scores 0.",
+    "Work in progress as the time it takes to finish at the period's pace; less is steadier, with limits set in Metric rules.",
   ],
   [
     "risk",
-    "Share of in-progress items that are blocked, or in progress longer than the team's aging percentile of cycle times over its aging history (longer than the whole history, when nothing completed in it). None at risk scores 100.",
+    "Share of in-progress items that are blocked or older than the team's usual cycle time; none scores 100.",
   ],
 ]);
 
