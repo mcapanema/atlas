@@ -111,7 +111,7 @@ describe("FlowCharts", () => {
   it("gives screen readers the throughput values as a table, not only a picture", () => {
     render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
     const table = screen.getByRole("table", { name: "Daily throughput (90d)" });
-    expect(table).toHaveClass("sr-only");
+    expect(table.parentElement).toHaveClass("sr-only");
     const rows = within(table).getAllByRole("row");
     expect(rows[0]).toHaveTextContent("Completed");
     expect(rows[1]).toHaveTextContent("5");

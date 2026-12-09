@@ -32,29 +32,33 @@ export function ValuesTable({
   /** The first column's heading: "Period" for buckets, "Day" for a daily series. */
   first?: string;
 }) {
+  // The wrapper is what hides it: a table ignores sr-only's 1px width, so a long caption
+  // widened the page on a phone.
   return (
-    <table className="sr-only">
-      <caption>{label}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{first}</th>
-          {series.map((s) => (
-            <th key={s.key} scope="col">
-              {s.label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {(rows as Row[]).map((r, i) => (
-          <tr key={i}>
-            <th scope="row">{rowHeading(r)}</th>
+    <div className="sr-only">
+      <table>
+        <caption>{label}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{first}</th>
             {series.map((s) => (
-              <td key={s.key}>{cellText(r[s.key])}</td>
+              <th key={s.key} scope="col">
+                {s.label}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {(rows as Row[]).map((r, i) => (
+            <tr key={i}>
+              <th scope="row">{rowHeading(r)}</th>
+              {series.map((s) => (
+                <td key={s.key}>{cellText(r[s.key])}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

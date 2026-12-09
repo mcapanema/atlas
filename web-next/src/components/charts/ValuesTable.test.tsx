@@ -20,7 +20,7 @@ it("reads a daily series by day, and a band as its two ends", () => {
     />,
   );
   const table = screen.getByRole("table", { name: "Forecast" });
-  expect(table).toHaveClass("sr-only");
+  expect(table.parentElement).toHaveClass("sr-only");
   expect(within(table).getByRole("columnheader", { name: "Day" })).toBeInTheDocument();
   expect(within(table).getByRole("rowheader", { name: "3 Dec 2026" })).toBeInTheDocument();
   expect(within(table).getByRole("cell", { name: "10–14" })).toBeInTheDocument();

@@ -268,7 +268,7 @@ describe("ForecastSection", () => {
     const fan = await screen.findByRole("img", { name: FAN_LABEL });
     expect(fan.closest("details")).toBeNull();
     // The fan is one labelled image; its values reach a screen reader as a hidden table.
-    expect(screen.getByRole("table", { name: FAN_LABEL })).toHaveClass("sr-only");
+    expect(screen.getByRole("table", { name: FAN_LABEL }).parentElement).toHaveClass("sr-only");
   });
 
   it("leads the dates with the one to plan on, the percentiles together after it", async () => {
