@@ -85,9 +85,13 @@ function throughputTrend(recent: number, prior: number): string {
   return `${percent}% ${recent > prior ? "more" : "fewer"} finished in this period's second half than its first (${recent} vs ${prior})`;
 }
 
-/** A component's display name: the flow component is pace within the period. */
+// Every component scores higher as it gets better, so each name says the good direction:
+// "Risk" with a green bar at 73 read backwards.
+const LABEL: Record<string, string> = { flow: "Pace within the period", risk: "Work not stuck" };
+
+/** A component's display name. */
 export function componentLabel(name: string): string {
-  return name === "flow" ? "Pace within the period" : name.charAt(0).toUpperCase() + name.slice(1);
+  return LABEL[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /** A component's hover definition; undefined for a name this build doesn't know. */

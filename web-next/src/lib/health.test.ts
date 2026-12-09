@@ -96,7 +96,7 @@ describe("plainReason", () => {
       "Finished 12 in this period's second half, none in its first",
     );
     expect(componentLabel("flow")).toBe("Pace within the period");
-    expect(componentLabel("risk")).toBe("Risk");
+    expect(componentLabel("risk")).toBe("Work not stuck");
     expect(plainReason("no items blocked")).toBe("No items blocked");
   });
 

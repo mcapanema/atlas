@@ -17,7 +17,7 @@ describe("HealthStrip", () => {
     expect(within(overall).getByText("82")).toBeInTheDocument();
     expect(within(overall).getByText("Healthy")).toBeInTheDocument();
     expect(screen.queryByText("Last 30 days")).not.toBeInTheDocument();
-    const risk = screen.getByText("Risk").closest("li")!;
+    const risk = screen.getByText("Work not stuck").closest("li")!;
     expect(risk).toHaveTextContent("Warning");
     expect(risk).toHaveTextContent(
       "2 of 17 in-progress items are blocked or older than 85% of recent cycle times",
