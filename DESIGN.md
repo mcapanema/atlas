@@ -153,7 +153,9 @@ status inks.
 `ink-teal`, `ink-ochre`, `ink-slate`, `ink-violet` follow cobalt as
 series two to five; `cfd-sage` (Done) and `cfd-sand` (To do) are the
 cumulative flow phases. The palette's contrast is tested in
-`web-next/src/chartTokens.test.ts`.
+`web-next/src/chartTokens.test.ts`. P85 (and any second series beside
+cobalt) is `ink-teal`: `ink-ochre` sits too close to Watch Amber, so on a
+figure it reads as "worse".
 
 ### Named Rules
 **The One Signal Rule.** Cobalt is the only accent. A second accent, a

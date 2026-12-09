@@ -56,5 +56,8 @@ describe("PercentilePair", () => {
       />,
     );
     expect(screen.getAllByText("No earlier data to compare")).toHaveLength(1);
+    // P85 is teal, not ochre: ochre read as the amber "worse" status.
+    expect(document.querySelector(".bg-chart-2")).not.toBeNull();
+    expect(document.querySelector(".bg-chart-3")).toBeNull();
   });
 });

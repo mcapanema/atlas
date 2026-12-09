@@ -15,7 +15,7 @@ export interface Percentile {
 }
 
 // Static class names, so Tailwind sees them; the same tokens as the two-line sparkline.
-const SWATCH = { P50: "bg-chart-1", P85: "bg-chart-3" } as Record<string, string>;
+const SWATCH = { P50: "bg-chart-1", P85: "bg-chart-2" } as Record<string, string>;
 
 /** "↓ 36%" from "↓ 36% vs previous 30 days": the section heading names the period once. */
 function short(delta: Delta) {
