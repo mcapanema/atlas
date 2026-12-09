@@ -46,11 +46,11 @@ describe("TeamHeader actions", () => {
 });
 
 describe("TeamHeader headline", () => {
-  it("reserves three lines so the page below does not shift when it arrives", () => {
+  it("reserves three lines on a phone and two from md up, so the page does not shift", () => {
     show([]);
     const headline = screen.getByRole("heading", { level: 1 }).nextElementSibling;
-    expect(headline).toHaveClass("min-h-21");
-    expect(headline).not.toHaveClass("min-h-14");
+    // At max-w-prose a desktop headline runs one or two lines: three left an empty band.
+    expect(headline).toHaveClass("min-h-21", "md:min-h-14");
   });
 
   it("says what Reset clears", async () => {
@@ -164,5 +164,51 @@ describe("TeamHeader refresh", () => {
     header(false);
     expect(screen.queryByText(/Updating/)).toBeNull();
     expect(screen.getByRole("button", { name: "Copy summary" })).toBeInTheDocument();
+  });
+});
+
+describe("TeamHeader on a phone", () => {
+  afterEach(() => {
+    window.innerWidth = 1024;
+  });
+
+  it("puts the item filters behind one Filters button that counts what is on", async () => {
+    window.innerWidth = 390;
+    show(["Todo", "Doing"], vi.fn(), { types: ["bug"], excludeStates: ["Todo"] });
+    expect(screen.queryByRole("button", { name: /^Work item types/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Filters (2 on)" }));
+    expect(await screen.findByRole("button", { name: /^Work item types/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Excluded states/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
+  });
+
+  it("keeps the filters inline on a wider screen", () => {
+    show([]);
+    expect(screen.getByRole("button", { name: /^Work item types/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Filters/ })).toBeNull();
+  });
+});
+
+describe("TeamHeader team picker", () => {
+  it("lists teams alphabetically, so a name is where the eye expects it", async () => {
+    const teams = ["Support", "alpha ops", "Billing", "Zeta"].map(
+      (name, i) => ({ id: `t${i}`, name }) as Team,
+    );
+    renderWithClient(
+      <TeamHeader
+        teams={teams}
+        team={teams[0]}
+        filters={{}}
+        states={[]}
+        headline={null}
+        period={null}
+        fresh={null}
+        onTeamChange={vi.fn()}
+        onFiltersChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("combobox", { name: "Team" }));
+    const options = await screen.findAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual(["alpha ops", "Billing", "Support", "Zeta"]);
   });
 });

@@ -191,6 +191,13 @@ describe("ForecastSection", () => {
     expect(screen.getByText("if nothing new arrives")).toBeInTheDocument();
   });
 
+  it("keeps the percentile dates together and the net-pace month after them", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, PACE);
+    const dl = (await screen.findByText("At net pace")).closest("dl") as HTMLElement;
+    const labels = [...dl.querySelectorAll("dt")].map((dt) => dt.textContent);
+    expect(labels).toEqual(["Remaining", "P50 finish", "P85 finish", "P95 finish", "At net pace"]);
+  });
+
   it("drops the net-pace figure under a what-if or with nothing remaining", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, PACE);
     const input = await screen.findByLabelText("Assume remaining items");

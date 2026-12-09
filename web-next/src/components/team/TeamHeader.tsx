@@ -1,5 +1,5 @@
 import { TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { MetricsFilters } from "@/api/metrics";
 import type { Team } from "@/api/teams";
@@ -16,6 +16,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useIsMobile } from "@/components/ui/use-mobile";
 import { stateCategory } from "@/lib/stateCategory";
 import { hasActiveFilters } from "@/lib/metricsFilters";
 import type { Freshness } from "@/lib/readings";
@@ -95,6 +97,33 @@ function ResetButton({ onReset }: { onReset: () => void }) {
   );
 }
 
+/** How many item filters are on: each selected type and each excluded state. */
+function activeItemFilters(filters: MetricsFilters): number {
+  return (filters.types?.length ?? 0) + (filters.excludeStates?.length ?? 0);
+}
+
+/**
+ * The item filters inline, or on a phone behind one Filters button in a bottom sheet: inline
+ * they wrapped to four rows and took half the first screen.
+ */
+function PhoneSheet({ on, children }: { on: number; children: ReactNode }) {
+  const phone = useIsMobile();
+  if (!phone) return children;
+  return (
+    <Sheet>
+      <SheetTrigger render={<Button variant="outline" />}>
+        {on > 0 ? `Filters (${on} on)` : "Filters"}
+      </SheetTrigger>
+      <SheetContent side="bottom">
+        <SheetHeader>
+          <SheetTitle>Filters</SheetTitle>
+        </SheetHeader>
+        <div className="flex flex-col items-start gap-2 px-4 pb-4">{children}</div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 /** The period on screen, whether a new one is loading, and how fresh the data is. */
 function PeriodLine({
   period,
@@ -145,13 +174,16 @@ export function TeamHeader({
   onTeamChange: (id: string) => void;
   onFiltersChange: (next: MetricsFilters) => void;
 }) {
-  const teamItems = teams.map((t) => ({ value: t.id, label: t.name }));
+  // Alphabetical: the Select's own type-ahead then lands where the eye expects.
+  const teamItems = teams
+    .map((t) => ({ value: t.id, label: t.name }))
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: "base" }));
   const choose = (key: "types" | "excludeStates") => (next: string[]) =>
     onFiltersChange({ ...filters, [key]: next.length ? next : undefined });
   return (
     <header className="flex flex-col gap-3">
       <h1 className="text-2xl font-semibold tracking-tight">{team.name}</h1>
-      <p className="min-h-21 max-w-prose text-lg font-medium text-balance">
+      <p className="min-h-21 max-w-prose text-lg font-medium text-balance md:min-h-14">
         {headline ? <HeadlineText headline={headline} /> : null}
       </p>
       <div className="flex flex-wrap items-center gap-2">
@@ -168,25 +200,27 @@ export function TeamHeader({
           </SelectContent>
         </Select>
         <PeriodControl filters={filters} onChange={onFiltersChange} />
-        <CheckFilter
-          label="Work item types"
-          summary={typesSummary(filters.types?.length ?? 0)}
-          options={TYPES}
-          labelOf={(t) => t.charAt(0).toUpperCase() + t.slice(1)}
-          selected={filters.types ?? []}
-          onChange={choose("types")}
-        />
-        <CheckFilter
-          label="Excluded states"
-          summary={statesSummary(filters.excludeStates?.length ?? 0)}
-          options={states.filter((s) => {
-            const category = stateCategory(s, states);
-            return category !== "done" && category !== "canceled";
-          })}
-          selected={filters.excludeStates ?? []}
-          onChange={choose("excludeStates")}
-        />
-        {hasActiveFilters(filters) ? <ResetButton onReset={() => onFiltersChange({})} /> : null}
+        <PhoneSheet on={activeItemFilters(filters)}>
+          <CheckFilter
+            label="Work item types"
+            summary={typesSummary(filters.types?.length ?? 0)}
+            options={TYPES}
+            labelOf={(t) => t.charAt(0).toUpperCase() + t.slice(1)}
+            selected={filters.types ?? []}
+            onChange={choose("types")}
+          />
+          <CheckFilter
+            label="Excluded states"
+            summary={statesSummary(filters.excludeStates?.length ?? 0)}
+            options={states.filter((s) => {
+              const category = stateCategory(s, states);
+              return category !== "done" && category !== "canceled";
+            })}
+            selected={filters.excludeStates ?? []}
+            onChange={choose("excludeStates")}
+          />
+          {hasActiveFilters(filters) ? <ResetButton onReset={() => onFiltersChange({})} /> : null}
+        </PhoneSheet>
         {summary && !refreshing ? <CopySummary summary={summary} /> : null}
         <div className="ml-auto">
           {/* Keyed: one team's sync result must not carry over to the next. */}

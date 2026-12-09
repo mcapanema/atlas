@@ -48,6 +48,12 @@ export function FinishDates({
         value={formatDay(completion.p85_date)}
         note={pace ? "if nothing new arrives" : null}
       />
+      <Date3
+        label="P95 finish"
+        help="95% of simulations finished by then."
+        value={formatDay(completion.p95_date)}
+      />
+      {/* After the percentiles: a different method, so it does not sit inside their sequence. */}
       {pace ? (
         <Date3
           label="At net pace"
@@ -56,11 +62,6 @@ export function FinishDates({
           note={netPaceCaption(pace).replace(/^./, (c) => c.toUpperCase())}
         />
       ) : null}
-      <Date3
-        label="P95 finish"
-        help="95% of simulations finished by then."
-        value={formatDay(completion.p95_date)}
-      />
     </dl>
   );
 }
