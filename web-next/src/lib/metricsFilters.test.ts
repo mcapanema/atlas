@@ -87,9 +87,14 @@ describe("periodText", () => {
     );
   });
 
-  it("names a preset by its length and the window the API resolved", () => {
-    expect(periodText({ windowDays: 90 }, window)).toBe("Last 90 days · 5 Nov – 5 Dec 2026");
+  it("names a preset by the window the API resolved", () => {
+    expect(periodText({ windowDays: 30 }, window)).toBe("Last 30 days · 5 Nov – 5 Dec 2026");
     expect(periodText({}, window)).toBe("Last 30 days · 5 Nov – 5 Dec 2026");
+  });
+
+  it("names the window on screen while a new period is still loading", () => {
+    // The 30-day reading stays up while the 90-day one loads: the label must match it.
+    expect(periodText({ windowDays: 90 }, window)).toBe("Last 30 days · 5 Nov – 5 Dec 2026");
   });
 
   it("is null for a preset until the window is known", () => {

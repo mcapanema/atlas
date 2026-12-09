@@ -922,6 +922,18 @@ describe("TeamPage", () => {
     expect(search()).toContain("window=14");
     expect(search()).not.toContain("xstates");
   });
+
+  it("drops the forecast what-if when the team changes", async () => {
+    stubApi({});
+    show("/teams?team=t1&window=14&assume=60");
+    fireEvent.click(await screen.findByRole("combobox", { name: "Team" }));
+    const option = await screen.findByRole("option", { name: "Beta" });
+    fireEvent.pointerDown(option);
+    fireEvent.mouseUp(option);
+    fireEvent.click(option);
+    await waitFor(() => expect(search()).toContain("team=t2"));
+    expect(search()).not.toContain("assume");
+  });
 });
 
 const fullForecast = {

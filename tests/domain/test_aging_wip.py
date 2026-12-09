@@ -7,7 +7,7 @@ import pytest
 from app.domain.metric_rules.entities import DEFAULT_RULES, MetricRules
 from app.domain.metrics.aging import compute_aging_wip
 from app.domain.metrics.samples import FlowSample
-from app.domain.work_items.entities import WorkItem, WorkItemType
+from app.domain.work_items.entities import StateType, WorkItem, WorkItemType
 
 NOW = datetime(2026, 7, 10, tzinfo=UTC)
 
@@ -152,3 +152,30 @@ def test_mismatched_stream_rules_raise() -> None:
 
     with pytest.raises(ValueError, match="stream_rules"):
         compute_aging_wip([doing, doing], now=NOW, stream_rules=[DEFAULT_RULES])
+
+
+def test_the_tracker_state_now_wins_over_a_lagging_event_stream() -> None:
+    # The events still say "in progress", but the tracker already shows the item
+    # done, canceled or back in the backlog: aging is about now, so it is not WIP.
+    doing = _pair("Doing", started_days=3, completed_days=None)
+    shown_done = _pair("Shown done", started_days=4, completed_days=None)
+    shown_backlog = _pair("Shown backlog", started_days=5, completed_days=None)
+    shown_canceled = _pair("Shown canceled", started_days=6, completed_days=None)
+    unknown = _pair("Unknown type", started_days=2, completed_days=None)
+    pairs = [
+        (replace(doing[0], state_type=StateType.STARTED), doing[1]),
+        (replace(shown_done[0], state="Done", state_type=StateType.COMPLETED), shown_done[1]),
+        (
+            replace(shown_backlog[0], state="Backlog", state_type=StateType.BACKLOG),
+            shown_backlog[1],
+        ),
+        (
+            replace(shown_canceled[0], state="Canceled", state_type=StateType.CANCELED),
+            shown_canceled[1],
+        ),
+        unknown,  # no state type (REST-created): the events decide
+    ]
+
+    aging = compute_aging_wip(pairs, now=NOW)
+
+    assert [a.title for a in aging.items] == ["Doing", "Unknown type"]

@@ -39,6 +39,15 @@ class StateType(StrEnum):
     CANCELED = "canceled"
 
 
+# Every category in workflow order: how a team's states are listed.
+STATE_TYPE_ORDER = (
+    StateType.TRIAGE,
+    StateType.BACKLOG,
+    StateType.UNSTARTED,
+    StateType.STARTED,
+    StateType.COMPLETED,
+    StateType.CANCELED,
+)
 # The open categories in workflow order: the forecast-remaining choices.
 OPEN_STATE_TYPES = (StateType.TRIAGE, StateType.BACKLOG, StateType.UNSTARTED, StateType.STARTED)
 # Not started yet: where a Done or Canceled item lands when it is reopened.

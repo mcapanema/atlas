@@ -1,5 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { useForecast, type Forecast } from "@/api/forecasts";
 import { useFlowHistory, type MetricsFilters, type MetricsScope } from "@/api/metrics";
@@ -183,7 +184,7 @@ function AssumedNote({
             : `Assuming ${assumed} remaining items instead of ${real}.`}
       </p>
       {draft !== "" ? (
-        <Button variant="ghost" size="sm" onClick={() => onDraft("")}>
+        <Button variant="outline" size="sm" onClick={() => onDraft("")}>
           Use actual
         </Button>
       ) : null}
@@ -329,12 +330,29 @@ export function ForecastSection({
   forecast: UseQueryResult<Forecast>;
 }) {
   const [target, setTarget] = useState<string>();
-  const [draft, setDraft] = useState("");
-  const [assumed, setAssumed] = useState<number>();
+  // The what-if lives in the URL (?assume=), so a reload or a shared link keeps it.
+  const [params, setParams] = useSearchParams();
+  const [draft, setDraft] = useState(() => params.get("assume") ?? "");
+  const [assumed, setAssumed] = useState(() => parseRemaining(draft));
   useEffect(() => {
     const timer = setTimeout(() => setAssumed(parseRemaining(draft)), REMAINING_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [draft]);
+  const wanted = assumed === undefined ? null : String(assumed);
+  const inUrl = params.get("assume");
+  useEffect(() => {
+    // Only on a real change: setParams navigates, even to the same URL.
+    if (inUrl === wanted) return;
+    setParams(
+      (now) => {
+        const next = new URLSearchParams(now);
+        if (wanted === null) next.delete("assume");
+        else next.set("assume", wanted);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [wanted, inUrl, setParams]);
   // The what-if runs its own query so the diagram, which shares `forecast`, stays on the real backlog.
   const whatIf = useForecast(scope, {
     filters,

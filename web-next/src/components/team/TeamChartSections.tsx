@@ -43,12 +43,15 @@ function PhoneFold({ children }: { children: ReactNode }) {
 export function TeamChartSections({
   scope,
   view,
+  labels = view,
   order,
   today,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
   /** The page's period, named explicitly (see effectiveFilters). */
   view: MetricsFilters;
+  /** The period whose reading is on screen: the old one while a new period loads. */
+  labels?: MetricsFilters;
   /** The team's workflow order, for badging states by kind. */
   order: string[];
   /** The page's one "today", so the previous period's query key stays stable. */
@@ -61,7 +64,7 @@ export function TeamChartSections({
   const previousBugs = useBugMetrics(scope.teamId, previousPeriod(view, today));
   // The diagram reads this same query (same key), so its numbers and the table's agree.
   const stateTimes = useStateTimes(scope, view);
-  const chartLabel = windowLabel(view);
+  const chartLabel = windowLabel(labels);
   return (
     <ChartGroup title="Evidence" id="evidence">
       <PhoneFold>
@@ -81,10 +84,10 @@ export function TeamChartSections({
               data={b}
               teamId={scope.teamId}
               windowText={chartLabel}
-              phrase={windowPhrase(view)}
+              phrase={windowPhrase(labels)}
               typeFiltered={(view.types?.length ?? 0) > 0}
               previous={previousBugs.data}
-              days={periodDays(view)}
+              days={periodDays(labels)}
             />
           )}
         </QuerySection>

@@ -95,6 +95,28 @@ function ResetButton({ onReset }: { onReset: () => void }) {
   );
 }
 
+/** The period on screen, whether a new one is loading, and how fresh the data is. */
+function PeriodLine({
+  period,
+  fresh,
+  refreshing,
+}: {
+  period: string | null;
+  fresh: Freshness | null;
+  refreshing: boolean;
+}) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+      {period ? <span>{period}</span> : null}
+      {/* Always mounted, so screen readers announce the text when it appears. */}
+      <span aria-live="polite" className="font-medium text-foreground">
+        {refreshing ? "Updating to the new period…" : ""}
+      </span>
+      {fresh ? <FreshnessStamp fresh={fresh} /> : null}
+    </p>
+  );
+}
+
 /** The page's lead: headline, then team, period and item filters, with Sync last. */
 export function TeamHeader({
   teams,
@@ -105,6 +127,7 @@ export function TeamHeader({
   period,
   fresh,
   summary,
+  refreshing = false,
   onTeamChange,
   onFiltersChange,
 }: {
@@ -117,6 +140,8 @@ export function TeamHeader({
   fresh: Freshness | null;
   /** Paste-ready text for Copy summary; the button is hidden without it. */
   summary?: string | null;
+  /** A new period or filter is loading; the reading on screen is still the old one. */
+  refreshing?: boolean;
   onTeamChange: (id: string) => void;
   onFiltersChange: (next: MetricsFilters) => void;
 }) {
@@ -162,16 +187,13 @@ export function TeamHeader({
           onChange={choose("excludeStates")}
         />
         {hasActiveFilters(filters) ? <ResetButton onReset={() => onFiltersChange({})} /> : null}
-        {summary ? <CopySummary summary={summary} /> : null}
+        {summary && !refreshing ? <CopySummary summary={summary} /> : null}
         <div className="ml-auto">
           {/* Keyed: one team's sync result must not carry over to the next. */}
           <TeamSyncButton key={team.id} team={team} />
         </div>
       </div>
-      <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-        {period ? <span>{period}</span> : null}
-        {fresh ? <FreshnessStamp fresh={fresh} /> : null}
-      </p>
+      <PeriodLine period={period} fresh={fresh} refreshing={refreshing} />
     </header>
   );
 }

@@ -210,6 +210,45 @@ function summaryOf(i: {
   });
 }
 
+/** When the backlog clears at net pace (arrivals minus completions), if the system has loaded. */
+function systemPace(system: ReturnType<typeof readSystem>["system"], today: Date) {
+  return system
+    ? netPaceOf(system.forecastRemaining, system.arrivalsPerWeek, system.completionsPerWeek, today)
+    : null;
+}
+
+/** The page's search after a filter or team change. */
+function nextSearch(
+  current: URLSearchParams,
+  currentTeam: string,
+  next: MetricsFilters,
+  teamId: string,
+): URLSearchParams {
+  const params = new URLSearchParams(current);
+  params.set("team", teamId);
+  // A what-if is about one team's backlog: it does not follow a team switch.
+  if (teamId !== currentTeam) params.delete("assume");
+  applyFiltersToSearchParams(params, next);
+  return params;
+}
+
+/**
+ * A new period or filter keeps the last reading on screen, dimmed, until the new one
+ * lands; the charts then move to it instead of blinking through skeletons. `shown` is
+ * the period of the reading on screen, so section labels name the data they sit over.
+ */
+function useShownView(
+  view: MetricsFilters,
+  // ponytail: watches the view's own queries; the sections' extra ones (distribution,
+  // aging) usually land with them. Lift their flags up if they visibly lag.
+  queries: { isPlaceholderData: boolean }[],
+): { refreshing: boolean; shown: MetricsFilters } {
+  const refreshing = queries.some((q) => q.isPlaceholderData);
+  const [shown, setShown] = useState(view);
+  if (!refreshing && JSON.stringify(shown) !== JSON.stringify(view)) setShown(view);
+  return { refreshing, shown };
+}
+
 function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [last, setLast] = useLastTeam();
@@ -218,12 +257,8 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
     if (last !== team.id) setLast(team.id);
   }, [last, team.id, setLast]);
 
-  const update = (next: MetricsFilters, teamId = team.id) => {
-    const params = new URLSearchParams(searchParams);
-    params.set("team", teamId);
-    applyFiltersToSearchParams(params, next);
-    setSearchParams(params);
-  };
+  const update = (next: MetricsFilters, teamId = team.id) =>
+    setSearchParams(nextSearch(searchParams, team.id, next, teamId));
 
   const scope = { teamId: team.id };
   // One period for the whole page, named explicitly: the API's own defaults differ per endpoint.
@@ -242,18 +277,12 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const accuracy = useForecastAccuracy(scope);
 
   const { system, failed } = readSystem({ history, metrics, stateTimes, states, bugs, forecast });
-  // A new period or filter keeps the last reading on screen, dimmed, until the new one
-  // lands; the charts then move to it instead of blinking through skeletons.
-  // ponytail: watches this view's own queries; the sections' extra ones (distribution,
-  // aging) usually land with them. Lift their flags up if they visibly lag.
-  const refreshing = [history, metrics, stateTimes, health, bugs].some((q) => q.isPlaceholderData);
+  const { refreshing, shown } = useShownView(view, [history, metrics, stateTimes, health, bugs]);
 
   const headline = headlineOf(system, view, { health, metrics, previous: previousFlow, bugs });
   const clears = clearsOf(system, forecast);
   const confidence = confidenceOf(forecast, accuracy);
-  const netPace = system
-    ? netPaceOf(system.forecastRemaining, system.arrivalsPerWeek, system.completionsPerWeek, today)
-    : null;
+  const netPace = systemPace(system, today);
   const summary = summaryOf({
     team: team.name,
     filters,
@@ -277,6 +306,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         period={periodText(filters, metrics.data)}
         fresh={freshness(history.data?.data_as_of ?? null, new Date())}
         summary={summary}
+        refreshing={refreshing}
         // State options belong to the team, so its excluded states don't carry over.
         onTeamChange={(id) => update({ ...filters, excludeStates: undefined }, id)}
         onFiltersChange={update}
@@ -320,6 +350,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         <TeamHealthSection
           scope={scope}
           view={view}
+          labels={shown}
           health={health}
           today={today}
           clears={clears}
@@ -334,8 +365,14 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           netPace={netPace}
           clears={clears}
         />
-        <TeamMetricSections scope={scope} view={view} previous={previousFlow} />
-        <TeamChartSections scope={scope} view={view} order={stateOrder} today={today} />
+        <TeamMetricSections scope={scope} view={view} labels={shown} previous={previousFlow} />
+        <TeamChartSections
+          scope={scope}
+          view={view}
+          labels={shown}
+          order={stateOrder}
+          today={today}
+        />
       </div>
     </div>
   );

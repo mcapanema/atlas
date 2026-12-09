@@ -131,3 +131,38 @@ describe("TeamHeader copy summary", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Couldn't copy");
   });
 });
+
+describe("TeamHeader refresh", () => {
+  const header = (refreshing: boolean) =>
+    renderWithClient(
+      <TeamHeader
+        teams={[team]}
+        team={team}
+        filters={{ windowDays: 90 }}
+        states={[]}
+        headline={null}
+        period="Last 30 days · 5 Nov – 5 Dec 2026"
+        fresh={null}
+        summary="Alpha: 3 done"
+        refreshing={refreshing}
+        onTeamChange={vi.fn()}
+        onFiltersChange={vi.fn()}
+      />,
+    );
+
+  it("says the new period is loading, next to the period still on screen", () => {
+    header(true);
+    expect(screen.getByText("Updating to the new period…")).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("hides Copy summary while the reading on screen is the old one", () => {
+    header(true);
+    expect(screen.queryByRole("button", { name: "Copy summary" })).toBeNull();
+  });
+
+  it("is quiet once the new reading lands", () => {
+    header(false);
+    expect(screen.queryByText(/Updating/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy summary" })).toBeInTheDocument();
+  });
+});

@@ -73,6 +73,7 @@ function show(
   clears?: boolean | null,
   ranged?: boolean,
   netPace?: NetPace | null,
+  route = "/",
 ) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
@@ -98,6 +99,7 @@ function show(
   });
   return renderWithClient(
     <Harness netNote={netNote} clears={clears} ranged={ranged} netPace={netPace} />,
+    route,
   );
 }
 
@@ -306,6 +308,20 @@ describe("ForecastSection", () => {
       await act(() => new Promise((r) => setTimeout(r, 450)));
       expect(await screen.findByText("227")).toBeInTheDocument();
       expect(screen.queryByText("100")).not.toBeInTheDocument();
+    });
+
+    it("opens a shared link with its what-if applied", async () => {
+      show(forecast(ago(1)), accuracy(0, null), null, null, false, null, "/?assume=100");
+      expect(
+        await screen.findByText("Assuming 100 remaining items instead of 227."),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Assume remaining items")).toHaveValue(100);
+    });
+
+    it("Use actual looks like a button, not text", async () => {
+      show(forecast(ago(1)), accuracy(0, null), null, null, false, null, "/?assume=100");
+      const reset = await screen.findByRole("button", { name: "Use actual" });
+      expect(reset.className).toMatch(/border-border/);
     });
 
     it("shows a Use actual button that clears the what-if", async () => {

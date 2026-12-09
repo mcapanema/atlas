@@ -100,7 +100,11 @@ export function periodText(
     return `${formatRange(filters.start, filters.end)} · ${n} ${n === 1 ? "day" : "days"}`;
   }
   if (!window) return null;
-  const days = filters.windowDays ?? STATS_WINDOW_DAYS;
+  // From the window itself, not the filters: while a new period loads, the old
+  // reading stays on screen and its label must name it.
+  const days = Math.round(
+    (Date.parse(window.window_end) - Date.parse(window.window_start)) / 86_400_000,
+  );
   return `Last ${days} days · ${formatRange(window.window_start, window.window_end)}`;
 }
 

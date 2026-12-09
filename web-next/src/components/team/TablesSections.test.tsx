@@ -184,6 +184,15 @@ const times = (over: Partial<StateTimes> = {}): StateTimes => ({
 });
 
 describe("StateTimeSection", () => {
+  it("lists states in workflow order, as the diagram does, not by total time", () => {
+    render(<StateTimeSection data={times()} order={order} window="30d" />);
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining("In Progress"),
+      expect.stringContaining("In Review"),
+    ]);
+  });
+
   it("is an h3 group with nothing deeper", () => {
     render(<StateTimeSection data={times()} order={order} window="30d" />);
     expect(screen.getByRole("heading", { level: 3, name: "Time in state" })).toBeInTheDocument();
