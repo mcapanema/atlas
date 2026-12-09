@@ -12,4 +12,8 @@ data
 web/node_modules
 web/dist
 web/*.tsbuildinfo
+web-next/node_modules
+web-next/dist
+web-next/coverage
+web-next/*.tsbuildinfo
 docs/superpowers

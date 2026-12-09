@@ -212,7 +212,7 @@ def test_stability_reads_weeks_of_throughput_over_the_tracked_history() -> None:
 
     stability = next(c for c in health.components if c.name == "stability")
     assert stability.score == 86
-    assert stability.reason == "WIP equals 1.6 weeks of throughput"
+    assert stability.reason == "WIP equals 1.57 weeks of throughput"
 
 
 def _hours(started_h: float, completed_h: float) -> list[Event]:

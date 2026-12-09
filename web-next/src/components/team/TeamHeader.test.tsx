@@ -1,0 +1,133 @@
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { MetricsFilters } from "@/api/metrics";
+import type { Team } from "@/api/teams";
+import { cn } from "cn";
+import { buttonVariants } from "@/components/ui/button";
+import { renderWithClient } from "@/test/render";
+import { TeamHeader } from "./TeamHeader";
+
+const team = { id: "t1", name: "Alpha" } as Team;
+
+function show(
+  states: string[],
+  onFiltersChange = vi.fn(),
+  filters: MetricsFilters = {},
+  summary: string | null = null,
+) {
+  renderWithClient(
+    <TeamHeader
+      teams={[team]}
+      team={team}
+      filters={filters}
+      states={states}
+      headline={null}
+      period={null}
+      fresh={null}
+      summary={summary}
+      onTeamChange={vi.fn()}
+      onFiltersChange={onFiltersChange}
+    />,
+  );
+  return onFiltersChange;
+}
+
+describe("TeamHeader actions", () => {
+  it("header actions are one button style", () => {
+    show([], vi.fn(), { types: ["bug"] }, "Alpha: 3 done");
+    // Merged as Button merges them: border-border replaces the base border-transparent.
+    const outline = cn(buttonVariants({ variant: "outline" })).split(/\s+/);
+    for (const name of ["Copy summary", "Reset"]) {
+      const classes = screen.getByRole("button", { name }).className.split(/\s+/);
+      for (const c of outline) expect(classes).toContain(c);
+    }
+  });
+});
+
+describe("TeamHeader headline", () => {
+  it("reserves three lines so the page below does not shift when it arrives", () => {
+    show([]);
+    const headline = screen.getByRole("heading", { level: 1 }).nextElementSibling;
+    expect(headline).toHaveClass("min-h-21");
+    expect(headline).not.toHaveClass("min-h-14");
+  });
+
+  it("says what Reset clears", async () => {
+    show([], vi.fn(), { types: ["bug"] });
+    fireEvent.focus(screen.getByRole("button", { name: "Reset" }));
+    await waitFor(() =>
+      expect(
+        screen.getByText("Back to the last 30 days, all types and no excluded states."),
+      ).toBeInTheDocument(),
+    );
+  });
+});
+
+describe("TeamHeader filters", () => {
+  it("shows work item types capitalised", async () => {
+    const onChange = show([]);
+    fireEvent.click(screen.getByRole("button", { name: /^Work item types/ }));
+    for (const name of ["Story", "Task", "Bug", "Spike", "Other"]) {
+      expect(await screen.findByRole("menuitemcheckbox", { name })).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Bug" }));
+    expect(onChange).toHaveBeenCalledWith({ types: ["bug"] });
+  });
+
+  it("offers no finished or canceled state to exclude", async () => {
+    show(["To do", "In Progress", "Done", "Canceled"]);
+    fireEvent.click(screen.getByRole("button", { name: /^Excluded states/ }));
+    expect(await screen.findByRole("menuitemcheckbox", { name: "To do" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemcheckbox", { name: "In Progress" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Done" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Canceled" })).not.toBeInTheDocument();
+  });
+});
+
+describe("TeamHeader copy summary", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  async function copy(writeText: ((t: string) => Promise<void>) | undefined) {
+    vi.useFakeTimers();
+    vi.stubGlobal("navigator", { clipboard: writeText ? { writeText } : undefined });
+    show([], vi.fn(), {}, "the summary");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy summary" }));
+    });
+  }
+
+  it("hides the button without a summary", () => {
+    show([]);
+    expect(screen.queryByRole("button", { name: "Copy summary" })).not.toBeInTheDocument();
+  });
+
+  it("copies and confirms, then goes back", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    await copy(writeText);
+    expect(writeText).toHaveBeenCalledWith("the summary");
+    expect(screen.getByRole("status")).toHaveTextContent("Copied");
+    // Visible confirmation is the button's own label; the status is announced, not shown.
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(screen.getByRole("button", { name: "Copy summary" })).toBeInTheDocument();
+  });
+
+  it("says when it couldn't copy", async () => {
+    await copy(vi.fn().mockRejectedValue(new Error("denied")));
+    expect(screen.getByRole("status")).toHaveTextContent("Couldn't copy");
+    expect(screen.getByRole("button", { name: "Couldn't copy" })).toBeInTheDocument();
+  });
+
+  it("treats a missing clipboard as a failed copy", async () => {
+    await copy(undefined);
+    expect(screen.getByRole("status")).toHaveTextContent("Couldn't copy");
+  });
+});

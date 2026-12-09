@@ -59,7 +59,7 @@ from app.domain.sync.port import DataSourceError
 from app.infrastructure.database.lease import acquire_sqlite_lease
 from app.infrastructure.database.session import build_sessionmaker
 from app.infrastructure.secrets import cipher_for
-from app.infrastructure.static import mount_spa
+from app.infrastructure.static import mount_next_spa, mount_spa
 
 logger = logging.getLogger(__name__)
 
@@ -307,6 +307,7 @@ def create_app() -> FastAPI:
     }
     app.mount("/mcp/{token}", McpGate(app, streamable_apps))
 
+    mount_next_spa(app)  # before mount_spa: its catch-all would swallow /next/*
     mount_spa(app)  # catch-all — must be registered after all API routers
     return app
 

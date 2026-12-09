@@ -134,6 +134,74 @@ jobs:
         if: matrix.phase == 'security'
         run: npm audit --audit-level=high
 
+  # Not a required check (the ruleset is untouched): the web-next revamp is
+  # gated locally by `make check` and reported here.
+  frontend-next:
+    name: frontend-next / ${{ matrix.phase }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web-next
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [test, typecheck, lint, security]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history: diff coverage needs the merge base with the PR's base branch.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          # Same Node major the Dockerfile builds with — see web-next/.nvmrc.
+          node-version-file: web-next/.nvmrc
+          cache: npm
+          cache-dependency-path: web-next/package-lock.json
+      - run: npm ci
+      - name: Test suite
+        if: matrix.phase == 'test'
+        run: npm run test:coverage
+      - name: Build
+        if: matrix.phase == 'test'
+        run: npm run build
+      # Same uv pin as the backend job (the Dockerfile's uv stage).
+      - id: uv-pin
+        if: matrix.phase == 'test' && github.event_name == 'pull_request'
+        working-directory: .
+        run: |
+          v=$(sed -nE 's#^FROM ghcr.io/astral-sh/uv:([0-9.]+).*#\1#p' Dockerfile)
+          test -n "$v" || { echo "::error file=Dockerfile::no astral-sh/uv pin found"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@v7
+        if: matrix.phase == 'test' && github.event_name == 'pull_request'
+        with:
+          version: ${{ steps.uv-pin.outputs.version }}
+      - name: Diff coverage (changed lines ≥ 90%)
+        if: matrix.phase == 'test' && github.event_name == 'pull_request'
+        working-directory: .
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: >-
+          uv run --locked --only-group dev diff-cover web-next/coverage/cobertura-coverage.xml
+          --compare-branch="origin/$BASE_REF" --fail-under=90
+          --format markdown:"$GITHUB_STEP_SUMMARY"
+      - name: Type check
+        if: matrix.phase == 'typecheck'
+        run: npm run typecheck
+      - name: Lint (incl. complexity ceilings)
+        if: matrix.phase == 'lint'
+        run: npm run lint
+      - name: Format check
+        if: matrix.phase == 'lint'
+        run: npm run format:check
+      - name: Dead code (knip)
+        if: matrix.phase == 'lint'
+        run: npm run knip
+      - name: Security audit
+        if: matrix.phase == 'security'
+        run: npm audit --audit-level=high
+
   docker:
     name: docker / build
     runs-on: ubuntu-latest

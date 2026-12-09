@@ -42,9 +42,9 @@ Prefer the Makefile (`make help` for the full list) over raw commands.
 | Command | What it does |
 |---|---|
 | `make install` | install backend + frontend dependencies |
-| `make hooks` | install git hooks: pre-commit (ruff check/format and prettier on staged files; the full web eslint when a `web/` TS file is staged) + pre-push (`make check` on the pushed commit); also points `git blame` at `.git-blame-ignore-revs` |
+| `make hooks` | install git hooks: pre-commit (ruff check/format and prettier on staged files; the full eslint when a `web/` or `web-next/` TS file is staged) + pre-push (`make check` on the pushed commit); also points `git blame` at `.git-blame-ignore-revs` |
 | `make format` | auto-format backend (ruff) and frontend (prettier) |
-| `make dev` | run backend + frontend dev servers together (Ctrl+C stops both) |
+| `make dev` | run backend + both frontend dev servers together (Ctrl+C stops all) |
 | `make test` / `make lint` / `make typecheck` / `make security` | run one phase, both sides |
 | `make check` | full local CI gate — every `.github/workflows/ci.yml` job, incl. lockfile dependency sync + Docker build |
 | `make migrate` | apply Alembic migrations |
@@ -88,6 +88,7 @@ and Dependabot are summarized in `CONTRIBUTING.md`.
 | `app/cli.py` | terminal entry point (`reset-password`); a second composition root |
 | `app/config.py` | all runtime config (`ATLAS_`-prefixed `Settings`) |
 | `web/` | React frontend (design brief: `PRODUCT.md`) |
+| `web-next/` | new shadcn/ui frontend, served at `/next` during the revamp (`web-next/CLAUDE.md`) |
 | `migrations/` | Alembic migrations |
 | `data/` | the SQLite database (gitignored), shared by local runs and Docker |
 | `tests/` | mirrors `app/`, one subtree per layer |

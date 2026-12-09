@@ -176,7 +176,7 @@ def _stability(
     return _Reading(
         name="stability",
         score=_clamp(100 * (worst_weeks - weeks_of_wip) / (worst_weeks - best_weeks)),
-        reason=f"WIP equals {weeks_of_wip:.1f} weeks of throughput",
+        reason=f"WIP equals {weeks_of_wip:.2f} weeks of throughput",
     )
 
 
