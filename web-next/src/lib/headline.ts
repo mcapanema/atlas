@@ -43,6 +43,9 @@ interface Signals {
 
 type Drop = { was: number; now: number };
 
+/** A rise of this multiple or more is said as its two values, not as "N×". */
+const ABSOLUTE_FROM_RATIO = 10;
+
 /**
  * The figure that worsened most against the previous period, worsened by at least 25% and,
  * for durations (blocked time included), by at least `MIN_ADDED_SHARE` of the current lead time P85.
@@ -71,6 +74,11 @@ export function worstRegression(
     null,
   );
   if (!worst) return null;
+  // From a tiny base the multiple is the loudest word and says little ("over 100×" from
+  // 13m): give the two values instead.
+  if (worst.dir === "up" && worst.ratio >= ABSOLUTE_FROM_RATIO) {
+    return `${worst.label} rose from ${worst.before} to ${worst.after}`;
+  }
   const amount = percentOrTimes(worst.ratio, worst.size * 100);
   return `${worst.label} ${worst.dir} ${amount} (${worst.before} → ${worst.after})`;
 }

@@ -280,10 +280,20 @@ describe("worstRegression", () => {
   it("ranks blocked time, with the same floor as the durations", () => {
     const prev = metrics({ lead85: 2 * DAY, blocked: HOUR });
     expect(worstRegression(metrics({ lead85: 2 * DAY, blocked: 3 * DAY }), prev)).toBe(
-      "Blocked time up 72× (1h → 3d)",
+      "Blocked time rose from 1h to 3d",
     );
     // Under a quarter of the lead-time P85 added: noise, however large the multiple.
     expect(worstRegression(metrics({ lead85: 2 * DAY, blocked: 6 * HOUR }), prev)).toBeNull();
+  });
+  it("says a rise from a tiny base in absolute terms: 72× from 13m reads as an alarm", () => {
+    const prev = metrics({ lead85: 2 * DAY, blocked: 13 * 60 });
+    expect(worstRegression(metrics({ lead85: 2 * DAY, blocked: 3 * DAY }), prev)).toBe(
+      "Blocked time rose from 13m to 3d",
+    );
+    // Under 10× the multiple still reads.
+    expect(worstRegression(metrics({ queue50: 9 * 60 }), metrics({ queue50: 60 }))).toBe(
+      "Queue time P50 up 9× (1m → 9m)",
+    );
   });
   it("says a multiple from 3× up, like the tiles", () => {
     expect(worstRegression(metrics({ cycle85: 250 }), metrics({}))).toBe(
