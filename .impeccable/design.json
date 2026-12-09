@@ -1,38 +1,177 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T19:30:00Z",
+  "generatedAt": "2026-12-09T20:00:00Z",
   "title": "Design System: Atlas",
   "extensions": {
     "colorMeta": {
-      "signal-cobalt": { "role": "primary", "displayName": "Signal Cobalt", "canonical": "#2547d0", "tonalRamp": ["#0f1d57", "#16297a", "#1d379f", "#2547d0", "#4c68dc", "#7b91e6", "#adbcf0", "#e0e6fa"] },
-      "signal-cobalt-dark": { "role": "primary", "displayName": "Signal Cobalt (dark mode)", "canonical": "#6f8cff" },
-      "instrument-white": { "role": "neutral", "displayName": "Instrument White", "canonical": "#fbfbfc" },
-      "card-white": { "role": "neutral", "displayName": "Card White", "canonical": "#ffffff" },
-      "graphite-ink": { "role": "neutral", "displayName": "Graphite Ink", "canonical": "#17181c", "tonalRamp": ["#17181c", "#2c2e35", "#45474f", "#5d6069", "#80838c", "#a7a9b0", "#d0d1d6", "#f1f2f4"] },
-      "quiet-graphite": { "role": "neutral", "displayName": "Quiet Graphite", "canonical": "#5d6069" },
-      "mist": { "role": "neutral", "displayName": "Mist", "canonical": "#f1f2f4" },
-      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#e4e5e9" },
-      "rail": { "role": "neutral", "displayName": "Rail", "canonical": "#f6f6f8" },
-      "steady-green": { "role": "status", "displayName": "Steady Green", "canonical": "#1e8449" },
-      "watch-amber": { "role": "status", "displayName": "Watch Amber", "canonical": "#a36700" },
-      "breach-red": { "role": "status", "displayName": "Breach Red", "canonical": "#c8352b" }
+      "signal-cobalt": {
+        "role": "primary",
+        "displayName": "Signal Cobalt",
+        "canonical": "#2547d0",
+        "tonalRamp": [
+          "#0f1d57",
+          "#16297a",
+          "#1d379f",
+          "#2547d0",
+          "#4c68dc",
+          "#7b91e6",
+          "#adbcf0",
+          "#e0e6fa"
+        ]
+      },
+      "signal-cobalt-dark": {
+        "role": "primary",
+        "displayName": "Signal Cobalt (dark mode)",
+        "canonical": "#6f8cff"
+      },
+      "instrument-white": {
+        "role": "neutral",
+        "displayName": "Instrument White",
+        "canonical": "#fbfbfc"
+      },
+      "card-white": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#ffffff"
+      },
+      "graphite-ink": {
+        "role": "neutral",
+        "displayName": "Graphite Ink",
+        "canonical": "#17181c",
+        "tonalRamp": [
+          "#17181c",
+          "#2c2e35",
+          "#45474f",
+          "#5d6069",
+          "#80838c",
+          "#a7a9b0",
+          "#d0d1d6",
+          "#f1f2f4"
+        ]
+      },
+      "quiet-graphite": {
+        "role": "neutral",
+        "displayName": "Quiet Graphite",
+        "canonical": "#5d6069"
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#f1f2f4"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e4e5e9"
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Rail",
+        "canonical": "#f6f6f8"
+      },
+      "steady-green": {
+        "role": "status",
+        "displayName": "Steady Green",
+        "canonical": "#1e8449"
+      },
+      "watch-amber": {
+        "role": "status",
+        "displayName": "Watch Amber",
+        "canonical": "#a36700"
+      },
+      "breach-red": {
+        "role": "status",
+        "displayName": "Breach Red",
+        "canonical": "#c8352b"
+      },
+      "ink-teal": {
+        "role": "secondary",
+        "displayName": "Ink Teal",
+        "canonical": "#0f766e",
+        "tonalRamp": [
+          "#06302d",
+          "#0a4a45",
+          "#0c5f59",
+          "#0f766e",
+          "#3f958e",
+          "#73b4ae",
+          "#a8d3cf",
+          "#ddefed"
+        ]
+      },
+      "ink-ochre": {
+        "role": "secondary",
+        "displayName": "Ink Ochre",
+        "canonical": "#b45309"
+      },
+      "ink-slate": {
+        "role": "secondary",
+        "displayName": "Ink Slate",
+        "canonical": "#64748b"
+      },
+      "ink-violet": {
+        "role": "secondary",
+        "displayName": "Ink Violet",
+        "canonical": "#7c3aed"
+      },
+      "cfd-sage": {
+        "role": "secondary",
+        "displayName": "CFD Sage (Done)",
+        "canonical": "#3f8a5c"
+      },
+      "cfd-sand": {
+        "role": "secondary",
+        "displayName": "CFD Sand (To do)",
+        "canonical": "#b0802a"
+      }
     },
     "typographyMeta": {
-      "headline": { "displayName": "Headline", "purpose": "The page title, such as the team name." },
-      "title": { "displayName": "Title", "purpose": "Section headings (h2)." },
-      "body": { "displayName": "Body", "purpose": "Card text, tables and meanings." },
-      "label": { "displayName": "Label", "purpose": "Stat labels, captions and deltas, in Quiet Graphite." },
-      "figure": { "displayName": "Figure", "purpose": "Inline numbers: tabular, monospaced, digits only." },
-      "figure-lg": { "displayName": "Figure large", "purpose": "A stat tile's headline number." }
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The page title, such as the team name."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings (h2)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Card text, tables and meanings."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Stat labels, captions and deltas, in Quiet Graphite."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Inline numbers: tabular, monospaced, digits only."
+      },
+      "figure-lg": {
+        "displayName": "Figure large",
+        "purpose": "A stat tile's headline number."
+      }
     },
     "shadows": [],
     "motion": [
-      { "name": "refresh-dim", "value": "opacity 200ms", "purpose": "The page dims to 70% while a new period loads." }
+      {
+        "name": "refresh-dim",
+        "value": "opacity 200ms",
+        "purpose": "The page dims to 70% while a new period loads."
+      }
     ],
     "breakpoints": [
-      { "name": "sm", "value": "640px" },
-      { "name": "md", "value": "768px" },
-      { "name": "xl", "value": "1280px" }
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
     ]
   },
   "components": [
@@ -56,7 +195,7 @@
       "name": "Watch Badge",
       "kind": "chip",
       "refersTo": "badge-watch",
-      "description": "Marks the bottleneck or a low-confidence forecast.",
+      "description": "Marks the bottleneck (the largest share of in-progress time) or a low-confidence forecast.",
       "html": "<span class=\"ds-badge-watch\">Bottleneck</span>",
       "css": ".ds-badge-watch { display: inline-flex; align-items: center; padding: 0 8px; height: 20px; border: 1px solid var(--status-watch, #a36700); color: var(--status-watch, #a36700); border-radius: 8px; font: 500 12px 'Figtree Variable', system-ui, sans-serif; }"
     },
@@ -64,7 +203,7 @@
       "name": "Secondary Badge",
       "kind": "chip",
       "refersTo": "badge-secondary",
-      "description": "A neutral marker, such as Longest typical stay.",
+      "description": "A neutral marker, such as Longest typical stay (the longest median per item).",
       "html": "<span class=\"ds-badge-secondary\">Longest typical stay</span>",
       "css": ".ds-badge-secondary { display: inline-flex; align-items: center; padding: 0 8px; height: 20px; background: var(--secondary, #f1f2f4); color: var(--secondary-foreground, #17181c); border-radius: 8px; font: 500 12px 'Figtree Variable', system-ui, sans-serif; }"
     },
@@ -82,6 +221,13 @@
       "description": "The sticky row of section links on a page.",
       "html": "<nav class=\"ds-secnav\"><a href=\"#\">How work moves</a><a href=\"#\" aria-current=\"true\">Health</a><a href=\"#\">Right now</a><a href=\"#\">Flow</a></nav>",
       "css": ".ds-secnav { display: flex; gap: 16px; padding: 8px 0; font: 400 14px 'Figtree Variable', system-ui, sans-serif; } .ds-secnav a { color: var(--muted-foreground, #5d6069); text-decoration: none; } .ds-secnav a:hover, .ds-secnav a[aria-current] { color: var(--foreground, #17181c); } .ds-secnav a:focus-visible { outline: 3px solid color-mix(in oklch, var(--ring, #2547d0) 50%, transparent); border-radius: 4px; }"
+    },
+    {
+      "name": "Completion Forecast Fan",
+      "kind": "custom",
+      "description": "The signature: finished work so far, then nested cobalt bands (P15–P85 inside P5–P95) around the median path, with dashed P50, P85 and P95 lines and a key.",
+      "html": "<figure class=\"ds-fan\"><svg viewBox=\"0 0 320 140\" width=\"320\" height=\"140\" role=\"img\" aria-label=\"Forecast fan\"><line x1=\"24\" y1=\"20\" x2=\"300\" y2=\"20\" stroke=\"var(--border, #e4e5e9)\" stroke-dasharray=\"3 3\"/><polyline points=\"24,120 60,108 96,96 132,90 160,72\" fill=\"none\" stroke=\"var(--chart-4, #64748b)\" stroke-width=\"2\"/><polygon points=\"160,72 200,20 300,20 160,72\" fill=\"var(--chart-1, #2547d0)\" fill-opacity=\"0.15\"/><polygon points=\"160,72 214,20 262,20 160,72\" fill=\"var(--chart-1, #2547d0)\" fill-opacity=\"0.3\"/><line x1=\"160\" y1=\"72\" x2=\"232\" y2=\"20\" stroke=\"var(--chart-1, #2547d0)\" stroke-width=\"2\"/><g stroke=\"var(--foreground, #17181c)\" stroke-dasharray=\"4 3\"><line x1=\"232\" y1=\"14\" x2=\"232\" y2=\"130\"/><line x1=\"262\" y1=\"14\" x2=\"262\" y2=\"130\"/><line x1=\"300\" y1=\"14\" x2=\"300\" y2=\"130\"/></g><g font-size=\"10\" fill=\"var(--foreground, #17181c)\" text-anchor=\"middle\"><text x=\"232\" y=\"10\">P50</text><text x=\"262\" y=\"10\">P85</text><text x=\"300\" y=\"10\">P95</text></g></svg><figcaption class=\"ds-fan-key\"><span><i class=\"ds-k-done\"></i>Finished, last 14 days</span><span><i class=\"ds-k-p50\"></i>Median path</span><span><i class=\"ds-k-inner\"></i>P15–P85</span><span><i class=\"ds-k-outer\"></i>P5–P95</span></figcaption></figure>",
+      "css": ".ds-fan { margin: 0; display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--card, #fff); border-radius: 14px; box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground, #17181c) 10%, transparent); font-family: 'Figtree Variable', system-ui, sans-serif; } .ds-fan-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted-foreground, #5d6069); } .ds-fan-key span { display: inline-flex; align-items: center; gap: 6px; } .ds-fan-key i { display: inline-block; width: 12px; border-radius: 2px; } .ds-k-done { height: 2px; background: var(--chart-4, #64748b); } .ds-k-p50 { height: 2px; background: var(--chart-1, #2547d0); } .ds-k-inner { height: 10px; background: color-mix(in oklch, var(--chart-1, #2547d0) 30%, transparent); } .ds-k-outer { height: 10px; background: color-mix(in oklch, var(--chart-1, #2547d0) 15%, transparent); }"
     }
   ],
   "narrative": {
@@ -95,10 +241,26 @@
       "Every status is a word as well as a colour."
     ],
     "rules": [
-      { "name": "The One Signal Rule", "body": "Cobalt is the only accent. A second accent, a gradient, or a tinted brand surface is not part of this system.", "section": "colors" },
-      { "name": "The Word-and-Colour Rule", "body": "A status colour never stands alone: every tinted delta or badge also says \"better\", \"worse\", \"neither better nor worse\", \"Bottleneck\" or \"Low confidence\" in words.", "section": "colors" },
-      { "name": "The Units-Are-Words Rule", "body": "The monospaced face carries digits only. A unit or phrase after a number (\"a week\", \"/ week\") takes the text face, smaller and muted (`FigureValue`), so a figure never reads as code.", "section": "typography" },
-      { "name": "The Flat Instrument Rule", "body": "A card is a ring on a slightly lighter surface. Do not add a shadow to give a card weight; weight comes from its figure.", "section": "elevation" }
+      {
+        "name": "The One Signal Rule",
+        "body": "Cobalt is the only accent. A second accent, a gradient, or a tinted brand surface is not part of this system.",
+        "section": "colors"
+      },
+      {
+        "name": "The Word-and-Colour Rule",
+        "body": "A status colour never stands alone: every tinted delta or badge also says \"better\", \"worse\", \"neither better nor worse\", \"Bottleneck\" or \"Low confidence\" in words.",
+        "section": "colors"
+      },
+      {
+        "name": "The Units-Are-Words Rule",
+        "body": "The monospaced face carries digits only. A unit or phrase after a number (\"a week\", \"/ week\") takes the text face, smaller and muted (`FigureValue`), so a figure never reads as code.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Instrument Rule",
+        "body": "A card is a ring on a slightly lighter surface. Do not add a shadow to give a card weight; weight comes from its figure.",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "Do keep Signal Cobalt as the only accent, on controls, focus and the first data series.",
@@ -106,14 +268,17 @@
       "Do give every figure a one-sentence meaning in Quiet Graphite.",
       "Do say every status in words as well as colour.",
       "Do draw forecasts and ranges as bands (the fan chart), with the dates named beside them.",
-      "Do keep text at 12px or more and prose under about 70ch."
+      "Do keep text at 12px or more and prose under about 70ch.",
+      "Do draw P85, and any second series beside cobalt, in ink-teal.",
+      "Do name what a badge measures: \"Bottleneck\" is the largest share of in-progress time, \"Longest typical stay\" the longest median per item."
     ],
     "donts": [
       "Don't add shadows to cards or surfaces.",
       "Don't add a second accent colour, gradients, or glass effects.",
       "Don't set words or units in the monospaced face.",
       "Don't show a forecast as a single date without its range.",
-      "Don't restyle a shadcn component with ad-hoc classes; add a variant in its `ui/` file."
+      "Don't restyle a shadcn component with ad-hoc classes; add a variant in its `ui/` file.",
+      "Don't draw a percentile series in ink-ochre: it sits too close to Watch Amber and reads as \"worse\"."
     ]
   }
 }
