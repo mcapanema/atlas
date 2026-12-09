@@ -11,6 +11,8 @@ export interface Series {
   key: string;
   label: string;
   token: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  /** A context band, filled lightly so the bands that carry the signal stay in front. */
+  quiet?: boolean;
 }
 
 export function configOf(series: Series[]): ChartConfig {

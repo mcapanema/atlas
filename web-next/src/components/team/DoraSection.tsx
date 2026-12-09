@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatSeconds } from "@/lib/duration";
 import { BandWord, type Tone } from "./BandWord";
 import { SectionHeading } from "./ChartCard";
+import { FigureValue } from "./FigureValue";
 import { InfoButton } from "./InfoButton";
 
 const WORD: Record<DoraBand, string> = {
@@ -55,7 +56,9 @@ function Key({
         <InfoButton label={label} help={[help]} />
       </dt>
       <dd className="flex flex-col gap-1">
-        <span className="figure">{value}</span>
+        <span className="figure">
+          <FigureValue text={value} />
+        </span>
         <span className="max-w-xs text-xs text-pretty text-muted-foreground">{meaning}</span>
         <span className="text-xs text-muted-foreground">
           {band === null ? (

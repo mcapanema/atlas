@@ -527,6 +527,13 @@ describe("the stage that holds items longest", () => {
     expect(within(card("In Review")).getByText("Holds items longest")).toBeInTheDocument();
   });
 
+  it("is a filled pill like the Bottleneck badge, not an outlined box that reads as a field", () => {
+    render(<TeamSystemDiagram system={{ ...base, stages: slow }} />);
+    const badge = screen.getByText("Holds items longest");
+    expect(badge).toHaveClass("bg-secondary");
+    expect(badge).not.toHaveClass("border-border");
+  });
+
   it("is not badged when every stage is below the floor", () => {
     const thin = slow.map((s) => ({ ...s, items: 1 }));
     render(<TeamSystemDiagram system={{ ...base, stages: thin }} />);

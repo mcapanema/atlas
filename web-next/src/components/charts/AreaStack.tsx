@@ -48,7 +48,7 @@ export function AreaStack({
             stroke={colorOf(s.key)}
             strokeWidth={1.5}
             fill={colorOf(s.key)}
-            fillOpacity={0.85}
+            fillOpacity={s.quiet ? 0.3 : 0.85}
             {...motion}
           />
         ))}

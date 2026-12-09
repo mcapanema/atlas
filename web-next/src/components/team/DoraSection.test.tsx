@@ -66,7 +66,7 @@ describe("DoraSection", () => {
     renderWithClient(<DoraSection data={doraFixture} window="30d" phrase="in the last 30 days" />);
     expect(screen.getByRole("heading", { level: 2, name: "DORA" })).toBeInTheDocument();
     expect(screen.getByText("30d")).toBeInTheDocument();
-    expect(screen.getByText("1.4 / week")).toBeInTheDocument();
+    expect(screen.getByText("/ week").parentElement).toHaveTextContent("1.4 / week");
     expect(screen.getByText("18h")).toBeInTheDocument();
     expect(screen.getByText("25%")).toBeInTheDocument();
     expect(screen.getByText("2h")).toBeInTheDocument();

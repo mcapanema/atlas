@@ -11,11 +11,12 @@ import { firstSentence } from "@/lib/firstSentence";
 import { ChartCard, ChartEmpty, ChartGroup } from "./ChartCard";
 
 // Stacked bottom to top, each phase its own hue: sage Done, cobalt In progress
-// (the accent, the work that matters now), sand To do.
+// (the accent, the work that matters now), sand To do, filled lightly: it is
+// usually the biggest band and the least news.
 const PHASES = [
   { key: "done", label: "Done", token: 6 },
   { key: "inProgress", label: "In progress", token: 1 },
-  { key: "todo", label: "To do", token: 7 },
+  { key: "todo", label: "To do", token: 7, quiet: true },
 ] as const satisfies readonly Series[];
 
 const DAILY_HELP =

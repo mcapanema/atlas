@@ -24,6 +24,7 @@ import { slowestStage } from "../../lib/teamSystem";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
 import { sampleNoteText, showsFloorNote } from "../../lib/sampleNote";
 import { SectionHeading } from "./ChartCard";
+import { FigureValue } from "./FigureValue";
 import { InfoButton } from "./InfoButton";
 
 /** Why this rate and Flow's Throughput can disagree: they count finished work two ways. */
@@ -76,7 +77,7 @@ function Node({
 }: {
   label: string;
   help?: string[];
-  badges?: Array<{ text: string; variant: "watch" | "outline" }>;
+  badges?: Array<{ text: string; variant: "watch" | "secondary" }>;
   /** A chevron before the card, from `sm` up: work flows into this node from the one before. */
   arrow?: boolean;
   /** Starts its own row from `sm` up, with no chevron: the node whose text needs the room. */
@@ -115,7 +116,11 @@ function Node({
 }
 
 function rateFigure(value: number | null): ReactNode {
-  return value === null ? null : <Figure>{rateMeaning(value)}</Figure>;
+  return value === null ? null : (
+    <Figure>
+      <FigureValue text={rateMeaning(value)} />
+    </Figure>
+  );
 }
 
 function Rate({
@@ -150,9 +155,9 @@ function Stage({
   /** The stage the headline names as holding items longest. */
   longest: boolean;
 }) {
-  const badges: Array<{ text: string; variant: "watch" | "outline" }> = [];
+  const badges: Array<{ text: string; variant: "watch" | "secondary" }> = [];
   if (s.isBottleneck) badges.push({ text: "Bottleneck", variant: "watch" });
-  if (longest) badges.push({ text: "Holds items longest", variant: "outline" });
+  if (longest) badges.push({ text: "Holds items longest", variant: "secondary" });
   // Too few items: the share and median are noise, so only the count stays.
   if (s.items < minSample && badges.length === 0) {
     return (

@@ -54,7 +54,9 @@ export function ChartGroup({
         {help ? <InfoButton label={title} help={help} /> : null}
         {window ? <Badge variant="outline">{window}</Badge> : null}
       </div>
-      {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+      {description ? (
+        <p className="text-sm text-pretty text-muted-foreground">{description}</p>
+      ) : null}
       {children}
     </section>
   );
@@ -92,7 +94,9 @@ export function ChartCard({
             <InfoButton label={title} help={help} />
             {window ? <Badge variant="outline">{window}</Badge> : null}
           </div>
-          {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+          {description ? (
+            <p className="text-sm text-pretty text-muted-foreground">{description}</p>
+          ) : null}
           {children}
         </CardContent>
       </Card>

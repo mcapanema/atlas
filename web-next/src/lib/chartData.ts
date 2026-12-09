@@ -55,9 +55,16 @@ export function windowDomain(windowStart: string, windowEnd: string): XDomain {
   return [dayStart(windowStart), dayStart(windowEnd)];
 }
 
+const SHORT_WINDOW_DAYS = 14;
+
 /** About `count` evenly spaced whole-day ticks across the domain, ends included. */
 export function axisTicks([from, to]: XDomain, count = 5): number[] {
   const days = Math.max(1, Math.round((to - from) / DAY_MS));
+  // A short window gets a whole-day step: rounding a few days into `count` ticks spaces them unevenly.
+  if (days > count - 1 && days <= SHORT_WINDOW_DAYS) {
+    const step = days <= 7 ? 1 : 2;
+    return Array.from({ length: Math.floor(days / step) + 1 }, (_, i) => from + i * step * DAY_MS);
+  }
   const steps = Math.min(count - 1, days);
   return Array.from(
     { length: steps + 1 },

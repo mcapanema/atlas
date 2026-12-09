@@ -54,6 +54,14 @@ describe("chartData", () => {
     expect(axisTicks([0, 0])).toEqual([0, DAY]);
   });
 
+  it("spaces a short window's ticks evenly: daily up to a week, every other day to two", () => {
+    const days = (ticks: number[]) => ticks.map((t) => t / DAY);
+    // Rounding 7 days into 5 ticks gave 0, 2, 4, 5, 7: uneven gaps on the axis.
+    expect(days(axisTicks([0, 7 * DAY]))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(days(axisTicks([0, 14 * DAY]))).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
+    expect(days(axisTicks([0, 13 * DAY]))).toEqual([0, 2, 4, 6, 8, 10, 12]);
+  });
+
   it("formats tick days without a year", () => {
     expect(tickDay(Date.parse("2026-11-05T00:00:00Z"))).toBe("5 Nov");
   });

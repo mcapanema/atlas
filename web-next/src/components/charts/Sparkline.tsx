@@ -49,7 +49,11 @@ export function Sparkline<P extends SparkPoint>({
       aria-label={label}
       className="aspect-auto h-10 w-full"
     >
-      <LineChart data={points} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
+      <LineChart
+        data={points}
+        margin={{ top: 4, right: 4, bottom: 4, left: 4 }}
+        accessibilityLayer={false}
+      >
         <Line
           type="linear"
           dataKey="value"
