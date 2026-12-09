@@ -338,3 +338,19 @@ def test_a_service_level_that_rounds_to_a_day_reads_in_days() -> None:
 
     assert component is not None
     assert "within 1d" in component.reason
+
+
+def test_risk_skips_an_item_the_tracker_no_longer_shows_started() -> None:
+    # The Aging WIP list drops it, so the risk count must too: one answer on the page.
+    streams = [
+        _stream((EventType.CREATED, 20), (EventType.STARTED, 19), (EventType.COMPLETED, 17)),
+        _stream((EventType.CREATED, 15), (EventType.STARTED, 14), (EventType.BLOCKED, 13)),
+        _stream((EventType.CREATED, 4), (EventType.STARTED, 1)),
+    ]
+
+    health = compute_delivery_health(
+        streams, now=NOW, rules=ANY_SAMPLE, tracker_open=[True, False, True]
+    )
+
+    risk = next(c for c in health.components if c.name == "risk")
+    assert "0 of 1" in risk.reason

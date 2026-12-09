@@ -9,7 +9,7 @@ from app.domain.metric_rules.entities import RuleOverrides
 from app.domain.metrics.samples import derive_flow_sample
 from app.domain.projects.entities import Project
 from app.domain.teams.entities import Team
-from app.domain.work_items.entities import WorkItem, WorkItemType
+from app.domain.work_items.entities import StateType, WorkItem, WorkItemType
 from tests.fakes import (
     InMemoryEventRepository,
     InMemoryMetricRuleOverridesRepository,
@@ -504,3 +504,28 @@ async def test_aging_wip_reads_the_effective_type() -> None:
 
     types = {a.work_item_id: a.type for a in aging.items}
     assert types == {bug.id: WorkItemType.BUG, task.id: WorkItemType.TASK}
+
+
+async def test_wip_and_health_agree_with_aging_when_the_tracker_shows_an_item_done() -> None:
+    # A lagging event stream: started in events, already Done in the tracker.
+    team = Team(organization_id=ORG, name="Platform")
+    doing = [_item(team.id) for _ in range(5)]
+    lagging = WorkItem(team_id=team.id, title="Done", state_type=StateType.COMPLETED)
+    events = [
+        event
+        for item in [*doing, lagging]
+        for event in (_event(item, EventType.CREATED, 5), _event(item, EventType.STARTED, 4))
+    ]
+    service = MetricsService(
+        InMemoryWorkItemRepository([*doing, lagging]),
+        InMemoryEventRepository(events),
+        _calendar_days(team),
+    )
+
+    metrics = await service.get_flow_metrics(team_id=team.id, now=NOW)
+    health = await service.get_delivery_health(team_id=team.id, now=NOW)
+    aging = await service.get_aging_wip(team_id=team.id, now=NOW)
+
+    assert metrics.wip == len(aging.items) == 5
+    risk = next(c for c in health.components if c.name == "risk")
+    assert "of 5 in-progress items" in risk.reason

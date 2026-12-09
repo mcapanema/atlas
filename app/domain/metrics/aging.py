@@ -15,9 +15,9 @@ from uuid import UUID
 
 from app.domain.metric_rules.entities import DEFAULT_RULES, MetricRules
 from app.domain.metrics.cycle_time import cycle_times
-from app.domain.metrics.samples import FlowSample, in_progress
+from app.domain.metrics.samples import FlowSample, in_progress, tracker_open
 from app.domain.metrics.stats import percentile
-from app.domain.work_items.entities import StateType, WorkItem, WorkItemType
+from app.domain.work_items.entities import WorkItem, WorkItemType
 
 
 @dataclass(frozen=True)
@@ -105,9 +105,7 @@ def compute_aging_wip(
     for index, (item, sample) in enumerate(items_with_samples):
         if not in_progress(sample, now) or sample.started_at is None:
             continue
-        # The tracker's current state beats a lagging event stream: an item it
-        # already shows as done, canceled or not started is not in progress now.
-        if item.state_type is not None and item.state_type is not StateType.STARTED:
+        if not tracker_open(item.state_type):
             continue
         age = sample.elapsed(sample.started_at, now)
         aging.append(

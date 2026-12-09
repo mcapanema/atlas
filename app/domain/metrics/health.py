@@ -181,7 +181,7 @@ def _stability(
 
 
 def _risk(
-    item_states: list[tuple[FlowSample, bool]],
+    item_states: list[tuple[FlowSample, bool, bool]],
     *,
     now: datetime,
     aging_limit: tuple[timedelta, str],
@@ -192,7 +192,11 @@ def _risk(
     `aging_limit` is (limit, how the reason names it) — see `_aging_limit`.
     """
     cycle_limit, limit_label = aging_limit
-    open_items = [(sample, blocked) for sample, blocked in item_states if in_progress(sample, now)]
+    open_items = [
+        (sample, blocked)
+        for sample, blocked, tracked_open in item_states
+        if tracked_open and in_progress(sample, now)
+    ]
     if len(open_items) < min_sample:
         return None
     at_risk = sum(
@@ -230,11 +234,19 @@ def _aging_limit(
 
 
 def _item_states(
-    streams: list[list[Event]], samples: Sequence[FlowSample | None] | None, rules: MetricRules
-) -> list[tuple[FlowSample, bool]]:
-    """(sample, blocked right now) per item; samples derived with `rules` if absent."""
+    streams: list[list[Event]],
+    samples: Sequence[FlowSample | None] | None,
+    rules: MetricRules,
+    tracker_open: Sequence[bool] | None,
+) -> list[tuple[FlowSample, bool, bool]]:
+    """(sample, blocked now, tracker open) per item; samples derived with `rules` if absent."""
     derived = samples if samples is not None else [derive_flow_sample(s, rules) for s in streams]
-    return [(sample, sample.blocked_now) for sample in derived if sample is not None]
+    opens = tracker_open if tracker_open is not None else [True] * len(derived)
+    return [
+        (sample, sample.blocked_now, opened)
+        for sample, opened in zip(derived, opens, strict=True)
+        if sample is not None
+    ]
 
 
 def _band(score: int, rules: MetricRules) -> str:
@@ -268,8 +280,13 @@ def compute_delivery_health(
     window_days: int = STATS_WINDOW_DAYS,
     samples: Sequence[FlowSample | None] | None = None,
     rules: MetricRules = DEFAULT_RULES,
+    tracker_open: Sequence[bool] | None = None,
 ) -> DeliveryHealth:
     """Score the scope's delivery health over the trailing window ending at `now`.
+
+    `tracker_open` (aligned with the streams; see samples.tracker_open) drops
+    an item the tracker no longer shows started from WIP and the risk count,
+    as the Aging WIP list does.
 
     `samples` are the streams' samples (aligned by index) when the caller
     folded them with per-item rules; omitted, they're derived with `rules`,
@@ -277,8 +294,8 @@ def compute_delivery_health(
     """
     window_start = now - timedelta(days=window_days)
     mid = now - timedelta(days=window_days) / 2
-    item_states = _item_states(streams, samples, rules)
-    all_samples = [sample for sample, _ in item_states]
+    item_states = _item_states(streams, samples, rules, tracker_open)
+    all_samples = [sample for sample, _, _ in item_states]
     in_window = [
         s
         for s in all_samples
@@ -299,7 +316,7 @@ def compute_delivery_health(
             else None
         ),
         _stability(
-            wip_now=wip(all_samples, at=now),
+            wip_now=wip(all_samples, at=now, tracker_open=[o for _, _, o in item_states]),
             completed=len(in_window),
             tracked_days=tracked_days,
             best_weeks=rules.stability_best_weeks,
