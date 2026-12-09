@@ -45,6 +45,43 @@ describe("PercentilePair", () => {
     expect(container.querySelector(".sr-only")).toBeNull();
   });
 
+  it.each([
+    ["better", "worse", "Mixed: typical items got faster, the slowest slower."],
+    ["worse", "better", "Mixed: typical items got slower, the slowest faster."],
+  ] as const)("reads P50 %s and P85 %s as one mixed change", (p50, p85, text) => {
+    render(
+      <PercentilePair
+        swatch={false}
+        pair={[
+          { name: "P50", value: "3d", delta: { kind: "change", text: "↓ 25% vs x", tone: p50 } },
+          { name: "P85", value: "7d", delta: { kind: "change", text: "↑ 40% vs x", tone: p85 } },
+        ]}
+      />,
+    );
+    expect(screen.getByText(text)).toHaveClass("text-muted-foreground");
+  });
+
+  it("adds no reading when both move the same way", () => {
+    render(
+      <PercentilePair
+        swatch={false}
+        pair={[
+          {
+            name: "P50",
+            value: "3d",
+            delta: { kind: "change", text: "↓ 5% vs x", tone: "better" },
+          },
+          {
+            name: "P85",
+            value: "7d",
+            delta: { kind: "change", text: "↓ 9% vs x", tone: "better" },
+          },
+        ]}
+      />,
+    );
+    expect(screen.queryByText(/^Mixed/)).toBeNull();
+  });
+
   it("says once that there is nothing earlier", () => {
     render(
       <PercentilePair

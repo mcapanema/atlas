@@ -43,6 +43,22 @@ function Figure({ p, swatch }: { p: Percentile; swatch: boolean }) {
   );
 }
 
+const toneOf = (p: Percentile) => (p.delta?.kind === "change" ? p.delta.tone : null);
+
+/**
+ * One reading when the typical item and the slow tail moved in opposite directions:
+ * "↑52% worse" beside "↓54% better" in two colours otherwise leaves the reader to add them up.
+ * Every pair is a duration, so worse is slower.
+ */
+function mixedReading([p50, p85]: [Percentile, Percentile]): string | null {
+  const [a, b] = [toneOf(p50), toneOf(p85)];
+  if (a === "better" && b === "worse")
+    return "Mixed: typical items got faster, the slowest slower.";
+  if (a === "worse" && b === "better")
+    return "Mixed: typical items got slower, the slowest faster.";
+  return null;
+}
+
 /**
  * P50 and P85 side by side at the same size, each with its own change vs the previous period.
  * `swatch` keys them to a two-line sparkline below.
@@ -56,6 +72,7 @@ export function PercentilePair({
 }) {
   // A previous period with nothing to compare reads once, under both.
   const none = pair.every((p) => p.delta?.kind === "none");
+  const mixed = mixedReading(pair);
   return (
     <div className="flex flex-col gap-1">
       <div className="grid grid-cols-2 gap-3">
@@ -63,6 +80,7 @@ export function PercentilePair({
         <Figure p={pair[1]} swatch={swatch} />
       </div>
       {none && <p className="text-xs text-muted-foreground">No earlier data to compare</p>}
+      {mixed && <p className="text-xs text-pretty text-muted-foreground">{mixed}</p>}
     </div>
   );
 }
