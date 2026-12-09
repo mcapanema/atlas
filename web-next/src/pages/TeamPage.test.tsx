@@ -347,7 +347,7 @@ describe("TeamPage", () => {
     show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
     expect(await screen.findByText(/Stages as of 5 Dec 2026/)).toBeVisible();
     const diagram = screen.getByRole("list", { name: /how work moves/i });
-    expect(within(diagram).getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(within(diagram).getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
   it("drops the forecast line from the copied summary once a refetch of it fails", async () => {
@@ -387,7 +387,7 @@ describe("TeamPage", () => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
-    await screen.findAllByRole("button", { name: "Retry" });
+    await screen.findAllByRole("button", { name: "Try again" });
     // The first click's "Copied" label is still showing.
     fireEvent.click(screen.getByRole("button", { name: /^(Copy summary|Copied)$/ }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
@@ -777,7 +777,7 @@ describe("TeamPage", () => {
       const calls = () =>
         spy.mock.calls.filter(([input]) => requestUrl(input).includes(failing)).length;
       const before = calls();
-      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      fireEvent.click(within(list.parentElement!).getByRole("button", { name: "Try again" }));
       await waitFor(() => expect(calls()).toBeGreaterThan(before));
     },
   );

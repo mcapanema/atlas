@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { errorCause } from "@/lib/errorCause";
 import { formatDay } from "../../lib/dates";
 import {
@@ -22,21 +21,14 @@ import type { ForecastConfidence } from "../../lib/readings";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
 import { sampleNoteText, showsFloorNote } from "../../lib/sampleNote";
 import { SectionHeading } from "./ChartCard";
-import { HelpLabel } from "./HelpLabel";
+import { InfoButton } from "./InfoButton";
 
 function formatForecast(iso: string): string | null {
   return Number.isNaN(new Date(iso).getTime()) ? null : formatDay(iso);
 }
 
 function NotAvailable({ why }: { why: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<span tabIndex={0} className="text-sm text-muted-foreground" />}>
-        Not available
-      </TooltipTrigger>
-      <TooltipContent>{why}</TooltipContent>
-    </Tooltip>
-  );
+  return <span className="text-sm text-muted-foreground">{`Not available. ${why}`}</span>;
 }
 
 /** A query that failed: why, and how to try it again. */
@@ -51,7 +43,7 @@ function LoadFailed({ failure, label }: { failure: Failure; label?: string }) {
         {`Couldn't load. ${errorCause(failure.error)}`.trim()}
       </span>
       <Button variant="outline" size="sm" onClick={failure.retry}>
-        Retry
+        Try again
       </Button>
     </div>
   );
@@ -99,9 +91,8 @@ function Node({
       <Card size="sm" className="min-w-0 flex-1">
         <CardContent className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-xs wrap-anywhere text-muted-foreground">
-              {help ? <HelpLabel label={label} help={[help]} /> : label}
-            </span>
+            <span className="text-xs wrap-anywhere text-muted-foreground">{label}</span>
+            {help ? <InfoButton label={label} help={[help]} /> : null}
             {badges?.map((b) => (
               <Badge key={b} variant="watch" size="wrap">
                 {b}

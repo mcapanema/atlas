@@ -1,7 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/api/client";
+import { REMAINING_SHORT } from "../../lib/meaning";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
 import { TeamSystemDiagram } from "./TeamSystemDiagram";
 
@@ -126,7 +128,7 @@ describe("TeamSystemDiagram", () => {
 
   it("shows Not available for a null forecast and null arrivals", () => {
     render(<TeamSystemDiagram system={{ ...base, forecastP85: null, arrivalsPerWeek: null }} />);
-    expect(screen.getAllByText("Not available")).toHaveLength(2);
+    expect(screen.getAllByText(/^Not available\./)).toHaveLength(2);
   });
 
   it("renders a negative arrival rate honestly", () => {
@@ -170,12 +172,31 @@ describe("TeamSystemDiagram", () => {
     expect(screen.queryByText(/items in progress/)).not.toBeInTheDocument();
   });
 
-  it("explains an unforecastable team with the forecast section's wording", async () => {
+  it("explains an unforecastable team with the forecast section's wording", () => {
     render(<TeamSystemDiagram system={{ ...base, forecastP85: null, forecastRemaining: 4 }} />);
-    fireEvent.focus(screen.getByText("Not available"));
-    await waitFor(() =>
-      expect(screen.getByText("Not enough delivery history to forecast.")).toBeInTheDocument(),
-    );
+    expect(
+      screen.getByText("Not available. Not enough delivery history to forecast."),
+    ).toBeVisible();
+  });
+
+  it("not available says why in the open", () => {
+    render(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: null }} />);
+    expect(
+      screen.getByText("Not available. Too few days of history in this window."),
+    ).toBeVisible();
+  });
+
+  it("the forecast definition opens by keyboard", async () => {
+    const user = userEvent.setup();
+    render(<TeamSystemDiagram system={base} />);
+    const button = screen.getByRole("button", { name: "About P85 finish" });
+    for (let i = 0; i < 20 && document.activeElement !== button; i++) await user.tab();
+    expect(button).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByText(REMAINING_SHORT)).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText(REMAINING_SHORT)).toBeNull();
+    expect(button).toHaveFocus();
   });
 
   it("shows the bug share caption only when bugShare is not null", () => {
@@ -206,7 +227,7 @@ describe("TeamSystemDiagram", () => {
 
   it("shows Not available for a malformed forecast date", () => {
     render(<TeamSystemDiagram system={{ ...base, forecastP85: "not-a-date" }} />);
-    expect(screen.getByText("Not available")).toBeInTheDocument();
+    expect(screen.getByText(/^Not available\./)).toBeInTheDocument();
   });
 
   it("notes reopened work only on arrivals, with an honest note on negative completions", () => {
@@ -259,18 +280,6 @@ describe("TeamSystemDiagram", () => {
     expect(screen.queryByText(line)).toBeNull();
   });
 
-  it("says what the forecast counts as remaining", async () => {
-    render(<TeamSystemDiagram system={base} />);
-    fireEvent.focus(screen.getByText("P85 finish"));
-    await waitFor(() =>
-      expect(
-        screen.getByText(
-          "Remaining: open items not yet done or canceled, as Metric rules count them.",
-        ),
-      ).toBeInTheDocument(),
-    );
-  });
-
   it("says nothing remains instead of showing a date", () => {
     render(<TeamSystemDiagram system={{ ...base, forecastRemaining: 0 }} />);
     const node = items().find((li) => li.textContent?.includes("P85 finish"));
@@ -280,7 +289,7 @@ describe("TeamSystemDiagram", () => {
 
   it("gives an honest reason when the forecast failed to load", () => {
     render(<TeamSystemDiagram system={{ ...base, forecastP85: null, forecastRemaining: null }} />);
-    expect(screen.getByText("Not available")).toBeInTheDocument();
+    expect(screen.getByText(/^Not available\./)).toBeInTheDocument();
   });
 
   it("flags a low-confidence forecast with a badge", () => {
@@ -366,6 +375,13 @@ it("links to the details only where a date or verdict is shown", () => {
   expect(screen.queryByRole("link", { name: "Forecast details" })).not.toBeInTheDocument();
 });
 
+it("a failed part offers Try again", () => {
+  render(
+    <TeamSystemDiagram system={base} bugsFailure={{ error: new Error("x"), retry: () => {} }} />,
+  );
+  expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
 it("says why an inline part failed", () => {
   render(
     <TeamSystemDiagram
@@ -378,7 +394,7 @@ it("says why an inline part failed", () => {
   expect(screen.getByText("Bug share").parentElement?.textContent).toContain(
     "Couldn't load. Can't reach Atlas.",
   );
-  expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(2);
 });
 
 it("shows no cause for an unknown failure", () => {
@@ -440,7 +456,7 @@ it("the forecast is the last step, on its own row", () => {
   const last = items().at(-1)!;
   expect(last).toHaveTextContent("P85 finish");
   expect(last).toHaveClass("sm:basis-full");
-  expect(last.querySelector("svg[aria-hidden]")).toBeNull();
+  expect(last.querySelector("svg.hidden")).toBeNull();
 });
 
 it("a stage's figure sits in its header", () => {
