@@ -44,7 +44,7 @@ export function compareToPrevious(
  * "190%", or a multiple from 3x up: on a small base a percent like "38527%" is
  * the loudest text on the card and says nothing. Over 100x the base is noise.
  */
-function percentOrTimes(ratio: number, percent: number): string {
+export function percentOrTimes(ratio: number, percent: number): string {
   if (ratio < 3) return `${Math.round(percent)}%`;
   if (ratio > 100) return "over 100×";
   const times = ratio < 10 ? Math.round(ratio * 10) / 10 : Math.round(ratio);

@@ -16,6 +16,7 @@ import {
   type FlowHistory,
   type FlowMetrics,
   type MetricsFilters,
+  type MetricsScope,
   type StateTimes,
 } from "@/api/metrics";
 import { useTeams, type Team } from "@/api/teams";
@@ -159,6 +160,7 @@ function headlineOf(
   view: MetricsFilters,
   q: {
     health: Q<DeliveryHealth>;
+    previousHealth: Q<DeliveryHealth>;
     metrics: Q<FlowMetrics>;
     previous: Q<FlowMetrics>;
     bugs: Q<BugMetrics>;
@@ -167,16 +169,28 @@ function headlineOf(
   const ready =
     system &&
     !q.health.isPending &&
+    !q.previousHealth.isPending &&
     !q.previous.isPending &&
     !q.bugs.isPending &&
     q.bugs.isPlaceholderData === q.metrics.isPlaceholderData &&
     q.previous.isPlaceholderData === q.metrics.isPlaceholderData;
   if (!ready) return null;
-  return teamHeadline(
-    system,
-    q.health.data,
-    signalsOf(view, q.metrics.data, q.previous.data, q.bugs.data),
-  );
+  return teamHeadline(system, q.health.data, {
+    ...signalsOf(view, q.metrics.data, q.previous.data, q.bugs.data),
+    healthBefore: q.previousHealth.data?.score ?? null,
+  });
+}
+
+/**
+ * The previous period's flow and health, for the deltas and the headline. The health
+ * query is the one the health strip makes, so it is fetched once.
+ */
+function usePreviousPeriod(scope: MetricsScope, view: MetricsFilters, today: Date) {
+  const period = previousPeriod(view, today);
+  return {
+    previous: useFlowMetrics(scope, period),
+    previousHealth: useDeliveryHealth(scope, period),
+  };
 }
 
 /** Whether the backlog is shrinking; null without a system, and null when nothing remains (nothing to clear). */
@@ -281,7 +295,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const health = useDeliveryHealth(scope, view);
   // One "today" per mount, so the previous period's query key stays stable across renders.
   const [today] = useState(() => new Date());
-  const previousFlow = useFlowMetrics(scope, previousPeriod(view, today));
+  const before = usePreviousPeriod(scope, view, today);
   const stateOrder = states.data ?? [];
   const bugs = useBugMetrics(team.id, view);
   const forecast = useForecast(scope, { filters: itemFilters(filters) });
@@ -290,7 +304,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const { system, failed } = readSystem({ history, metrics, stateTimes, states, bugs, forecast });
   const { refreshing, shown } = useShownView(view, [history, metrics, stateTimes, health, bugs]);
 
-  const headline = headlineOf(system, view, { health, metrics, previous: previousFlow, bugs });
+  const headline = headlineOf(system, view, { health, metrics, bugs, ...before });
   const clears = clearsOf(system, forecast);
   const confidence = confidenceOf(forecast, accuracy);
   const netPace = systemPace(system, today);
@@ -371,7 +385,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           netPace={netPace}
           clears={clears}
         />
-        <TeamMetricSections scope={scope} view={view} labels={shown} previous={previousFlow} />
+        <TeamMetricSections scope={scope} view={view} labels={shown} previous={before.previous} />
         <TeamChartSections
           scope={scope}
           view={view}
