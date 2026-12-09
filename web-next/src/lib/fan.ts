@@ -1,7 +1,10 @@
 import type { OutcomeBucket, XDomain } from "./chartData";
 
 const DAY_MS = 86_400_000;
-const MIN_RUNUP_DAYS = 7;
+/** The finished-work run-up before today: fixed, so a what-if moves only the forecast. */
+export const RUNUP_DAYS = 14;
+/** Room after the P95 day, so the outer band ends inside the chart. */
+const TAIL_DAYS = 2;
 
 export interface FanRow {
   t: number;
@@ -21,6 +24,8 @@ export interface Fan {
   /** Finished so far plus the remaining items: where every path ends. */
   target: number;
   finishDays: Record<"p05" | "p15" | "p50" | "p85" | "p95", number>;
+  /** The P50, P85 and P95 finish days, as worded reference lines. */
+  marks: { text: string; t: number }[];
 }
 
 /** The first finish day by which `share` of the simulations had finished. */
@@ -57,8 +62,9 @@ export function forecastFan(i: {
     p85: finishDay(i.outcomes, 0.85),
     p95: finishDay(i.outcomes, 0.95),
   };
-  // As much run-up as forecast (a week at least): a long run-up dwarfs the fan.
-  const from = origin - Math.max(MIN_RUNUP_DAYS, finishDays.p95) * DAY_MS;
+  // ponytail: a fixed two-week run-up; a long one dwarfs the fan, and tying it to the
+  // forecast's length moved the history whenever the what-if changed.
+  const from = origin - RUNUP_DAYS * DAY_MS;
   const shown = i.history.filter((d) => Date.parse(d.day) >= from);
   if (shown.length === 0) return null;
   const base = shown[0].done;
@@ -78,5 +84,16 @@ export function forecastFan(i: {
       outer: [along(day, finishDays.p95), along(day, finishDays.p05)],
     });
   }
-  return { rows, domain: [rows[0].t, rows[rows.length - 1].t], target, finishDays };
+  const at = (day: number) => origin + day * DAY_MS;
+  const marks = (["p50", "p85", "p95"] as const).map((k) => ({
+    text: k.toUpperCase(),
+    t: at(finishDays[k]),
+  }));
+  return {
+    rows,
+    domain: [rows[0].t, at(finishDays.p95 + TAIL_DAYS)],
+    target,
+    finishDays,
+    marks,
+  };
 }

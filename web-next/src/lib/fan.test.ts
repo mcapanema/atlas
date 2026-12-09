@@ -48,31 +48,37 @@ describe("forecastFan", () => {
     expect(at(5)?.outer?.[0]).toBe(10); // P95 halfway: 6 + 8 * 5/10
   });
 
-  it("ends on the P95 day", () => {
+  it("draws the paths to the P95 day, with room after it", () => {
     expect(fan.rows.at(-1)?.t).toBe(ORIGIN + 10 * DAY);
-    expect(fan.domain).toEqual([ORIGIN - 2 * DAY, ORIGIN + 10 * DAY]);
+    // Two days past P95, so the outer band does not run into the edge.
+    expect(fan.domain).toEqual([ORIGIN - 2 * DAY, ORIGIN + 12 * DAY]);
   });
 
-  it("shows as much run-up as forecast, at least a week, so the fan is not dwarfed", () => {
+  it("marks the P50, P85 and P95 finish days", () => {
+    expect(fan.marks).toEqual([
+      { text: "P50", t: ORIGIN + 4 * DAY },
+      { text: "P85", t: ORIGIN + 6 * DAY },
+      { text: "P95", t: ORIGIN + 10 * DAY },
+    ]);
+  });
+
+  it("shows a fixed two-week run-up, so a what-if does not move the history", () => {
     const long = Array.from({ length: 60 }, (_, i) => ({
       day: new Date(ORIGIN - (59 - i) * DAY).toISOString().slice(0, 10),
       done: i * 3,
     }));
-    const f = forecastFan({
-      history: long,
-      outcomes,
-      windowEnd: "2026-12-09",
-      remaining: 8,
-    }) as Fan;
-    // P95 is day 10: ten days of run-up, starting from zero.
-    expect(f.rows[0]).toEqual({ t: ORIGIN - 10 * DAY, done: 0 });
-    const short = forecastFan({
-      history: long,
-      outcomes: [{ days: 2, trials: 1 }],
-      windowEnd: "2026-12-09",
-      remaining: 8,
-    }) as Fan;
-    expect(short.rows[0].t).toBe(ORIGIN - 7 * DAY);
+    const of = (remaining: number, days: number) =>
+      forecastFan({
+        history: long,
+        outcomes: [{ days, trials: 1 }],
+        windowEnd: "2026-12-09",
+        remaining,
+      }) as Fan;
+    const actual = of(8, 10);
+    const whatIf = of(60, 40);
+    expect(actual.rows[0]).toEqual({ t: ORIGIN - 14 * DAY, done: 0 });
+    expect(whatIf.rows[0]).toEqual(actual.rows[0]);
+    expect(whatIf.rows.find((r) => r.t === ORIGIN)?.done).toBe(42);
   });
 
   it("has no fan without simulations", () => {

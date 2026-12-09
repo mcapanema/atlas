@@ -222,6 +222,14 @@ function Explore({ children }: { children: ReactNode }) {
   );
 }
 
+function WontClear({ ranged }: { ranged?: boolean }) {
+  return (
+    <p className="text-sm font-medium">
+      {ranged ? WONT_CLEAR_RANGED : WONT_CLEAR}. The dates below assume nothing new arrives.
+    </p>
+  );
+}
+
 /** The net pace describes the real backlog, so a what-if or an empty backlog drops it. */
 function shownNetPace(netPace: NetPace | null | undefined, remaining: number, assumed?: number) {
   return assumed === undefined && remaining > 0 ? (netPace ?? null) : null;
@@ -282,14 +290,15 @@ function Body({
   });
   return (
     <>
-      {clears === false && forecast.remaining > 0 ? (
-        <p className="text-sm font-medium">
-          {ranged ? WONT_CLEAR_RANGED : WONT_CLEAR}. The dates below assume nothing new arrives.
-        </p>
-      ) : null}
-      <FinishDates remaining={forecast.remaining} completion={completion} pace={pace} />
-      <ForecastFan fan={fan} label={FAN_LABEL} />
+      {clears === false && forecast.remaining > 0 ? <WontClear ranged={ranged} /> : null}
       <AssumedNote real={real} draft={draft} onDraft={onDraft} assumed={assumed} busy={busy} />
+      <FinishDates
+        remaining={forecast.remaining}
+        completion={completion}
+        pace={pace}
+        actual={assumed === undefined ? undefined : real}
+      />
+      <ForecastFan fan={fan} label={FAN_LABEL} />
       {netNote && forecast.remaining > 0 ? (
         <p className="text-sm text-muted-foreground">
           {NO_NEW_WORK}. {netNote}

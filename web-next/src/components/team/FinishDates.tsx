@@ -29,14 +29,23 @@ export function FinishDates({
   remaining,
   completion,
   pace,
+  actual,
 }: {
   remaining: number;
   completion: { p50_date: string; p85_date: string; p95_date: string };
   pace: NetPace | null;
+  /** The real backlog, when a what-if replaced it: the figure is then marked as assumed. */
+  actual?: number;
 }) {
+  const assumed = actual !== undefined;
   return (
     <dl className="flex flex-wrap gap-x-8 gap-y-4">
-      <Date3 label="Remaining" help={REMAINING_HELP} value={String(remaining)} />
+      <Date3
+        label={assumed ? "Remaining (assumed)" : "Remaining"}
+        help={REMAINING_HELP}
+        value={String(remaining)}
+        note={assumed ? `Actual: ${actual}` : null}
+      />
       <Date3
         label="P50 finish"
         help="Half the simulations finished by this date."

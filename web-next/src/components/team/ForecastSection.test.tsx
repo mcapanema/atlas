@@ -337,6 +337,14 @@ describe("ForecastSection", () => {
       expect(screen.getByLabelText("Assume remaining items")).toHaveValue(100);
     });
 
+    it("marks Remaining as assumed and says so above the dates", async () => {
+      show(forecast(ago(1)), accuracy(0, null), null, null, false, null, "/?assume=100");
+      const note = await screen.findByText("Assuming 100 remaining items instead of 227.");
+      const label = screen.getByText("Remaining (assumed)");
+      expect(label.closest("dl")).toHaveTextContent("Actual: 227");
+      expect(note.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     it("Use actual looks like a button, not text", async () => {
       show(forecast(ago(1)), accuracy(0, null), null, null, false, null, "/?assume=100");
       const reset = await screen.findByRole("button", { name: "Use actual" });
