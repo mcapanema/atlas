@@ -1779,6 +1779,18 @@ async def test_sync_does_not_replace_moves_on_a_rebuild() -> None:
     assert summary.moves_replaced == 0
 
 
+async def test_a_span_move_the_source_stops_returning_is_kept() -> None:
+    # The workflow state of the T1 span was deleted: Linear returns that span
+    # with a null state, so the mapping emits no move for it any more.
+    old = _source_item("li1", events=(_move("li1:span:T1"), _move("li1:span:T2", "Done")))
+    new = _source_item("li1", events=(_move("li1:span:T2", "Done"),), replaces_moves=True)
+
+    summary, events = await _resynced(old, new)
+
+    assert _move_ids(events) == {"li1:span:T1", "li1:span:T2"}
+    assert summary.moves_replaced == 0
+
+
 async def test_unchanged_moves_are_not_replaced() -> None:
     item = _source_item("li1", events=(_move("li1:span:T1"),), replaces_moves=True)
 

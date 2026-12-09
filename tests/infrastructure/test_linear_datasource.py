@@ -403,8 +403,8 @@ async def test_fetch_work_items_pages_long_histories() -> None:
 
     assert seen == [("i1", "c1")]
     events = {e.external_id: e for e in items[0].events}
-    # State moves come from the spans (ADR-0035): the h1 entry adds none.
-    assert "h1" not in events
+    # No state spans on this node: its moves still come from the history entries.
+    assert events["h1"].type is EventType.COMPLETED
     assert events["h2:label-added:l1"].detail == "Bug"
     assert events["h3:parent"].detail == "p2"
     assert events["h4:parent"].detail == "p1"

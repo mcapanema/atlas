@@ -14,7 +14,7 @@ from app.domain.people.repository import PersonRepository
 from app.domain.projects.entities import Project
 from app.domain.projects.repository import ProjectRepository
 from app.domain.sync.port import DeliveryDataSource
-from app.domain.sync.source import SourcePerson, SourceWorkItem
+from app.domain.sync.source import SPAN_MOVE_MARKER, SourcePerson, SourceWorkItem
 from app.domain.teams.entities import Team
 from app.domain.teams.repository import TeamRepository
 from app.domain.work_items.entities import WorkItem
@@ -596,7 +596,11 @@ class SyncService:
             if item_id is None:
                 continue
             kept = {e.external_id for e in source.events} | {f"{source.external_id}:completed"}
-            gone = moves.get(item_id, set()) - kept
+            gone = {
+                eid
+                for eid in moves.get(item_id, set()) - kept
+                if SPAN_MOVE_MARKER not in eid  # a recorded span never goes stale
+            }
             if gone:
                 stale.extend(sorted(gone))
                 affected += 1

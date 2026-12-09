@@ -53,6 +53,13 @@ class SourceEvent:
         require_aware("SourceEvent", occurred_at=self.occurred_at)
 
 
+# In the external id of a move read from a state span (`<item>:span:<start>`,
+# ADR-0035). A span's start never changes once recorded, so the sync never
+# deletes such a move as stale — not even when its workflow state is later
+# deleted and the source stops returning it.
+SPAN_MOVE_MARKER = ":span:"
+
+
 @dataclass(frozen=True)
 class SourceWorkItem:
     external_id: str

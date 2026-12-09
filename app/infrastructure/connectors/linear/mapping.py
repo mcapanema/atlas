@@ -7,11 +7,11 @@ nothing outside this package sees a Linear payload.
 import logging
 from collections.abc import Mapping
 from datetime import datetime
-from itertools import pairwise
 from typing import Any
 
 from app.domain.events.entities import EventType
 from app.domain.sync.source import (
+    SPAN_MOVE_MARKER,
     SourceEvent,
     SourcePerson,
     SourceProject,
@@ -53,47 +53,86 @@ def history_incomplete(node: dict[str, Any]) -> bool:
     return bool(page_info.get("hasNextPage"))
 
 
+def _spans(node: dict[str, Any]) -> list[dict[str, Any]]:
+    """The issue's state spans, oldest first; a deleted workflow state has state null."""
+    spans = (node.get("stateHistory") or {}).get("nodes") or []
+    return sorted(spans, key=lambda s: datetime.fromisoformat(s["startedAt"]))
+
+
 def state_history_incomplete(node: dict[str, Any]) -> bool:
-    """Whether the issue's state spans are missing or still have an unfetched page."""
+    """Whether the issue's state spans are missing, unfetched, or name no state.
+
+    Linear always has the current stay, so a history with no known state is
+    not a full answer: its moves must not replace stored ones.
+    """
     spans = node.get("stateHistory")
     if not isinstance(spans, dict):
         return True
     page_info = spans.get("pageInfo") or {}
-    return bool(page_info.get("hasNextPage"))
+    known = any(span.get("state") is not None for span in _spans(node))
+    return bool(page_info.get("hasNextPage")) or not known
 
 
-def _known_spans(node: dict[str, Any]) -> list[dict[str, Any]]:
-    """The issue's state spans whose workflow state still exists, oldest first.
+def _history_initial_state_type(node: dict[str, Any]) -> str | None:
+    """The creation state type from history entries, for an issue without spans.
 
-    A span of a deleted state (state null) is skipped: the move into the
-    next known state then starts at that state's own span.
+    The earliest transition's fromState; with none, the current state.
     """
-    spans = (node.get("stateHistory") or {}).get("nodes") or []
-    known = [s for s in spans if s.get("state") is not None]
-    return sorted(known, key=lambda s: datetime.fromisoformat(s["startedAt"]))
+    transitions = [e for e in node["history"]["nodes"] if e.get("toState") is not None]
+    if not transitions:
+        return str(node["state"]["type"])
+    earliest = min(transitions, key=lambda e: datetime.fromisoformat(e["createdAt"]))
+    from_state = earliest.get("fromState")
+    return str(from_state["type"]) if from_state else None
 
 
 def _initial_state_type(node: dict[str, Any]) -> str | None:
-    """The Linear state type the issue was created in: its first known span's.
+    """The Linear state type the issue was created in: its first span's.
 
-    With no known span, the issue never left its current state.
+    None when that state was deleted. Without spans, the history decides.
     """
-    spans = _known_spans(node)
-    state = spans[0]["state"] if spans else node["state"]
-    return str(state["type"])
+    spans = _spans(node)
+    if not spans:
+        return _history_initial_state_type(node)
+    first = spans[0].get("state")
+    return str(first["type"]) if first is not None else None
+
+
+def _moves(node: dict[str, Any]) -> list[SourceEvent]:
+    """The issue's state moves: from its spans, or from its history entries
+    when Linear sent no span with a known state (the pre-ADR-0035 source)."""
+    if any(span.get("state") is not None for span in _spans(node)):
+        return _span_moves(node)
+    return [
+        event
+        for entry in node["history"]["nodes"]
+        if entry.get("toState") is not None
+        for event in _move_events(
+            entry["id"],
+            datetime.fromisoformat(entry["createdAt"]),
+            entry.get("fromState"),
+            entry["toState"],
+        )
+    ]
 
 
 def _span_moves(node: dict[str, Any]) -> list[SourceEvent]:
-    """One move per span after the first, into its state at its start (ADR-0035).
+    """One move per span after the first whose state still exists (ADR-0035).
 
-    Keyed by content, not the span id: the start and the issue fix the move.
+    The move comes from the last earlier known state (None when the only
+    earlier spans were of deleted states). Keyed by content, not the span id.
     """
-    spans = _known_spans(node)
     events: list[SourceEvent] = []
-    for before, span in pairwise(spans):
-        external_id = f"{node['id']}:span:{span['startedAt']}"
-        occurred_at = datetime.fromisoformat(span["startedAt"])
-        events.extend(_move_events(external_id, occurred_at, before["state"], span["state"]))
+    before: dict[str, Any] | None = None
+    for index, span in enumerate(_spans(node)):
+        state = span.get("state")
+        if state is None:
+            continue
+        if index > 0:
+            external_id = f"{node['id']}{SPAN_MOVE_MARKER}{span['startedAt']}"
+            occurred_at = datetime.fromisoformat(span["startedAt"])
+            events.extend(_move_events(external_id, occurred_at, before, state))
+        before = state
     return events
 
 
@@ -162,7 +201,7 @@ def map_issue(node: dict[str, Any], label_names: Mapping[str, str] | None = None
         *_initial_events(node, created_at),
         *_born_label_events(node, created_at, names),
         *_born_parent_events(node, created_at),
-        *_span_moves(node),
+        *_moves(node),
     ]
     aliases = _blocker_aliases(node)
     for entry in history_nodes:

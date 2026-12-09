@@ -338,7 +338,7 @@ def test_map_issue_first_span_decides_the_initial_state() -> None:
 
 
 def test_map_issue_created_in_started_without_spans_uses_current_state() -> None:
-    item = map_issue({**ISSUE_NODE, "stateHistory": _spans()})
+    item = map_issue({**ISSUE_NODE, "history": {"nodes": []}, "stateHistory": _spans()})
 
     assert [e.type for e in item.events] == [EventType.CREATED, EventType.STARTED]
     assert item.events[1].external_id == "i1:started"
@@ -349,6 +349,7 @@ def test_map_issue_created_in_backlog_without_spans_gets_no_start() -> None:
     node = {
         **ISSUE_NODE,
         "state": {"name": "Backlog", "type": "backlog"},
+        "history": {"nodes": []},
         "stateHistory": _spans(),
     }
 
@@ -941,6 +942,52 @@ def test_span_with_deleted_state_is_skipped() -> None:
     assert [(e.from_state, e.to_state, e.occurred_at) for e in moves] == [
         ("Todo", "In Progress", datetime(2026, 7, 2, 9, 2, tzinfo=UTC))
     ]
+
+
+def test_empty_state_history_does_not_replace_moves_or_invent_a_creation_state() -> None:
+    # Spans missing for an issue with moves: keep the stored moves, and take the
+    # creation state from the history as before — not "born done" from the current state.
+    node = {
+        **ISSUE_NODE,
+        "state": {"name": "Done", "type": "completed"},
+        "stateHistory": _spans(),
+    }
+
+    item = map_issue(node)
+
+    assert item.replaces_moves is False
+    assert "i1:created-done" not in {e.external_id for e in item.events}
+
+
+def test_issue_without_spans_keeps_its_history_moves() -> None:
+    # No span data: the moves come from the history entries, as before ADR-0035.
+    node = {**ISSUE_NODE, "stateHistory": _spans()}
+
+    moves = [e for e in map_issue(node).events if e.to_state is not None]
+
+    assert [(e.external_id, e.type, e.to_state) for e in moves] == [
+        ("h1", EventType.STARTED, "In Progress")
+    ]
+
+
+def test_deleted_first_span_starts_the_item_at_the_next_known_state() -> None:
+    node = {
+        **ISSUE_NODE,
+        "stateHistory": _spans(
+            (CREATED_AT, "Gone", None),
+            (_at(1), "In Progress", "started"),
+            (_at(2), "Done", "completed"),
+        ),
+    }
+
+    events = map_issue(node).events
+
+    moves = [(e.type, e.from_state, e.to_state) for e in events if e.to_state is not None]
+    assert moves == [
+        (EventType.STARTED, None, "In Progress"),
+        (EventType.COMPLETED, "In Progress", "Done"),
+    ]
+    assert "i1:started" not in {e.external_id for e in events}
 
 
 def test_map_issue_with_incomplete_state_history_does_not_replace_moves() -> None:
