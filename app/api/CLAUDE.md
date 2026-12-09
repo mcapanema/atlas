@@ -100,7 +100,8 @@ entry point `app/cli.py` is the only other one).
   values in `path={...}` — never an f-string (`tests/api/test_mcp_coverage.py`
   reads the calls statically and fails on an `/api` route that no tool calls
   and `NOT_FOR_MCP` does not name); a new tool name also goes into
-  `docs/GUIDE.md`. `create_app()` builds one
+  `docs/GUIDE.md` and into the `## Tool catalog` of
+  `skills/atlas-mcp/SKILL.md` (`tests/test_skills.py`). `create_app()` builds one
   server per `McpAccess` (`app.state.mcp_servers`) and mounts `McpGate`
   (`mcp_gate.py`) at `/mcp/{token}` (before `mount_spa`); the gate checks
   the user's token and forwards to the server for its access level
