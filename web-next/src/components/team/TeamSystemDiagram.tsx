@@ -28,7 +28,7 @@ import { InfoButton } from "./InfoButton";
 
 /** Why this rate and Flow's Throughput can disagree: they count finished work two ways. */
 const COMPLETIONS_BASIS =
-  "Counted from the cumulative flow chart, by calendar day: items that entered Done, minus items moved back out of it. Throughput, under Flow, counts each completion once, so the two can differ by a few items.";
+  "The same count as Throughput, under Flow: each completion once, as a weekly rate. When items were moved back out of Done, the net rate (from the cumulative flow chart) shows below it; the backlog balance against arrivals uses that net rate.";
 
 function formatForecast(iso: string): string | null {
   return Number.isNaN(new Date(iso).getTime()) ? null : formatDay(iso);
@@ -140,6 +140,16 @@ function Rate({
       {value < 0 ? <Sub>{note}</Sub> : null}
     </>
   );
+}
+
+/**
+ * The CFD's net rate (what the backlog balance uses), said only when it reads
+ * differently from the Throughput rate the node leads with.
+ */
+function NetOfReopened({ finished, net }: { finished: number | null; net: number | null }) {
+  if (finished === null || net === null || rateMeaning(net) === rateMeaning(finished)) return null;
+  const why = net < 0 ? ": more items left Done than entered it" : "";
+  return <Sub>{`${rateMeaning(net)} net of reopened work${why}`}</Sub>;
 }
 
 function Stage({
@@ -375,16 +385,16 @@ export function TeamSystemDiagram({
         <Node
           label="Completions"
           arrow
-          figure={rateFigure(system.completionsPerWeek)}
+          figure={rateFigure(system.finishedPerWeek ?? system.completionsPerWeek)}
           help={[COMPLETIONS_BASIS]}
         >
           <Rate
-            value={system.completionsPerWeek}
+            value={system.finishedPerWeek ?? system.completionsPerWeek}
             why="Too few days of history in this window."
-            // Said on the page, not only in the popover: this and Throughput can differ by a few.
-            meaning="Work finished, average week in this period, net of reopened items. Throughput counts each completion once."
+            meaning="Work finished, average week in this period: Throughput's count."
             note="more items left Done than entered it"
           />
+          <NetOfReopened finished={system.finishedPerWeek} net={system.completionsPerWeek} />
         </Node>
         <Forecast
           date={forecastDate}

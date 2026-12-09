@@ -16,7 +16,10 @@ export interface StageReading {
 
 export interface TeamSystem {
   arrivalsPerWeek: number | null;
+  /** Net of reopened work, from the CFD: what the backlog balance compares with arrivals. */
   completionsPerWeek: number | null;
+  /** Flow's Throughput (each completion once) as a weekly rate: the count the page leads with. */
+  finishedPerWeek: number | null;
   bugShare: number | null;
   /** A sentence when the latest full bucket of new bugs is far above the period's usual. */
   bugSpike: string | null;
@@ -142,9 +145,11 @@ export function deriveTeamSystem(i: Input): TeamSystem {
     i.stateTimes.states,
     i.stateTimes.bottleneck,
   );
+  const periodDays = basisDays(i.metrics);
   return {
     arrivalsPerWeek,
     completionsPerWeek,
+    finishedPerWeek: periodDays > 0 ? (i.metrics.completed / periodDays) * 7 : null,
     bugShare: bugShare(i.bugs),
     bugSpike: bugSpike(i.bugs),
     stages: orderedStages(i.stateTimes, i.stateOrder, bottleneck),

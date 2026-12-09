@@ -7,6 +7,7 @@ import type { StageReading, TeamSystem } from "./teamSystem";
 const sys = (o: Partial<TeamSystem>): TeamSystem => ({
   arrivalsPerWeek: 3,
   completionsPerWeek: 5,
+  finishedPerWeek: 5,
   bugShare: null,
   bugSpike: null,
   stages: [],

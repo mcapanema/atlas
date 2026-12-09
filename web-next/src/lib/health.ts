@@ -53,6 +53,9 @@ export function plainReason(reason: string): string {
         /(\d+ of \d+ in-progress items) blocked or aging past cycle p(\d+)/,
         "$1 are blocked or older than $2% of recent cycle times",
       )
+      // Items finished without a start have no cycle time: say so, or 32 here reads as a
+      // miscount beside Throughput's 33.
+      .replace(/^(\d+% of \d+) items finished within/, "$1 started items finished within")
       .replace(
         / \(cycle p(\d+) of the (\d+) days before\)/,
         ", the P$1 cycle time of the $2 days before",

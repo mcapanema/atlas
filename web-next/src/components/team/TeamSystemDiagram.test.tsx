@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -21,6 +21,7 @@ const stage = (state: string, over: Partial<StageReading> = {}): StageReading =>
 const base: TeamSystem = {
   arrivalsPerWeek: 70,
   completionsPerWeek: 72,
+  finishedPerWeek: 72,
   bugShare: 0.19,
   bugSpike: null,
   stages: [stage("To do", { isWait: true }), stage("In Review", { isBottleneck: true })],
@@ -261,6 +262,17 @@ describe("TeamSystemDiagram", () => {
     expect(done?.textContent).toContain("more items left Done than entered it");
   });
 
+  it("leads Completions with Throughput's count, and gives the net-of-reopened rate only when it differs", () => {
+    render(<TeamSystemDiagram system={{ ...base, finishedPerWeek: 33, completionsPerWeek: 32 }} />);
+    const done = items().find((li) => li.textContent?.includes("Completions"));
+    expect(done?.textContent).toContain("33 a week");
+    expect(done?.textContent).toContain("32 a week net of reopened work");
+    cleanup();
+    render(<TeamSystemDiagram system={{ ...base, finishedPerWeek: 72, completionsPerWeek: 72.2 }} />);
+    const same = items().find((li) => li.textContent?.includes("Completions"));
+    expect(same?.textContent).not.toContain("net of reopened");
+  });
+
   it("marks the list explicitly for assistive tech", () => {
     render(<TeamSystemDiagram system={base} />);
     expect(screen.getByRole("list", { name: /how work moves/i })).toHaveAttribute("role", "list");
@@ -283,9 +295,7 @@ describe("TeamSystemDiagram", () => {
     expect(text[1]).toContain("of in-progress time · typical wait here 1d 2h · 3 here now");
     expect(text[2]).toContain("of in-progress time · typical time here 1d 2h · 3 here now");
     expect(text[3]).toContain("72 a week");
-    expect(text[3]).toContain(
-      "Work finished, average week in this period, net of reopened items. Throughput counts each completion once.",
-    );
+    expect(text[3]).toContain("Work finished, average week in this period: Throughput's count.");
   });
 
   it("counts stage items at the range end under a custom range", () => {

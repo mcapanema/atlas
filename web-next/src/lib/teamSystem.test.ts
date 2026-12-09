@@ -227,6 +227,19 @@ describe("deriveTeamSystem", () => {
     expect(deriveTeamSystem({ ...base, forecast }).forecastRemaining).toBe(227);
   });
 
+  it("rates Flow's throughput per week over the period, null without a period", () => {
+    expect(deriveTeamSystem(base).finishedPerWeek).toBeNull();
+    const week = {
+      ...metrics,
+      completed: 33,
+      window_start: "2026-12-02T00:00:00Z",
+      window_end: "2026-12-09T00:00:00Z",
+    };
+    expect(deriveTeamSystem({ ...base, metrics: week }).finishedPerWeek).toBe(33);
+    const fortnight = { ...week, window_start: "2026-11-25T00:00:00Z" };
+    expect(deriveTeamSystem({ ...base, metrics: fortnight }).finishedPerWeek).toBe(16.5);
+  });
+
   it("carries the WIP the diagram's stage counts are reconciled against", () => {
     expect(deriveTeamSystem(base).wip).toBe(17);
   });
