@@ -21,10 +21,10 @@ move; layout, navigation and controls are standard shadcn/ui.
 ## Signature: honest uncertainty drawn as width
 
 A forecast is never a single date. The completion forecast
-(`components/charts/ForecastFan.tsx`, data from `lib/fan.ts`) draws the
-work finished so far, then the remaining work as nested cobalt bands,
-P15–P85 inside P5–P95, around the median path, reaching the P50, P85 and
-P95 finish dates printed above it.
+(`web-next/src/components/charts/ForecastFan.tsx`, data from
+`web-next/src/lib/fan.ts`) draws the work finished so far, then the
+remaining work as nested cobalt bands, P15–P85 inside P5–P95, around the
+median path, reaching the P50, P85 and P95 finish dates printed above it.
 
 When a new surface shows a forecast or a range, draw it the same way: the
 range as cobalt band width, the median as the solid line, the dates or
