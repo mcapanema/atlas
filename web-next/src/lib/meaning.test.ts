@@ -60,21 +60,21 @@ describe("rateMeaning", () => {
 describe("stageMeaning", () => {
   const stage = { state: "In Review", wip: 8, medianSeconds: 74_880, share: 0.38, items: 40 };
 
-  it("leads a stage with its typical time and count, the share being the figure", () => {
+  it("names the typical time (the figure), then the share and the count", () => {
     expect(stageMeaning({ ...stage, isWait: false, isBottleneck: false })).toBe(
-      "of in-progress time · typical time here 20h 48m · 8 here now",
+      "typical time here · 38% of in-progress time · 8 here now",
     );
   });
 
   it("says wait for a waiting state", () => {
     expect(stageMeaning({ ...stage, isWait: true, isBottleneck: false })).toBe(
-      "of in-progress time · typical wait here 20h 48m · 8 here now",
+      "typical wait here · 38% of in-progress time · 8 here now",
     );
   });
 
   it("counts at the range end under a custom range", () => {
     expect(stageMeaning({ ...stage, isWait: false, isBottleneck: false }, true)).toBe(
-      "of in-progress time · typical time here 20h 48m · 8 here at range end",
+      "typical time here · 38% of in-progress time · 8 here at range end",
     );
   });
 });

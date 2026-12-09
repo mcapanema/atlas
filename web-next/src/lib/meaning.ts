@@ -37,11 +37,14 @@ export function loadPhrase(loadWeeks: number): string {
   return `About ${weeks} ${weeks === 1 ? "week" : "weeks"} of work in progress at this pace`;
 }
 
-/** `ranged`: a custom range, whose stage counts are taken at its end, not today. The share is the card's figure. */
+/**
+ * `ranged`: a custom range, whose stage counts are taken at its end, not today. The typical
+ * time is the card's figure: "how long does work sit here" is the question, the share second.
+ */
 export function stageMeaning(s: StageReading, ranged = false): string {
   const typical = s.isWait ? "typical wait here" : "typical time here";
   const when = ranged ? "at range end" : "now";
-  return `of in-progress time · ${typical} ${formatSeconds(s.medianSeconds)} · ${s.wip} here ${when}`;
+  return `${typical} · ${Math.round(s.share * 100)}% of in-progress time · ${s.wip} here ${when}`;
 }
 
 function remainingItems(remaining: number): string {

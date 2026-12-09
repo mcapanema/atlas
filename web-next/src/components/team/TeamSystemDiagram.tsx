@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { errorCause } from "@/lib/errorCause";
 import { formatDay } from "../../lib/dates";
+import { formatSeconds } from "../../lib/duration";
 import {
   backlogShrinks,
   NET_PACE_HELP,
@@ -159,10 +160,19 @@ function Stage({
   const badges: Array<{ text: string; variant: "watch" | "secondary" }> = [];
   if (s.isBottleneck) badges.push({ text: "Bottleneck", variant: "watch" });
   if (longest) badges.push({ text: "Longest typical stay", variant: "secondary" });
-  // Too few items: the share and median are noise, so only the count stays.
+  // Too few items: the share and median are noise, so only the count stays, with a dash in
+  // the figure slot so the row keeps one shape.
   if (s.items < minSample && badges.length === 0) {
     return (
-      <Node arrow label={s.state}>
+      <Node
+        arrow
+        label={s.state}
+        figure={
+          <Figure>
+            <span aria-hidden>—</span>
+          </Figure>
+        }
+      >
         <Sub>{`${s.wip} here ${ranged ? "at range end" : "now"}`}</Sub>
         <Sub>{sampleNoteText(s.items, minSample, "items")}</Sub>
       </Node>
@@ -173,7 +183,11 @@ function Stage({
       arrow
       label={s.state}
       badges={badges}
-      figure={<Figure>{Math.round(s.share * 100)}%</Figure>}
+      figure={
+        <Figure>
+          <FigureValue text={formatSeconds(s.medianSeconds)} />
+        </Figure>
+      }
     >
       <Sub>{stageMeaning(s, ranged)}</Sub>
       {showsFloorNote(s.items, minSample) ? (

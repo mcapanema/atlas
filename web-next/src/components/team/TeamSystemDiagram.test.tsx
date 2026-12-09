@@ -117,6 +117,10 @@ describe("TeamSystemDiagram", () => {
     expect(thin).toHaveTextContent("Too few items (1 of 5)");
     expect(thin).not.toHaveTextContent("%");
     expect(thin).not.toHaveTextContent("typical");
+    // A dash holds the figure slot, so the row keeps one shape; it is not read out.
+    const dash = within(thin).getByText("—");
+    expect(dash).toHaveAttribute("aria-hidden");
+    expect(dash.closest(".figure")).not.toBeNull();
     expect(items()[2]).toHaveTextContent("25%");
   });
 
@@ -297,8 +301,8 @@ describe("TeamSystemDiagram", () => {
     const text = items().map((li) => li.textContent ?? "");
     expect(text[0]).toContain("70 a week");
     expect(text[0]).toContain("New work coming in, average week in this period.");
-    expect(text[1]).toContain("of in-progress time · typical wait here 1d 2h · 3 here now");
-    expect(text[2]).toContain("of in-progress time · typical time here 1d 2h · 3 here now");
+    expect(text[1]).toContain("1d 2htypical wait here · 25% of in-progress time · 3 here now");
+    expect(text[2]).toContain("1d 2htypical time here · 25% of in-progress time · 3 here now");
     expect(text[3]).toContain("72 a week");
     expect(text[3]).toContain("Work finished, average week in this period: Throughput's count.");
   });
@@ -307,7 +311,7 @@ describe("TeamSystemDiagram", () => {
     render(<TeamSystemDiagram system={base} rangeEnd="2026-12-01" />);
     const text = items().map((li) => li.textContent ?? "");
     expect(text[2]).toContain(
-      "of in-progress time · typical time here 1d 2h · 3 here at range end",
+      "1d 2htypical time here · 25% of in-progress time · 3 here at range end",
     );
     expect(text[2]).not.toContain("here now");
   });
@@ -518,9 +522,13 @@ it("the forecast is the chain's last step, in the row with a chevron like the ot
   expect(last.querySelector("svg.hidden")).not.toBeNull();
 });
 
-it("a stage's figure sits in its header", () => {
-  render(<TeamSystemDiagram system={{ ...base, stages: [stage("In Review", { share: 0.42 })] }} />);
-  const header = screen.getByText("42%").closest(".flex-wrap");
+it("a stage's figure, its typical time, sits in its header", () => {
+  render(
+    <TeamSystemDiagram
+      system={{ ...base, stages: [stage("In Review", { share: 0.42, medianSeconds: 15 * 3600 })] }}
+    />,
+  );
+  const header = screen.getByText(whole("15h")).closest(".flex-wrap");
   expect(header).not.toBeNull();
   expect(header).toContainElement(screen.getByText("In Review"));
 });
