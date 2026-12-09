@@ -104,6 +104,29 @@ describe("TeamSystemDiagram", () => {
     expect(items()[2]).not.toHaveTextContent("Too few items");
   });
 
+  it("a stage with too few items keeps only its count, not a share or typical time", () => {
+    render(
+      <TeamSystemDiagram
+        system={{ ...base, stages: [stage("Waiting", { items: 1, wip: 2 }), stage("In Review")] }}
+      />,
+    );
+    const thin = items()[1];
+    expect(thin).toHaveTextContent("2 here now");
+    expect(thin).toHaveTextContent("Too few items (1 of 5)");
+    expect(thin).not.toHaveTextContent("%");
+    expect(thin).not.toHaveTextContent("typical");
+    expect(items()[2]).toHaveTextContent("25%");
+  });
+
+  it("a bottleneck keeps its share even on few items", () => {
+    render(
+      <TeamSystemDiagram
+        system={{ ...base, stages: [stage("Review", { items: 2, isBottleneck: true })] }}
+      />,
+    );
+    expect(items()[1]).toHaveTextContent("25%");
+  });
+
   it("has a heading and an unplaced-items sentence a reader can parse", () => {
     render(<TeamSystemDiagram system={{ ...base, wip: 17, stages: [stage("A", { wip: 13 })] }} />);
     expect(screen.getByRole("heading", { name: "How work moves" })).toBeInTheDocument();
@@ -356,6 +379,13 @@ it("won't clear, nothing remaining or failed: no net-pace figure", () => {
     />,
   );
   expect(items()[4].textContent).not.toContain("~Aug 2027");
+});
+
+it("says its date is for the actual backlog while the details show a what-if", () => {
+  const { rerender } = render(<TeamSystemDiagram system={base} whatIf={60} />);
+  expect(items()[4]).toHaveTextContent("For the actual 227 items. Forecast details assumes 60.");
+  rerender(<TeamSystemDiagram system={base} />);
+  expect(items()[4]).not.toHaveTextContent("Forecast details assumes");
 });
 
 it("the diagram's forecast links to its details", () => {

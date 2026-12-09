@@ -179,7 +179,7 @@ describe("LeadTimeCharts", () => {
     render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={threeSnaps} chartLabel="30d" />);
     expect(screen.getByRole("heading", { level: 3, name: "Lead time" })).toBeVisible();
     const dh = screen.getByRole("heading", { level: 4, name: "Lead time distribution" });
-    const th = screen.getByRole("heading", { level: 4, name: "Lead time trend" });
+    const th = screen.getByRole("heading", { level: 4, name: "Lead time trend (30-day rolling)" });
     expect(dh.closest(".grid")).toHaveClass("gap-6", "lg:grid-cols-2");
     expect(dh.closest(".grid")).toBe(th.closest(".grid"));
     expect(
@@ -197,7 +197,9 @@ describe("LeadTimeCharts", () => {
     );
     expect(screen.getByText(/Not enough daily snapshots/)).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: "Lead time trend" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Lead time trend" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Lead time trend (30-day rolling)" }),
+    ).not.toBeInTheDocument();
     // The distribution spans the row, not half of a pair.
     const dh = screen.getByRole("heading", { level: 4, name: "Lead time distribution" });
     expect(dh.closest(".grid")).toBeNull();
@@ -262,7 +264,7 @@ describe("LeadTimeCharts", () => {
 
   it("describes the trend by its help's first sentence, with the filter note once beneath", () => {
     render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={threeSnaps} chartLabel="30d" />);
-    const card = screen.getByRole("region", { name: "Lead time trend" });
+    const card = screen.getByRole("region", { name: "Lead time trend (30-day rolling)" });
     expect(
       within(card).getByText("The P50 and P85 lead time on each day, from saved snapshots."),
     ).toBeInTheDocument();

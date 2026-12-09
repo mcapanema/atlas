@@ -84,11 +84,14 @@ function durationTile(
           ]}
         />
       }
-      meaning={copy.note ? `${meaning} ${copy.note}` : meaning}
+      meaning={[meaning, copy.note, copy.trend ? TREND_BASIS : null].filter(Boolean).join(" ")}
       trend={copy.trend}
     />
   );
 }
+
+/** The sparklines' window differs from the card's figures; this says so beside them. */
+const TREND_BASIS = "Lines: each day's 30-day P50 and P85.";
 
 type SnapshotPair = "lead_time" | "cycle_time";
 
@@ -115,7 +118,7 @@ function percentileTrend(
   const name = key === "lead_time" ? "Lead time" : "Cycle time";
   return (
     <Sparkline
-      label={`${name} P50 and P85 across the period`}
+      label={`${name} P50 and P85 across the period, each over the 30 days before it`}
       points={points}
       describe={(p) =>
         `P50 ${formatSeconds(p.value)}, P85 ${formatSeconds(p.value2)} over the ${p.s.window_days} days to ${formatDay(p.s.captured_on)}`

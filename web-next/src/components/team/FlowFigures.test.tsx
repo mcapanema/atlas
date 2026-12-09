@@ -233,15 +233,19 @@ describe("FlowFigures", () => {
     show(true, false, flowMetricsFixture, "in the last 30 days", { snapshots: SNAPSHOTS });
     expect(
       within(tile("Lead time")).getByRole("img", {
-        name: "Lead time P50 and P85 across the period",
+        name: "Lead time P50 and P85 across the period, each over the 30 days before it",
       }),
     ).toBeInTheDocument();
     expect(
       within(tile("Cycle time")).getByRole("img", {
-        name: "Cycle time P50 and P85 across the period",
+        name: "Cycle time P50 and P85 across the period, each over the 30 days before it",
       }),
     ).toBeInTheDocument();
     expect(within(tile("Queue time")).queryByRole("img")).toBeNull();
+    // The lines cover 30 days each, not this period: said in words, not only to screen readers.
+    expect(
+      within(tile("Lead time")).getByText(/Lines: each day's 30-day P50 and P85\./),
+    ).toBeVisible();
   });
 
   it("drops the percentile trends when type or state filters are on", () => {

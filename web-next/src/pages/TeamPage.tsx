@@ -217,6 +217,17 @@ function systemPace(system: ReturnType<typeof readSystem>["system"], today: Date
     : null;
 }
 
+/** A failed query as the diagram's in-place error: why, and how to try again. */
+function failureOf(q: { isError: boolean; error: unknown; refetch: () => unknown }) {
+  return q.isError ? { error: q.error, retry: () => void q.refetch() } : undefined;
+}
+
+/** The forecast what-if in the URL (?assume=, set by the forecast section), if any. */
+function assumedOf(params: URLSearchParams): number | null {
+  const raw = params.get("assume");
+  return raw !== null && /^\d+$/.test(raw) ? Number(raw) : null;
+}
+
 /** The page's search after a filter or team change. */
 function nextSearch(
   current: URLSearchParams,
@@ -333,14 +344,9 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
                 rangeEnd={rangeEnd(filters)}
                 confidence={confidence}
                 netPace={netPace}
-                bugsFailure={
-                  bugs.isError ? { error: bugs.error, retry: () => void bugs.refetch() } : undefined
-                }
-                forecastFailure={
-                  forecast.isError
-                    ? { error: forecast.error, retry: () => void forecast.refetch() }
-                    : undefined
-                }
+                whatIf={assumedOf(searchParams)}
+                bugsFailure={failureOf(bugs)}
+                forecastFailure={failureOf(forecast)}
               />
             </section>
           ) : (

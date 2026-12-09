@@ -71,7 +71,7 @@ export function LeadTimeCharts({
         <div className="grid gap-6 lg:grid-cols-2">
           {distributionCard}
           <ChartCard
-            title="Lead time trend"
+            title="Lead time trend (30-day rolling)"
             help={[TREND_HELP]}
             description={firstSentence(TREND_HELP)}
             level={4}

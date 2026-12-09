@@ -26,6 +26,10 @@ import { sampleNoteText, showsFloorNote } from "../../lib/sampleNote";
 import { SectionHeading } from "./ChartCard";
 import { InfoButton } from "./InfoButton";
 
+/** Why this rate and Flow's Throughput can disagree: they count finished work two ways. */
+const COMPLETIONS_BASIS =
+  "Counted from the cumulative flow chart, by calendar day: items that entered Done, minus items moved back out of it. Throughput, under Flow, counts each completion once, so the two can differ by a few items.";
+
 function formatForecast(iso: string): string | null {
   return Number.isNaN(new Date(iso).getTime()) ? null : formatDay(iso);
 }
@@ -149,6 +153,15 @@ function Stage({
   const badges: Array<{ text: string; variant: "watch" | "outline" }> = [];
   if (s.isBottleneck) badges.push({ text: "Bottleneck", variant: "watch" });
   if (longest) badges.push({ text: "Holds items longest", variant: "outline" });
+  // Too few items: the share and median are noise, so only the count stays.
+  if (s.items < minSample && badges.length === 0) {
+    return (
+      <Node arrow label={s.state}>
+        <Sub>{`${s.wip} here ${ranged ? "at range end" : "now"}`}</Sub>
+        <Sub>{sampleNoteText(s.items, minSample, "items")}</Sub>
+      </Node>
+    );
+  }
   return (
     <Node
       arrow
@@ -164,12 +177,22 @@ function Stage({
   );
 }
 
+type ForecastNode = { date: string | null; remaining: number | null; failed: boolean };
+
+/** The node shows a date: loaded, something remaining, and a forecast to give. */
+function shownDate(node: ForecastNode): boolean {
+  return !node.failed && node.remaining !== 0 && node.date !== null;
+}
+
 /** The net-pace estimate is stated only where a date is shown. */
-function shownOnlyWithDate(
-  pace: NetPace | null,
-  node: { date: string | null; remaining: number | null; failed: boolean },
-): NetPace | null {
-  return !node.failed && node.remaining !== 0 && node.date !== null ? pace : null;
+function shownOnlyWithDate(pace: NetPace | null, node: ForecastNode): NetPace | null {
+  return shownDate(node) ? pace : null;
+}
+
+function lowBadge(confidence: ForecastConfidence | undefined) {
+  return confidence?.level === "low"
+    ? [{ text: "Low confidence", variant: "watch" as const }]
+    : undefined;
 }
 
 function forecastSentence(f: {
@@ -243,6 +266,7 @@ function Forecast({
   netPace: paceIfAny,
   clears,
   failure,
+  whatIf,
 }: {
   date: string | null;
   remaining: number | null;
@@ -251,6 +275,8 @@ function Forecast({
   netPace: NetPace | null;
   clears: boolean | null;
   failure?: Failure;
+  /** The what-if the forecast section is showing; this node stays on the actual backlog. */
+  whatIf?: number | null;
 }) {
   const shown = { date, remaining, failed: !!failure };
   const netPace = shownOnlyWithDate(paceIfAny, shown);
@@ -281,13 +307,12 @@ function Forecast({
         ...(netPace ? [NET_PACE_HELP] : []),
       ]}
       // Confidence qualifies a date: with no date on screen there is nothing to qualify.
-      badges={
-        confidence?.level === "low" && date !== null && !failure && remaining !== 0
-          ? [{ text: "Low confidence", variant: "watch" }]
-          : undefined
-      }
+      badges={shownDate(shown) ? lowBadge(confidence) : undefined}
     >
       {body}
+      {whatIf != null && shownDate(shown) ? (
+        <Sub wide>{`For the actual ${remaining} items. Forecast details assumes ${whatIf}.`}</Sub>
+      ) : null}
     </Node>
   );
 }
@@ -303,10 +328,13 @@ export function TeamSystemDiagram({
   forecastFailure,
   confidence,
   netPace = null,
+  whatIf = null,
 }: {
   system: TeamSystem;
   rangeEnd?: string | null;
   netPace?: NetPace | null;
+  /** The remaining-items what-if in the URL (?assume=), if any. */
+  whatIf?: number | null;
   confidence?: ForecastConfidence;
   bugsFailure?: Failure;
   forecastFailure?: Failure;
@@ -347,7 +375,12 @@ export function TeamSystemDiagram({
             longest={s === longest}
           />
         ))}
-        <Node label="Completions" arrow figure={rateFigure(system.completionsPerWeek)}>
+        <Node
+          label="Completions"
+          arrow
+          figure={rateFigure(system.completionsPerWeek)}
+          help={[COMPLETIONS_BASIS]}
+        >
           <Rate
             value={system.completionsPerWeek}
             why="Too few days of history in this window."
@@ -363,6 +396,7 @@ export function TeamSystemDiagram({
           netPace={netPace}
           clears={backlogShrinks(system.arrivalsPerWeek, system.completionsPerWeek)}
           failure={forecastFailure}
+          whatIf={whatIf}
         />
       </ol>
       {placed < wip && system.stages.length > 0 ? (

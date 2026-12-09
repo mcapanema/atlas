@@ -1,6 +1,7 @@
 import type { Forecast } from "../api/forecasts";
 import type { BugMetrics, FlowHistory, FlowMetrics, StateTimes } from "../api/metrics";
 import { bugSpike } from "./bugs";
+import { stateCategory } from "./stateCategory";
 
 export interface StageReading {
   state: string;
@@ -107,8 +108,13 @@ function orderedStages(
     const i = stateOrder.indexOf(state);
     return i === -1 ? stateOrder.length : i;
   };
+  // A waiting-to-start state only collects time when started work is moved back: with
+  // nothing in it now it is not a stage work moves through (unless it is the bottleneck).
+  const passedThrough = (s: StateTimes["states"][number]) =>
+    s.queue > 0 || s.state === bottleneck || stateCategory(s.state, stateOrder) !== "todo";
   // Array.prototype.sort is stable: unlisted states keep stateTimes order.
   return [...stateTimes.states]
+    .filter(passedThrough)
     .sort((a, b) => rank(a.state) - rank(b.state))
     .map((s) => ({
       state: s.state,
