@@ -85,14 +85,14 @@ describe("plainReason", () => {
         "72% of 21 items finished within 4d of working time (cycle p85 of the 90 days before)",
       ),
     ).toBe(
-      "72% of 21 started items finished within 4d of working time, the P85 cycle time of the 90 days before",
+      "Of the 21 items finished in this period with a start, 72% took 4d of working time or less, the P85 cycle time of the 90 days before",
     );
   });
 
-  it("says the service level counts started items, so it can sit below Throughput", () => {
+  it("names its cohort and window, so its count can sit below Throughput's", () => {
     expect(
       plainReason("94% of 32 items finished within 3d (cycle p85 of the 90 days before)"),
-    ).toMatch(/^94% of 32 started items finished within/);
+    ).toMatch(/^Of the 32 items finished in this period with a start, 94% took 3d or less/);
   });
 
   it("words the throughput trend as within this period", () => {
