@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TeamChartSections } from "./TeamChartSections";
@@ -51,6 +51,17 @@ describe("TeamChartSections", () => {
     expect(details?.querySelector("summary")?.className).not.toContain("inline-flex");
     expect(within(details as HTMLElement).getByText("Cumulative flow")).toBeTruthy();
     expect(details?.contains(heading)).toBe(false);
+  });
+
+  it("phone opens the fold when the Evidence link is followed", () => {
+    renderIt(390);
+    const details = screen.getByText("Show the evidence charts").closest("details");
+    act(() => {
+      window.location.hash = "#evidence";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(details?.open).toBe(true);
+    window.location.hash = "";
   });
 
   it("desktop shows the evidence open", () => {

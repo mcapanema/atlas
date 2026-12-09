@@ -11,7 +11,6 @@ import {
   forecastMeaning,
   forecastMeaningCaptioned,
   NET_PACE_HELP,
-  netPaceCaption,
   type NetPace,
   onlyIfNothingArrives,
   rateMeaning,
@@ -242,21 +241,14 @@ function ForecastDate({
       {wontClear ? (
         <p className="text-sm font-medium">{WONT_CLEAR}</p>
       ) : (
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <div className="flex flex-col gap-1">
-            <Figure>{date}</Figure>
-            {netPace ? <Sub>if nothing new arrives</Sub> : null}
-          </div>
-          {netPace ? (
-            <div className="flex flex-col gap-1">
-              <Figure>{netPace.date}</Figure>
-              <Sub>{netPaceCaption(netPace)}</Sub>
-            </div>
-          ) : null}
+        // One date here; the net-pace month and the range live in the forecast card.
+        <div className="flex flex-col gap-1">
+          <Figure>{date}</Figure>
+          {netPace ? <Sub>if nothing new arrives</Sub> : null}
         </div>
       )}
       {forecastSentence({ date, remaining, basisDays, wontClear, captioned: netPace !== null })}
-      <a href="#now" className="link inline-flex items-center text-xs max-sm:min-h-11">
+      <a href="#forecast" className="link inline-flex items-center text-xs max-sm:min-h-11">
         Forecast details
       </a>
     </>

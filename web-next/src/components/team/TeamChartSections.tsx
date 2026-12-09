@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import {
   useBugMetrics,
@@ -24,9 +24,22 @@ import { periodDays, previousPeriod, windowLabel, windowPhrase } from "@/lib/met
  */
 function PhoneFold({ children }: { children: ReactNode }) {
   const phone = useIsMobile();
+  const fold = useRef<HTMLDetailsElement>(null);
+  // The section nav's Evidence link opens the fold, so it lands on the charts, not a closed line.
+  useEffect(() => {
+    const open = () => {
+      if (window.location.hash !== "#evidence" || !fold.current) return;
+      fold.current.open = true;
+      // The browser scrolled while the fold was closed; scroll again now that it has height.
+      document.getElementById("evidence")?.scrollIntoView?.();
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, [phone]);
   if (!phone) return children;
   return (
-    <details>
+    <details ref={fold}>
       <summary className="w-fit cursor-pointer max-sm:py-3 rounded-xs text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         Show the evidence charts
       </summary>

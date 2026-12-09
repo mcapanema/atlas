@@ -68,6 +68,7 @@ export function ChartGroup({
  */
 export function ChartCard({
   title,
+  id,
   help,
   description,
   window,
@@ -76,6 +77,8 @@ export function ChartCard({
   children,
 }: {
   title: string;
+  /** Makes the card a link target, clear of the sticky section nav. */
+  id?: string;
   help: string[];
   description?: string;
   /** The period the card covers ("30d", a range, "Now"), as a chip after the title. */
@@ -86,7 +89,7 @@ export function ChartCard({
 }) {
   const Heading = `h${level}` as const;
   return (
-    <section aria-label={title} className={cn("min-w-0", className)}>
+    <section id={id} aria-label={title} className={cn("min-w-0", id && "scroll-mt-16", className)}>
       <Card>
         <CardContent className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">

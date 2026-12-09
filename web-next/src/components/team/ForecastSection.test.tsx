@@ -197,6 +197,13 @@ describe("ForecastSection", () => {
     expect(screen.getByText("if nothing new arrives")).toBeInTheDocument();
   });
 
+  it("is the #forecast link target", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    const card = await screen.findByRole("region", { name: "Completion forecast" });
+    expect(card).toHaveAttribute("id", "forecast");
+    expect(card).toHaveClass("scroll-mt-16");
+  });
+
   it("draws the forecast as a fan beside its dates, not folded away", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
     const fan = await screen.findByRole("img", { name: FAN_LABEL });

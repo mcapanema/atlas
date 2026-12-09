@@ -345,15 +345,14 @@ describe("TeamSystemDiagram", () => {
 
 const PACE = { weeks: 35, date: "~Aug 2027" };
 
-it("a near-tie shows both answers as figures", () => {
+it("a near-tie keeps one date in the node and leaves the net pace to the card", () => {
   const sys = { ...base, forecastRemaining: 225, arrivalsPerWeek: 64, completionsPerWeek: 70.5 };
   render(<TeamSystemDiagram system={sys} netPace={PACE} />);
   const node = items()[4];
   expect(within(node).getByText("P85 finish")).toBeInTheDocument();
-  expect(within(node).getByText("~Aug 2027")).toBeInTheDocument();
+  expect(node.textContent).not.toContain("~Aug 2027");
   expect(within(node).getByText("2 Feb 2027")).toBeInTheDocument();
   expect(within(node).getByText("if nothing new arrives")).toBeInTheDocument();
-  expect(within(node).getByText("at this period's net pace, about 35 weeks")).toBeInTheDocument();
   expect(node.textContent).not.toContain("Forecast P85");
   expect(node.textContent?.match(/if nothing new arrives/g)).toHaveLength(1);
   expect(node.textContent).toContain(
@@ -393,7 +392,7 @@ it("the diagram's forecast links to its details", () => {
   render(<TeamSystemDiagram system={sys} />);
   const node = items()[4];
   const details = within(node).getByRole("link", { name: "Forecast details" });
-  expect(details).toHaveAttribute("href", "#now");
+  expect(details).toHaveAttribute("href", "#forecast");
   expect(details).toHaveClass("link");
   expect(within(node).queryByText("Assumes no new work")).not.toBeInTheDocument();
   expect(node.textContent).not.toContain("shrinks by about");

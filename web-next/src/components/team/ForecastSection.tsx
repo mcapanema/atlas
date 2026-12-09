@@ -396,7 +396,12 @@ export function ForecastSection({
           ? methodHelp(basisDays(f), f.completion.trials)
           : "Simulates the remaining work against past throughput.";
         return (
-          <ChartCard title="Completion forecast" help={[help]} description={firstSentence(help)}>
+          <ChartCard
+            id="forecast"
+            title="Completion forecast"
+            help={[help]}
+            description={firstSentence(help)}
+          >
             <Body
               forecast={assumed !== undefined && whatIf.data ? whatIf.data : f}
               real={f.remaining}
