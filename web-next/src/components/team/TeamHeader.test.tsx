@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { MetricsFilters } from "@/api/metrics";
@@ -33,15 +33,25 @@ function show(
   return onFiltersChange;
 }
 
+/** The item filters live in a sheet behind the Filters button. */
+async function openFilters() {
+  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+  await screen.findByRole("button", { name: /^Work item types/ });
+}
+
 describe("TeamHeader actions", () => {
-  it("header actions are one button style", () => {
+  it("header actions are one button style", async () => {
     show([], vi.fn(), { types: ["bug"] }, "Alpha: 3 done");
     // Merged as Button merges them: border-border replaces the base border-transparent.
     const outline = cn(buttonVariants({ variant: "outline" })).split(/\s+/);
-    for (const name of ["Copy summary", "Reset"]) {
+    const expectOutline = (name: string) => {
       const classes = screen.getByRole("button", { name }).className.split(/\s+/);
       for (const c of outline) expect(classes).toContain(c);
-    }
+    };
+    expectOutline("Copy summary");
+    expectOutline("Filters (1 on)");
+    await openFilters();
+    expectOutline("Reset filters");
   });
 });
 
@@ -53,20 +63,32 @@ describe("TeamHeader headline", () => {
     expect(headline).toHaveClass("min-h-21", "md:min-h-14");
   });
 
-  it("says what Reset clears", async () => {
-    show([], vi.fn(), { types: ["bug"] });
-    fireEvent.focus(screen.getByRole("button", { name: "Reset" }));
-    await waitFor(() =>
-      expect(
-        screen.getByText("Back to the last 30 days, all types and no excluded states."),
-      ).toBeInTheDocument(),
-    );
+  it("Reset clears the item filters only: the period has its own control", async () => {
+    const onChange = show([], vi.fn(), { windowDays: 7, types: ["bug"], excludeStates: ["Todo"] });
+    fireEvent.click(screen.getByRole("button", { name: "Filters (2 on)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reset filters" }));
+    expect(onChange).toHaveBeenCalledWith({ windowDays: 7 });
+  });
+
+  it("offers no Reset when no item filter is on, whatever the period", async () => {
+    show([], vi.fn(), { windowDays: 7 });
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    await screen.findByRole("button", { name: /^Work item types/ });
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
+  });
+
+  it("is the team switcher, so the team name shows once", () => {
+    show([]);
+    const h1 = screen.getByRole("heading", { level: 1, name: "Alpha" });
+    expect(h1).toContainElement(screen.getByRole("combobox", { name: "Team" }));
+    expect(screen.getAllByText("Alpha")).toHaveLength(1);
   });
 });
 
 describe("TeamHeader filters", () => {
   it("shows work item types capitalised", async () => {
     const onChange = show([]);
+    await openFilters();
     fireEvent.click(screen.getByRole("button", { name: /^Work item types/ }));
     for (const name of ["Story", "Task", "Bug", "Spike", "Other"]) {
       expect(await screen.findByRole("menuitemcheckbox", { name })).toBeInTheDocument();
@@ -77,6 +99,7 @@ describe("TeamHeader filters", () => {
 
   it("offers no finished or canceled state to exclude", async () => {
     show(["To do", "In Progress", "Done", "Canceled"]);
+    await openFilters();
     fireEvent.click(screen.getByRole("button", { name: /^Excluded states/ }));
     expect(await screen.findByRole("menuitemcheckbox", { name: "To do" })).toBeInTheDocument();
     expect(screen.getByRole("menuitemcheckbox", { name: "In Progress" })).toBeInTheDocument();
@@ -179,13 +202,13 @@ describe("TeamHeader on a phone", () => {
     fireEvent.click(screen.getByRole("button", { name: "Filters (2 on)" }));
     expect(await screen.findByRole("button", { name: /^Work item types/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Excluded states/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset filters" })).toBeInTheDocument();
   });
 
-  it("keeps the filters inline on a wider screen", () => {
+  it("keeps the filters behind the same button on a wider screen", () => {
     show([]);
-    expect(screen.getByRole("button", { name: /^Work item types/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Filters/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Work item types/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
   });
 });
 

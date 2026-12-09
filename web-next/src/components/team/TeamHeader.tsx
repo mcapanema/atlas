@@ -15,11 +15,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/components/ui/use-mobile";
 import { stateCategory } from "@/lib/stateCategory";
-import { hasActiveFilters } from "@/lib/metricsFilters";
 import type { Freshness } from "@/lib/readings";
 
 const TYPES = ["story", "task", "bug", "spike", "other"];
@@ -82,18 +80,12 @@ function CopySummary({ summary }: { summary: string }) {
   );
 }
 
+/** Clears the item filters only: the period sits outside the sheet, under its own control. */
 function ResetButton({ onReset }: { onReset: () => void }) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button variant="outline" onClick={onReset}>
-            Reset
-          </Button>
-        }
-      />
-      <TooltipContent>Back to the last 30 days, all types and no excluded states.</TooltipContent>
-    </Tooltip>
+    <Button variant="outline" onClick={onReset}>
+      Reset filters
+    </Button>
   );
 }
 
@@ -103,18 +95,17 @@ function activeItemFilters(filters: MetricsFilters): number {
 }
 
 /**
- * The item filters inline, or on a phone behind one Filters button in a bottom sheet: inline
- * they wrapped to four rows and took half the first screen.
+ * The item filters behind one Filters button that counts what is on, in a sheet from the
+ * bottom on a phone and from the side above it: inline they were peers of the period and team.
  */
-function PhoneSheet({ on, children }: { on: number; children: ReactNode }) {
+function FilterSheet({ on, children }: { on: number; children: ReactNode }) {
   const phone = useIsMobile();
-  if (!phone) return children;
   return (
     <Sheet>
       <SheetTrigger render={<Button variant="outline" />}>
         {on > 0 ? `Filters (${on} on)` : "Filters"}
       </SheetTrigger>
-      <SheetContent side="bottom">
+      <SheetContent side={phone ? "bottom" : "right"}>
         <SheetHeader>
           <SheetTitle>Filters</SheetTitle>
         </SheetHeader>
@@ -178,17 +169,15 @@ export function TeamHeader({
   const teamItems = teams
     .map((t) => ({ value: t.id, label: t.name }))
     .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: "base" }));
+  const on = activeItemFilters(filters);
   const choose = (key: "types" | "excludeStates") => (next: string[]) =>
     onFiltersChange({ ...filters, [key]: next.length ? next : undefined });
   return (
     <header className="flex flex-col gap-3">
-      <h1 className="text-2xl font-semibold tracking-tight">{team.name}</h1>
-      <p className="min-h-21 max-w-prose text-lg font-medium text-balance md:min-h-14">
-        {headline ? <HeadlineText headline={headline} /> : null}
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
+      {/* The title is the team picker, so the name shows once. */}
+      <h1 aria-label={team.name}>
         <Select value={team.id} onValueChange={(id) => id && onTeamChange(id)} items={teamItems}>
-          <SelectTrigger aria-label="Team" className="w-52">
+          <SelectTrigger aria-label="Team" size="heading" className="max-w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -199,8 +188,13 @@ export function TeamHeader({
             ))}
           </SelectContent>
         </Select>
+      </h1>
+      <p className="min-h-21 max-w-prose text-lg font-medium text-balance md:min-h-14">
+        {headline ? <HeadlineText headline={headline} /> : null}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
         <PeriodControl filters={filters} onChange={onFiltersChange} />
-        <PhoneSheet on={activeItemFilters(filters)}>
+        <FilterSheet on={on}>
           <CheckFilter
             label="Work item types"
             summary={typesSummary(filters.types?.length ?? 0)}
@@ -219,8 +213,14 @@ export function TeamHeader({
             selected={filters.excludeStates ?? []}
             onChange={choose("excludeStates")}
           />
-          {hasActiveFilters(filters) ? <ResetButton onReset={() => onFiltersChange({})} /> : null}
-        </PhoneSheet>
+          {on > 0 ? (
+            <ResetButton
+              onReset={() =>
+                onFiltersChange({ ...filters, types: undefined, excludeStates: undefined })
+              }
+            />
+          ) : null}
+        </FilterSheet>
         {summary && !refreshing ? <CopySummary summary={summary} /> : null}
         <div className="ml-auto">
           {/* Keyed: one team's sync result must not carry over to the next. */}

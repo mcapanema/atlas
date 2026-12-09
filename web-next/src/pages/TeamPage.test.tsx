@@ -173,6 +173,12 @@ const search = () => screen.getByLabelText("location").textContent ?? "";
 beforeEach(() => window.localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
+/** The item filters live in a sheet behind the Filters button. */
+async function openFilters(name: string | RegExp = /^Filters/) {
+  fireEvent.click(await screen.findByRole("button", { name }));
+  await screen.findByRole("button", { name: /^Work item types/ });
+}
+
 describe("TeamPage", () => {
   it("defaults to the last viewed team", async () => {
     window.localStorage.setItem("atlas-last-team", "t2");
@@ -199,6 +205,7 @@ describe("TeamPage", () => {
     expect(screen.getByRole("combobox", { name: "Analysis period" })).toHaveTextContent(
       "Last 90 days",
     );
+    await openFilters("Filters (3 on)");
     expect(screen.getByRole("button", { name: /^Work item types/ })).toHaveTextContent("2 types");
     expect(screen.getByRole("button", { name: /^Excluded states/ })).toHaveTextContent(
       "Excluding 1",
@@ -208,7 +215,8 @@ describe("TeamPage", () => {
   it("keeps filters in the URL", async () => {
     stubApi({});
     show("/teams?team=t1");
-    fireEvent.click(await screen.findByRole("button", { name: /^Work item types/ }));
+    await openFilters();
+    fireEvent.click(screen.getByRole("button", { name: /^Work item types/ }));
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Bug" }));
     await waitFor(() => expect(search()).toContain("types=bug"));
     expect(search()).toContain("team=t1");
@@ -220,35 +228,39 @@ describe("TeamPage", () => {
     expect(await screen.findByRole("region", { name: "Flow" })).toBeInTheDocument();
     const body = container.querySelector("[aria-busy]");
     expect(body).toHaveAttribute("aria-busy", "false");
+    await openFilters();
     fireEvent.click(screen.getByRole("button", { name: /^Work item types/ }));
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Bug" }));
     await waitFor(() => expect(body).toHaveAttribute("aria-busy", "true"));
-    expect(screen.getByRole("region", { name: "Flow" })).toBeInTheDocument();
+    // The open sheet hides the page from the accessibility tree; it is still on screen.
+    expect(screen.getByRole("region", { name: "Flow", hidden: true })).toBeInTheDocument();
   });
 
   it("labels the type and state filters with their name and current choice", async () => {
     stubApi({});
     show("/teams?team=t1&types=bug");
+    await openFilters("Filters (1 on)");
     expect(await screen.findByRole("button", { name: "Work item types: 1 type" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Excluded states: Exclude states" })).toBeVisible();
   });
 
-  it("offers Reset only when a filter differs from the default, and keeps the team", async () => {
+  it("Reset clears the item filters and keeps the period and the team", async () => {
     stubApi({});
     show("/teams?team=t2&window=90&types=bug&xstates=Done");
-    fireEvent.click(await screen.findByRole("button", { name: "Reset" }));
+    await openFilters("Filters (2 on)");
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
     await waitFor(() => expect(search()).not.toContain("types="));
     expect(search()).not.toContain("xstates=");
-    expect(search()).not.toContain("window=90");
+    expect(search()).toContain("window=90");
     expect(search()).toContain("team=t2");
-    expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
   });
 
   it("has no Reset on the defaults", async () => {
     stubApi({});
     show("/teams?team=t1");
-    await screen.findByRole("combobox", { name: "Team" });
-    expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
+    await openFilters();
+    expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
   });
 
   it("keeps a custom range and the team in the URL", async () => {
@@ -273,7 +285,7 @@ describe("TeamPage", () => {
     stubApi({ teams: [team("t1", "Alpha", "linear")] });
     show("/teams?team=t1");
     const sync = await screen.findByRole("button", { name: "Sync" });
-    const last = screen.getByRole("button", { name: /^Excluded states/ });
+    const last = screen.getByRole("button", { name: /^Filters/ });
     expect(last.compareDocumentPosition(sync) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(sync).toHaveClass("border-border");
     expect(sync).not.toHaveClass("bg-primary");
