@@ -146,7 +146,7 @@ describe("ForecastSection", () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
     expect(
       await screen.findByText(
-        /^Based on 42 completions in the last 90 days, whatever period is selected above · synced \d\d:\d\d$/,
+        /^Based on 42 completions in the last 90 days, not the period above · synced \d\d:\d\d$/,
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/90-day basis/)).not.toBeInTheDocument();
@@ -320,7 +320,23 @@ describe("ForecastSection", () => {
     expect(screen.getByText(whole("20 Jan 2027"))).toBeInTheDocument();
     expect(screen.getByText("Remaining").closest("div")).toHaveTextContent("227");
     expect(screen.queryByText(/Low confidence/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Past forecasts within P85/)).toHaveTextContent("82%");
+    expect(screen.getByText(/Past forecasts within P85/)).toHaveTextContent(
+      "Past forecasts within P85: 82% across 12 evaluated, close to the 85% expected.",
+    );
+  });
+
+  it.each([
+    [
+      1,
+      "100% across 12 evaluated, against 85% expected: the ranges run wide, so the dates are cautious.",
+    ],
+    [
+      0.6,
+      "60% across 12 evaluated, against 85% expected: past dates were too early, so allow more time.",
+    ],
+  ])("reads a hit rate of %s against the 85% expected", async (rate, text) => {
+    show(forecast(ago(2)), accuracy(12, rate));
+    expect(await screen.findByText(/Past forecasts within P85/)).toHaveTextContent(text);
   });
 
   it("ForecastSection shows low confidence when no completions in 21 days", async () => {

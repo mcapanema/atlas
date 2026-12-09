@@ -46,14 +46,25 @@ function methodHelp(days: number, trials: number): string {
 }
 
 /** The hit rate shows only with trust; too few evaluated is said once, in the low-confidence note. */
+/**
+ * What a P85 hit rate says, against the 85% a calibrated forecast hits: well above
+ * means the ranges are wider than needed, well below that the dates came too early.
+ */
+function calibration(rate: number): string {
+  const off = rate * 100 - 85;
+  if (off >= 10) return ", against 85% expected: the ranges run wide, so the dates are cautious.";
+  if (off <= -10) return ", against 85% expected: past dates were too early, so allow more time.";
+  return ", close to the 85% expected.";
+}
+
 function Accuracy({ accuracy, trusted }: { accuracy: ForecastAccuracy; trusted: boolean }) {
   const n = accuracy.evaluated;
   if (!trusted || n < MIN_EVALUATED_FORECASTS || accuracy.p85_hit_rate === null) return null;
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="max-w-prose text-sm text-pretty text-muted-foreground">
       Past forecasts within P85:{" "}
       <span className="font-mono tabular-nums">{Math.round(accuracy.p85_hit_rate * 100)}%</span>{" "}
-      across {n} evaluated
+      across {n} evaluated{calibration(accuracy.p85_hit_rate)}
     </p>
   );
 }
@@ -78,7 +89,7 @@ function Evidence({
       : `${completions} ${completions === 1 ? "completion" : "completions"}`;
   return (
     <p className="text-xs text-muted-foreground">
-      Based on {counted} in the last {days} days, whatever period is selected above
+      Based on {counted} in the last {days} days, not the period above
       {synced ? ` · ${synced.charAt(0).toLowerCase()}${synced.slice(1)}` : ""}
     </p>
   );
