@@ -213,9 +213,17 @@ def derive_timeline(
 ) -> WorkItemTimeline:
     """Fold a Work Item's events into state periods (`state_periods`) and
     blocked periods (`blocked_periods` under the rules, `born_in` as there).
+
+    An item that never moved still shows where it sits: one open period in
+    `born_in` from its first flow event. Only the timeline does this —
+    metrics read `state_periods`, which stays move-based.
     """
+    periods = state_periods(events)
+    if not periods and born_in is not None and events:
+        born_at = first_flow_event(chain_order(events)).occurred_at
+        periods = (StatePeriod(state=born_in, entered_at=born_at),)
     return WorkItemTimeline(
-        state_periods=state_periods(events),
+        state_periods=periods,
         blocked_periods=blocked_periods(events, rules, born_in=born_in),
     )
 

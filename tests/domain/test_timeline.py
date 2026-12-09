@@ -7,6 +7,7 @@ from app.domain.events.timeline import (
     StatePeriod,
     derive_timeline,
     parent_at,
+    state_periods,
     tracks_parent,
 )
 
@@ -129,3 +130,20 @@ def test_parent_at_reads_the_last_change_up_to_the_instant() -> None:
 def test_tracks_parent_needs_a_parent_change() -> None:
     assert tracks_parent([_parent(1, None)])
     assert not tracks_parent([_event(EventType.CREATED, 1)])
+
+
+def test_timeline_of_an_item_that_never_moved_has_one_open_period() -> None:
+    events = [_event(EventType.CREATED, 1)]
+
+    assert derive_timeline(events, born_in="In Review").state_periods == (
+        StatePeriod(state="In Review", entered_at=_at(1)),
+    )
+
+
+def test_timeline_without_born_in_and_moves_has_no_period() -> None:
+    assert derive_timeline([_event(EventType.CREATED, 1)]).state_periods == ()
+
+
+def test_state_periods_still_ignore_items_that_never_moved() -> None:
+    # Metrics read state_periods: the timeline fix must not change them.
+    assert state_periods([_event(EventType.CREATED, 1)]) == ()
