@@ -109,7 +109,7 @@ function show(
 
 const PACE: NetPace = { weeks: 35, date: "~Aug 2027" };
 const FAN_LABEL =
-  "Completion forecast: items finished so far, then the remaining items' finish dates as P15–P85 and P5–P95 bands around the median path";
+  "Completion forecast: items finished so far, then the remaining items' finish dates as P15–P85 and P5–P95 bands around the median path. The P50, P85 and P95 dates are listed above it.";
 
 afterEach(() => vi.restoreAllMocks());
 

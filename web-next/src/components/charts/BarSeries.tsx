@@ -31,7 +31,7 @@ export function BarSeries({
 }) {
   const motion = useChangeMotion();
   const series = line ? [bar, line] : [bar];
-  return (
+  const chart = (
     <Frame label={label} config={configOf(series)} xKind="category" domain={domain}>
       <ComposedChart
         data={data}
@@ -65,5 +65,45 @@ export function BarSeries({
         ) : null}
       </ComposedChart>
     </Frame>
+  );
+  return (
+    <>
+      {chart}
+      <ValuesTable label={label} rows={data as Row[]} series={series} />
+    </>
+  );
+}
+
+type Row = { label?: string; heading?: string } & Record<string, number | string | undefined>;
+
+/**
+ * The chart's values for a screen reader: the frame is one labelled image, so its
+ * numbers are otherwise out of reach. Visually hidden; the chart shows the same.
+ */
+function ValuesTable({ label, rows, series }: { label: string; rows: Row[]; series: Series[] }) {
+  return (
+    <table className="sr-only">
+      <caption>{label}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Period</th>
+          {series.map((s) => (
+            <th key={s.key} scope="col">
+              {s.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={i}>
+            <th scope="row">{r.heading ?? r.label}</th>
+            {series.map((s) => (
+              <td key={s.key}>{r[s.key] ?? ""}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

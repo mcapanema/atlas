@@ -108,6 +108,16 @@ describe("FlowCharts", () => {
     expect(within(container).getAllByText("8 Nov (2d)").length).toBeGreaterThan(0);
   });
 
+  it("gives screen readers the throughput values as a table, not only a picture", () => {
+    render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
+    const table = screen.getByRole("table", { name: "Daily throughput (90d)" });
+    expect(table).toHaveClass("sr-only");
+    const rows = within(table).getAllByRole("row");
+    expect(rows[0]).toHaveTextContent("Completed");
+    expect(rows[1]).toHaveTextContent("5");
+    expect(rows[2]).toHaveTextContent("6");
+  });
+
   it("draws throughput on one band per bucket, not a time scale", () => {
     render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
     expect(screen.getByRole("img", { name: "Daily throughput (90d)" }).dataset.xKind).toBe(

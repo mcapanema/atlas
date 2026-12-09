@@ -397,7 +397,10 @@ describe("BugsSection", () => {
   it("calls fixed bugs fixed everywhere", () => {
     showBugs(bugs(), true);
     const chart = screen.getByRole("img", { name: "Bugs created and fixed" });
-    expect(within(chart.parentElement as HTMLElement).getByText("Fixed")).toBeInTheDocument();
+    // The legend and the screen-reader table both say it.
+    expect(within(chart.parentElement as HTMLElement).getAllByText("Fixed").length).toBeGreaterThan(
+      0,
+    );
     expect(screen.queryByText("Completed")).not.toBeInTheDocument();
   });
 
