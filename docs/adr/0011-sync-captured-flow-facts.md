@@ -5,7 +5,8 @@ Date: 2026-10-04
 ## Status
 
 Accepted. Extends ADR-0010 (per-team metric rules); amends ADR-0004
-(idempotent, insert-only events) with one narrow exception.
+(idempotent, insert-only events) with one narrow exception. Amended by
+ADR-0035: Linear state moves come from state spans, not history entries.
 
 ## Context
 

@@ -250,7 +250,9 @@ custom.
   ADR-0021) — and deletes items the source no longer returns (ADR-0009).
   A rebuild sync (`"rebuild": true`) replaces the returned items'
   source-derived events from the current mapping and rewrites snapshot
-  history (ADR-0013) — the upgrade path after a mapping fix.
+  history (ADR-0013) — the upgrade path after a mapping fix. A plain sync
+  also deletes the stored state moves a Linear item's complete state
+  history no longer returns, then recomputes history (ADR-0035).
   A team sync (`POST /api/connectors/{linear|jira}/teams/{id}/sync`, the Team
   Dashboard's "Sync team" button) fetches only that team's work items,
   snapshots only that team, its single-team projects and its home projects
@@ -316,7 +318,9 @@ of its Linear teams that Atlas has synced (ADR-0020). The mapper stores raw
 facts — label add/remove events (named), blocked-side relation-history
 events (named by the blocker's current identifier, and each sync renames
 stored ones, so a blocker moved to another team still pairs its add with
-its resolve), state types on transitions, parent changes (`PARENT_CHANGED`,
+its resolve), state moves with their state types — read from each issue's
+state spans (`stateHistory`), not from history entries, which Linear
+rewrites in place for quick changes (ADR-0035) — parent changes (`PARENT_CHANGED`,
 plus the parent an issue was created with; ADR-0033), and each issue's labels, priority (Linear's
 0–4 mapped to `WorkItemPriority`; an unknown value is stored as NULL with a
 warning), parent and current assignee as a `SourcePerson` (Linear user id, name, email; a blank
