@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T19:30:00Z",
+  "title": "Design System: Atlas",
+  "extensions": {
+    "colorMeta": {
+      "signal-cobalt": { "role": "primary", "displayName": "Signal Cobalt", "canonical": "#2547d0", "tonalRamp": ["#0f1d57", "#16297a", "#1d379f", "#2547d0", "#4c68dc", "#7b91e6", "#adbcf0", "#e0e6fa"] },
+      "signal-cobalt-dark": { "role": "primary", "displayName": "Signal Cobalt (dark mode)", "canonical": "#6f8cff" },
+      "instrument-white": { "role": "neutral", "displayName": "Instrument White", "canonical": "#fbfbfc" },
+      "card-white": { "role": "neutral", "displayName": "Card White", "canonical": "#ffffff" },
+      "graphite-ink": { "role": "neutral", "displayName": "Graphite Ink", "canonical": "#17181c", "tonalRamp": ["#17181c", "#2c2e35", "#45474f", "#5d6069", "#80838c", "#a7a9b0", "#d0d1d6", "#f1f2f4"] },
+      "quiet-graphite": { "role": "neutral", "displayName": "Quiet Graphite", "canonical": "#5d6069" },
+      "mist": { "role": "neutral", "displayName": "Mist", "canonical": "#f1f2f4" },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#e4e5e9" },
+      "rail": { "role": "neutral", "displayName": "Rail", "canonical": "#f6f6f8" },
+      "steady-green": { "role": "status", "displayName": "Steady Green", "canonical": "#1e8449" },
+      "watch-amber": { "role": "status", "displayName": "Watch Amber", "canonical": "#a36700" },
+      "breach-red": { "role": "status", "displayName": "Breach Red", "canonical": "#c8352b" }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "The page title, such as the team name." },
+      "title": { "displayName": "Title", "purpose": "Section headings (h2)." },
+      "body": { "displayName": "Body", "purpose": "Card text, tables and meanings." },
+      "label": { "displayName": "Label", "purpose": "Stat labels, captions and deltas, in Quiet Graphite." },
+      "figure": { "displayName": "Figure", "purpose": "Inline numbers: tabular, monospaced, digits only." },
+      "figure-lg": { "displayName": "Figure large", "purpose": "A stat tile's headline number." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "refresh-dim", "value": "opacity 200ms", "purpose": "The page dims to 70% while a new period loads." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a surface.",
+      "html": "<button class=\"ds-btn-primary\">Run forecast</button>",
+      "css": ".ds-btn-primary { background: var(--primary, #2547d0); color: var(--primary-foreground, #fff); height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; font: 500 14px 'Figtree Variable', system-ui, sans-serif; transition: background 0.15s; } .ds-btn-primary:hover { background: color-mix(in oklch, var(--primary, #2547d0) 80%, transparent); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, #2547d0) 50%, transparent); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "The default for page actions: Copy summary, Reset, Filters.",
+      "html": "<button class=\"ds-btn-outline\">Copy summary</button>",
+      "css": ".ds-btn-outline { background: var(--background, #fbfbfc); color: var(--foreground, #17181c); height: 32px; padding: 0 10px; border: 1px solid var(--border, #e4e5e9); border-radius: 10px; font: 500 14px 'Figtree Variable', system-ui, sans-serif; transition: background 0.15s; } .ds-btn-outline:hover { background: var(--muted, #f1f2f4); } .ds-btn-outline:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, #2547d0) 50%, transparent); }"
+    },
+    {
+      "name": "Watch Badge",
+      "kind": "chip",
+      "refersTo": "badge-watch",
+      "description": "Marks the bottleneck or a low-confidence forecast.",
+      "html": "<span class=\"ds-badge-watch\">Bottleneck</span>",
+      "css": ".ds-badge-watch { display: inline-flex; align-items: center; padding: 0 8px; height: 20px; border: 1px solid var(--status-watch, #a36700); color: var(--status-watch, #a36700); border-radius: 8px; font: 500 12px 'Figtree Variable', system-ui, sans-serif; }"
+    },
+    {
+      "name": "Secondary Badge",
+      "kind": "chip",
+      "refersTo": "badge-secondary",
+      "description": "A neutral marker, such as Holds items longest.",
+      "html": "<span class=\"ds-badge-secondary\">Holds items longest</span>",
+      "css": ".ds-badge-secondary { display: inline-flex; align-items: center; padding: 0 8px; height: 20px; background: var(--secondary, #f1f2f4); color: var(--secondary-foreground, #17181c); border-radius: 8px; font: 500 12px 'Figtree Variable', system-ui, sans-serif; }"
+    },
+    {
+      "name": "Stat Tile",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A label, the figure, a word-and-colour delta and one sentence of meaning.",
+      "html": "<div class=\"ds-stat\"><span class=\"ds-stat-label\">Throughput</span><span class=\"ds-stat-figure\">36</span><span class=\"ds-stat-delta\">↓ 21% vs previous 7 days · worse</span><span class=\"ds-stat-meaning\">Items finished in this period.</span></div>",
+      "css": ".ds-stat { display: flex; flex-direction: column; gap: 4px; padding: 16px; background: var(--card, #fff); color: var(--card-foreground, #17181c); border-radius: 14px; box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground, #17181c) 10%, transparent); font-family: 'Figtree Variable', system-ui, sans-serif; } .ds-stat-label { font-size: 12px; color: var(--muted-foreground, #5d6069); } .ds-stat-figure { font: 600 24px 'JetBrains Mono Variable', ui-monospace, monospace; font-variant-numeric: tabular-nums; } .ds-stat-delta { font-size: 12px; font-weight: 500; color: var(--status-watch, #a36700); } .ds-stat-meaning { font-size: 12px; color: var(--muted-foreground, #5d6069); }"
+    },
+    {
+      "name": "Section Nav",
+      "kind": "nav",
+      "description": "The sticky row of section links on a page.",
+      "html": "<nav class=\"ds-secnav\"><a href=\"#\">How work moves</a><a href=\"#\" aria-current=\"true\">Health</a><a href=\"#\">Right now</a><a href=\"#\">Flow</a></nav>",
+      "css": ".ds-secnav { display: flex; gap: 16px; padding: 8px 0; font: 400 14px 'Figtree Variable', system-ui, sans-serif; } .ds-secnav a { color: var(--muted-foreground, #5d6069); text-decoration: none; } .ds-secnav a:hover, .ds-secnav a[aria-current] { color: var(--foreground, #17181c); } .ds-secnav a:focus-visible { outline: 3px solid color-mix(in oklch, var(--ring, #2547d0) 50%, transparent); border-radius: 4px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calibrated Instrument",
+    "overview": "Atlas reads like a gauge you trust: quiet at rest, precise when you look, honest about its error bars. An Engineering Manager opens it between meetings to answer one question, and every screen is built to give that answer before anything else. Chrome recedes; figures, their meaning and their range lead.\n\nDensity is a feature for this audience, earned by hierarchy. Figures sit in a monospaced face so they align and compare; the sentence that says what each figure counts sits right under it in the text face. Colour is scarce: one cobalt accent, and status colours only where they carry a verdict.\n\nThe anti-references in `PRODUCT.md` hold: no stock admin template, no glossy BI tiles, no enterprise chrome, no landing-page gradients.",
+    "keyCharacteristics": [
+      "One cobalt accent on a near-white ground; everything else is graphite.",
+      "Figures in JetBrains Mono, units and words in Figtree.",
+      "Flat, hairline-bounded cards; no shadows.",
+      "Uncertainty drawn as width (the fan chart), never hidden in one date.",
+      "Every status is a word as well as a colour."
+    ],
+    "rules": [
+      { "name": "The One Signal Rule", "body": "Cobalt is the only accent. A second accent, a gradient, or a tinted brand surface is not part of this system.", "section": "colors" },
+      { "name": "The Word-and-Colour Rule", "body": "A status colour never stands alone: every tinted delta or badge also says \"better\", \"worse\", \"neither better nor worse\", \"Bottleneck\" or \"Low confidence\" in words.", "section": "colors" },
+      { "name": "The Units-Are-Words Rule", "body": "The monospaced face carries digits only. A unit or phrase after a number (\"a week\", \"/ week\") takes the text face, smaller and muted (`FigureValue`), so a figure never reads as code.", "section": "typography" },
+      { "name": "The Flat Instrument Rule", "body": "A card is a ring on a slightly lighter surface. Do not add a shadow to give a card weight; weight comes from its figure.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep Signal Cobalt as the only accent, on controls, focus and the first data series.",
+      "Do set figures in `figure` / `figure-lg`, and their units in the text face (`FigureValue`).",
+      "Do give every figure a one-sentence meaning in Quiet Graphite.",
+      "Do say every status in words as well as colour.",
+      "Do draw forecasts and ranges as bands (the fan chart), with the dates named beside them.",
+      "Do keep text at 12px or more and prose under about 70ch."
+    ],
+    "donts": [
+      "Don't add shadows to cards or surfaces.",
+      "Don't add a second accent colour, gradients, or glass effects.",
+      "Don't set words or units in the monospaced face.",
+      "Don't show a forecast as a single date without its range.",
+      "Don't restyle a shadcn component with ad-hoc classes; add a variant in its `ui/` file."
+    ]
+  }
+}
