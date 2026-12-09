@@ -93,6 +93,7 @@ and Dependabot are summarized in `CONTRIBUTING.md`.
 | `data/` | the SQLite database (gitignored), shared by local runs and Docker |
 | `tests/` | mirrors `app/`, one subtree per layer |
 | `docs/architecture/`, `docs/adr/` | architecture overview + ADRs |
+| `skills/` | Agent Skills that teach an agent to use the Atlas MCP server (core: `atlas-mcp`) |
 
 Each code directory above has its own CLAUDE.md, which Claude Code loads
 automatically when you work with files there. This file holds only what
