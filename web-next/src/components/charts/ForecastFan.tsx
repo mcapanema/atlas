@@ -4,6 +4,7 @@ import { RUNUP_DAYS, type Fan } from "@/lib/fan";
 import { Frame } from "./frame";
 import { colorOf, configOf, dayLabel, timeAxes, unitTooltip, type Series } from "./parts";
 import { useChangeMotion } from "./motion";
+import { ValuesTable } from "./ValuesTable";
 
 // Bands and the median share one hue: the fan reads as one forecast at three certainties.
 const SERIES: Series[] = [
@@ -113,6 +114,7 @@ export function ForecastFan({ fan, label }: { fan: Fan | null; label: string }) 
           ))}
         </ComposedChart>
       </Frame>
+      <ValuesTable label={label} rows={fan.rows} series={SERIES} first="Day" />
       <Key />
     </div>
   );
