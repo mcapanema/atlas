@@ -1,6 +1,7 @@
 import type { DeliveryHealth, HealthComponent } from "@/api/metrics";
 import { Card, CardContent } from "@/components/ui/card";
 import { compareToPrevious } from "@/lib/deltas";
+import { HEALTH_DROP_POINTS } from "@/lib/headline";
 import { componentHelp, componentLabel, plainReason } from "@/lib/health";
 import { SectionHeading } from "./ChartCard";
 import { BandWord, ScoreBar, type Tone } from "./BandWord";
@@ -23,6 +24,19 @@ const COLUMNS: Record<number, string> = {
   4: "sm:grid-cols-2 xl:grid-cols-4",
   5: "sm:grid-cols-2 xl:grid-cols-5",
 };
+
+/**
+ * The overall band word. A healthy score that fell by the headline's drop rule reads
+ * "Healthy · falling" in the watch tone: green beside an alarm is two answers.
+ */
+function OverallWord({ band, score, before }: { band: Band; score: number; before: number | null }) {
+  const falling = band === "healthy" && before !== null && before - score >= HEALTH_DROP_POINTS;
+  return falling ? (
+    <BandWord tone="watch">Healthy · falling</BandWord>
+  ) : (
+    <BandWord tone={TONE[band]}>{WORD[band]}</BandWord>
+  );
+}
 
 /** The overall rule, then each scored component by name: one popover, not one icon per bar. */
 function healthHelp(components: HealthComponent[]): Help[] {
@@ -98,7 +112,7 @@ export function HealthStrip({
               <div role="group" aria-label="Overall health" className="flex items-baseline gap-2">
                 <span className="figure-lg">{score}</span>
                 <span className="font-sans text-xs text-muted-foreground">/100</span>
-                <BandWord tone={TONE[band]}>{WORD[band]}</BandWord>
+                <OverallWord band={band} score={score} before={before} />
               </div>
               {delta && <DeltaRow delta={delta} />}
               {clears === false && band !== "healthy" && (

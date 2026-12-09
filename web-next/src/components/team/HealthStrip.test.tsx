@@ -74,6 +74,27 @@ describe("HealthStrip", () => {
     expect(screen.getByText("↓ 6 pts vs previous 30 days · worse")).toBeInTheDocument();
   });
 
+  it("calls a healthy score that fell by the headline's rule falling, in the watch tone", () => {
+    const { rerender } = render(
+      <HealthStrip
+        health={{ ...healthFixture, score: 83 }}
+        previous={{ ...healthFixture, score: 100 }}
+        days={7}
+      />,
+    );
+    const overall = screen.getByRole("group", { name: "Overall health" });
+    expect(within(overall).getByText("Healthy · falling")).toHaveClass("text-status-watch");
+    // A smaller fall keeps the plain band word.
+    rerender(
+      <HealthStrip
+        health={{ ...healthFixture, score: 88 }}
+        previous={{ ...healthFixture, score: 94 }}
+        days={7}
+      />,
+    );
+    expect(within(overall).getByText("Healthy")).toBeInTheDocument();
+  });
+
   it("shows no change when either period is unscored", () => {
     const { rerender } = render(
       <HealthStrip health={healthFixture} previous={{ ...healthFixture, score: null }} days={30} />,
