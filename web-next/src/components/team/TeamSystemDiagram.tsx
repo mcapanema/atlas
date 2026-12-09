@@ -8,8 +8,6 @@ import { errorCause } from "@/lib/errorCause";
 import { formatDay } from "../../lib/dates";
 import {
   backlogShrinks,
-  forecastMeaning,
-  forecastMeaningCaptioned,
   NET_PACE_HELP,
   type NetPace,
   onlyIfNothingArrives,
@@ -60,9 +58,8 @@ function Figure({ children }: { children: ReactNode }) {
   return <p className="figure">{children}</p>;
 }
 
-function Sub({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
-  const width = wide ? "max-w-prose" : "max-w-xs";
-  return <p className={`${width} text-xs text-pretty text-muted-foreground`}>{children}</p>;
+function Sub({ children }: { children: ReactNode }) {
+  return <p className="max-w-xs text-xs text-pretty text-muted-foreground">{children}</p>;
 }
 
 function Node({
@@ -70,7 +67,6 @@ function Node({
   help,
   badges,
   arrow = false,
-  wide = false,
   figure,
   children,
 }: {
@@ -79,17 +75,13 @@ function Node({
   badges?: Array<{ text: string; variant: "watch" | "secondary" }>;
   /** A chevron before the card, from `sm` up: work flows into this node from the one before. */
   arrow?: boolean;
-  /** Starts its own row from `sm` up, with no chevron: the node whose text needs the room. */
-  wide?: boolean;
   /** The node's number: beside the label on a phone, on its own line from `sm` up. */
   figure?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <li
-      className={`flex min-w-0 flex-1 items-center gap-1 ${wide ? "sm:basis-full" : "sm:basis-40"}`}
-    >
-      {arrow && !wide ? (
+    <li className="flex min-w-0 flex-1 items-center gap-1 sm:basis-40">
+      {arrow ? (
         <ChevronRight
           aria-hidden
           className="hidden size-4 shrink-0 text-muted-foreground sm:block"
@@ -209,26 +201,26 @@ function lowBadge(confidence: ForecastConfidence | undefined) {
     : undefined;
 }
 
+/**
+ * The node's one line under the date: the count it covers. The odds and basis are said once,
+ * in the forecast card the link opens (F7). A backlog that won't clear shows no date figure,
+ * so its line carries the date as a condition.
+ */
 function forecastSentence(f: {
   date: string;
   remaining: number | null;
   basisDays: number | null;
   wontClear: boolean;
-  captioned: boolean;
 }): ReactNode {
-  if (f.remaining !== null && f.basisDays !== null) {
-    const { remaining, basisDays } = f;
-    return (
-      <Sub wide>
-        {f.wontClear
-          ? onlyIfNothingArrives(remaining, basisDays, f.date)
-          : f.captioned
-            ? forecastMeaningCaptioned(remaining, basisDays, f.date)
-            : forecastMeaning(remaining, basisDays)}
-      </Sub>
+  if (!f.wontClear) {
+    return f.remaining === null ? null : (
+      <Sub>{`${f.remaining} remaining ${f.remaining === 1 ? "item" : "items"}`}</Sub>
     );
   }
-  return f.wontClear ? <Sub wide>Only if nothing new arrives: by {f.date}.</Sub> : null;
+  if (f.remaining !== null && f.basisDays !== null) {
+    return <Sub>{onlyIfNothingArrives(f.remaining, f.basisDays, f.date)}</Sub>;
+  }
+  return <Sub>Only if nothing new arrives: by {f.date}.</Sub>;
 }
 
 /** The date as a figure, or, when the backlog won't clear, the verdict first and the date as a condition. */
@@ -257,7 +249,7 @@ function ForecastDate({
           {netPace ? <Sub>if nothing new arrives</Sub> : null}
         </div>
       )}
-      {forecastSentence({ date, remaining, basisDays, wontClear, captioned: netPace !== null })}
+      {forecastSentence({ date, remaining, basisDays, wontClear })}
       <a href="#forecast" className="link inline-flex items-center text-xs max-sm:min-h-11">
         Forecast details
       </a>
@@ -305,8 +297,9 @@ function Forecast({
     );
   }
   return (
+    // The chain's last step, in the row like the others: full width left its right half empty.
     <Node
-      wide
+      arrow
       label="P85 finish"
       help={[
         "85% of simulations finished by then.",
@@ -318,7 +311,7 @@ function Forecast({
     >
       {body}
       {whatIf != null && shownDate(shown) ? (
-        <Sub wide>{`For the actual ${remaining} items. Forecast details assumes ${whatIf}.`}</Sub>
+        <Sub>{`For the actual ${remaining} items. Forecast details assumes ${whatIf}.`}</Sub>
       ) : null}
     </Node>
   );

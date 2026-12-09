@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   backlogShrinks,
-  forecastMeaning,
-  forecastMeaningCaptioned,
   netFlowDetail,
   netPace,
   netPaceCaption,
@@ -77,37 +75,6 @@ describe("stageMeaning", () => {
   it("counts at the range end under a custom range", () => {
     expect(stageMeaning({ ...stage, isWait: false, isBottleneck: false }, true)).toBe(
       "of in-progress time · typical time here 20h 48m · 8 here at range end",
-    );
-  });
-});
-
-describe("forecastMeaningCaptioned", () => {
-  it("names the date it qualifies and drops the clause its caption already says", () => {
-    expect(forecastMeaningCaptioned(227, 90, "2 Feb 2027")).toBe(
-      "85% chance the 227 remaining items are done by 2 Feb 2027, based on the last 90 days.",
-    );
-    expect(forecastMeaningCaptioned(1, 1, "2 Feb 2027")).toBe(
-      "85% chance the 1 remaining item is done by 2 Feb 2027, based on the last 1 day.",
-    );
-  });
-});
-
-describe("forecastMeaning", () => {
-  it("names the forecast's own basis", () => {
-    expect(forecastMeaning(227, 90)).toBe(
-      "85% chance the 227 remaining items are done by then if nothing new arrives, based on the last 90 days.",
-    );
-  });
-
-  it("is singular for one day of basis", () => {
-    expect(forecastMeaning(5, 1)).toBe(
-      "85% chance the 5 remaining items are done by then if nothing new arrives, based on the last 1 day.",
-    );
-  });
-
-  it("is singular for one item", () => {
-    expect(forecastMeaning(1, 90)).toBe(
-      "85% chance the 1 remaining item is done by then if nothing new arrives, based on the last 90 days.",
     );
   });
 });

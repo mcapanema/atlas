@@ -175,9 +175,13 @@ describe("TeamSystemDiagram", () => {
     expect(screen.queryByText("Bottleneck")).not.toBeInTheDocument();
   });
 
-  it("labels the forecast with the history it replays", () => {
+  it("leaves the forecast's basis to the card the node links to: it is said once", () => {
     render(<TeamSystemDiagram system={base} />);
-    expect(items()[4]?.textContent).toContain("based on the last 90 days");
+    expect(items()[4]?.textContent).not.toContain("based on the last 90 days");
+    expect(within(items()[4]).getByRole("link", { name: "Forecast details" })).toHaveAttribute(
+      "href",
+      "#forecast",
+    );
   });
 
   it("says why stage counts add up to less than the work in progress", () => {
@@ -280,13 +284,11 @@ describe("TeamSystemDiagram", () => {
     expect(screen.getByRole("list", { name: /how work moves/i })).toHaveAttribute("role", "list");
   });
 
-  it("shows how many items the forecast counts", () => {
+  it("shows how many items the forecast counts, and leaves the odds to the forecast card", () => {
     render(<TeamSystemDiagram system={base} />);
-    expect(
-      screen.getByText(
-        "85% chance the 227 remaining items are done by then if nothing new arrives, based on the last 90 days.",
-      ),
-    ).toBeInTheDocument();
+    const node = items().at(-1)!;
+    expect(within(node).getByText("227 remaining items")).toBeInTheDocument();
+    expect(node.textContent).not.toContain("85% chance");
   });
 
   it("says what each node's figure means", () => {
@@ -368,9 +370,7 @@ it("a near-tie keeps one date in the node and leaves the net pace to the card", 
   expect(within(node).getByText("if nothing new arrives")).toBeInTheDocument();
   expect(node.textContent).not.toContain("Forecast P85");
   expect(node.textContent?.match(/if nothing new arrives/g)).toHaveLength(1);
-  expect(node.textContent).toContain(
-    "85% chance the 225 remaining items are done by 2 Feb 2027, based on the last 90 days.",
-  );
+  expect(within(node).getByText("225 remaining items")).toBeInTheDocument();
 });
 
 it("won't clear, nothing remaining or failed: no net-pace figure", () => {
@@ -510,12 +510,12 @@ it("lets each diagram card keep its own height", () => {
   expect(list.querySelector(".h-full")).toBeNull();
 });
 
-it("the forecast is the last step, on its own row", () => {
+it("the forecast is the chain's last step, in the row with a chevron like the others", () => {
   render(<TeamSystemDiagram system={base} />);
   const last = items().at(-1)!;
   expect(last).toHaveTextContent("P85 finish");
-  expect(last).toHaveClass("sm:basis-full");
-  expect(last.querySelector("svg.hidden")).toBeNull();
+  expect(last).not.toHaveClass("sm:basis-full");
+  expect(last.querySelector("svg.hidden")).not.toBeNull();
 });
 
 it("a stage's figure sits in its header", () => {

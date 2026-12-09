@@ -52,19 +52,6 @@ function lastDays(basisDays: number): string {
   return `the last ${basisDays} ${basisDays === 1 ? "day" : "days"}`;
 }
 
-export function forecastMeaning(remaining: number, basisDays: number): string {
-  return `85% chance the ${remainingItems(remaining)} done by then if nothing new arrives, based on ${lastDays(basisDays)}.`;
-}
-
-/** forecastMeaning for beside a date already captioned "if nothing new arrives": names the date, since another date may sit between them. */
-export function forecastMeaningCaptioned(
-  remaining: number,
-  basisDays: number,
-  date: string,
-): string {
-  return `85% chance the ${remainingItems(remaining)} done by ${date}, based on ${lastDays(basisDays)}.`;
-}
-
 export const WONT_CLEAR = "Won't clear at this pace";
 
 /** The forecast date worded as conditional, for a backlog that isn't shrinking. */
