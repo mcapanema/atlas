@@ -78,6 +78,21 @@ class SyncSummary:
     # Synced items whose source events were deleted and re-inserted from the
     # current mapping (rebuild=True, ADR-0013); 0 for a plain sync.
     rebuilt: int
+    # Synced items whose stored state moves the source no longer returns
+    # were deleted (ADR-0035); 0 on a rebuild, which drops them all anyway.
+    moves_replaced: int = 0
+
+
+@dataclass(frozen=True)
+class _WorkItemsWritten:
+    """The work-item phase's counts, as SyncSummary reports them."""
+
+    work_items: int
+    events: int
+    divergences: int
+    deleted: int
+    rebuilt: int
+    moves_replaced: int
 
 
 def _candidate_event_eids(sources: list[SourceWorkItem]) -> list[str]:
@@ -182,7 +197,7 @@ class SyncService:
         report(SyncPhase.WORK_ITEMS)
         sources = await self._source.fetch_work_items(team_external_id=team_external_id)
         people_by_eid = await self._sync_people(organization_id, sources)
-        work_items, events, divergences, deleted, rebuilt = await self._sync_work_items(
+        written = await self._sync_work_items(
             sources, people_by_eid, rebuild=rebuild, prune=team_external_id is None
         )
         # After the work-item sync: rebuilt and newly inserted events already carry
@@ -195,16 +210,18 @@ class SyncService:
             organization_id=organization_id,
             teams=teams,
             projects=projects,
-            work_items=work_items,
-            events=events,
-            divergences=divergences,
-            deleted=deleted,
+            work_items=written.work_items,
+            events=written.events,
+            divergences=written.divergences,
+            deleted=written.deleted,
             state_types_filled=filled,
-            rebuilt=rebuilt,
+            rebuilt=written.rebuilt,
+            moves_replaced=written.moves_replaced,
         )
         logger.info(
             "Sync finished for organization %s: teams=%d projects=%d work_items=%d "
-            "people=%d events=%d divergences=%d deleted=%d state_types_filled=%d rebuilt=%d",
+            "people=%d events=%d divergences=%d deleted=%d state_types_filled=%d rebuilt=%d "
+            "moves_replaced=%d",
             organization_id,
             summary.teams,
             summary.projects,
@@ -215,6 +232,7 @@ class SyncService:
             summary.deleted,
             summary.state_types_filled,
             summary.rebuilt,
+            summary.moves_replaced,
         )
         return summary
 
@@ -461,7 +479,7 @@ class SyncService:
         *,
         rebuild: bool = False,
         prune: bool = True,
-    ) -> tuple[int, int, int, int, int]:
+    ) -> _WorkItemsWritten:
         events_written = 0
         divergences = 0
         teams_by_eid = {
@@ -481,6 +499,10 @@ class SyncService:
         }
         rebuilt = (
             await self._drop_source_events(sources, teams_by_eid, items_by_eid) if rebuild else 0
+        )
+        # A rebuild already dropped every source event; otherwise drop only stale moves.
+        replaced = (
+            0 if rebuild else await self._replace_stale_moves(sources, teams_by_eid, items_by_eid)
         )
         existing_event_eids = await self._events.existing_external_ids(
             _candidate_event_eids(sources)
@@ -512,7 +534,14 @@ class SyncService:
             divergences += diverged
         written |= await self._link_parents(sources, {**items_by_eid, **synced})
         deleted = await self._prune_vanished(sources, teams_by_eid, items_by_eid) if prune else 0
-        return len(written), events_written, divergences, deleted, rebuilt
+        return _WorkItemsWritten(
+            work_items=len(written),
+            events=events_written,
+            divergences=divergences,
+            deleted=deleted,
+            rebuilt=rebuilt,
+            moves_replaced=replaced,
+        )
 
     async def _drop_source_events(
         self,
@@ -536,6 +565,45 @@ class SyncService:
             await self._events.delete_sourced_for_work_items(ids)
             logger.info("Rebuild: replacing the source events of %d work item(s)", len(ids))
         return len(ids)
+
+    async def _replace_stale_moves(
+        self,
+        sources: list[SourceWorkItem],
+        teams_by_eid: dict[str, Team],
+        items_by_eid: dict[str, WorkItem],
+    ) -> int:
+        """Delete stored moves the source no longer returns; the items affected.
+
+        Only for sources whose moves are complete (`replaces_moves`, ADR-0035):
+        the old history-entry moves after the switch to state spans, and any
+        move the source later rewrote. The synthesized completion is not a
+        source move and stays; the sync loop decides about it as before.
+        """
+        stored = {
+            source.external_id: items_by_eid[source.external_id].id
+            for source in sources
+            if source.replaces_moves
+            and source.external_id in items_by_eid
+            and source.team_external_id in teams_by_eid
+        }
+        if not stored:
+            return 0
+        moves = await self._events.stored_move_ids(list(stored.values()))
+        stale: list[str] = []
+        affected = 0
+        for source in sources:
+            item_id = stored.get(source.external_id)
+            if item_id is None:
+                continue
+            kept = {e.external_id for e in source.events} | {f"{source.external_id}:completed"}
+            gone = moves.get(item_id, set()) - kept
+            if gone:
+                stale.extend(sorted(gone))
+                affected += 1
+        if stale:
+            await self._events.delete_by_external_ids(stale)
+            logger.info("Replaced stale state moves on %d work item(s)", affected)
+        return affected
 
     async def _prune_vanished(
         self,

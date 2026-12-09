@@ -391,6 +391,52 @@ async def test_delete_sourced_for_work_items_keeps_events_recorded_through_the_a
     assert {event.id for event in remaining} == {recorded.id, elsewhere.id}
 
 
+async def test_stored_move_ids_are_the_items_sourced_moves_and_stops(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(batching, "BATCH_SIZE", 1)
+    repo = SqlAlchemyEventRepository(session)
+    item_id, other_id = await _work_item_id(session), await _work_item_id(session)
+    at = datetime(2026, 7, 1, tzinfo=UTC)
+
+    def event(work_item_id: UUID, kind: EventType, eid: str | None, to: str | None) -> Event:
+        return Event(
+            work_item_id=work_item_id, type=kind, occurred_at=at, external_id=eid, to_state=to
+        )
+
+    for stored in (
+        event(item_id, EventType.STARTED, "h1", "In Progress"),
+        event(item_id, EventType.STOPPED, "h2:stopped", None),
+        event(item_id, EventType.CREATED, "li1:created", None),
+        event(item_id, EventType.LABEL_ADDED, "h3:label-added:l1", None),
+        event(item_id, EventType.STARTED, None, "In Progress"),  # recorded through the API
+        event(other_id, EventType.STARTED, "h9", "In Progress"),
+    ):
+        await repo.add(stored)
+
+    moves = await repo.stored_move_ids([item_id])
+
+    assert moves == {item_id: {"h1", "h2:stopped"}}
+
+
+async def test_delete_by_external_ids_deletes_across_chunks(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(batching, "BATCH_SIZE", 1)
+    repo = SqlAlchemyEventRepository(session)
+    item_id = await _work_item_id(session)
+    at = datetime(2026, 7, 1, tzinfo=UTC)
+    for eid in ("h1", "h2", "h3"):
+        await repo.add(
+            Event(work_item_id=item_id, type=EventType.STARTED, occurred_at=at, external_id=eid)
+        )
+
+    deleted = await repo.delete_by_external_ids(["h1", "h2", "gone"])
+
+    assert deleted == 2
+    assert [e.external_id for e in await repo.list_for_work_item(item_id)] == ["h3"]
+
+
 def _parent_event(work_item_id: UUID, detail: str | None) -> Event:
     return Event(
         work_item_id=work_item_id,

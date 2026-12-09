@@ -20,6 +20,20 @@ class EventRepository(Protocol):
         """
         ...
 
+    async def stored_move_ids(self, work_item_ids: list[UUID]) -> dict[UUID, set[str]]:
+        """Per item, the external ids of its source-derived moves: events with an
+        external_id that enter a state (to_state set) or are a derived STOPPED.
+        Items without any are absent.
+        """
+        ...
+
+    async def delete_by_external_ids(self, external_ids: list[str]) -> int:
+        """Delete the events with these external ids; the number deleted.
+
+        An exception to insert-only events (ADR-0035): stale source moves.
+        """
+        ...
+
     async def list_for_work_item(self, work_item_id: UUID) -> list[Event]: ...
 
     async def list_for_work_items(

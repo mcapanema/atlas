@@ -1682,3 +1682,107 @@ async def test_sync_team_refuses_a_team_from_another_tracker() -> None:
 
     with pytest.raises(ValueError, match="comes from Jira"):
         await harness.service.sync_team(jira.id)
+
+
+MOVED_AT = datetime(2026, 7, 2, 9, 0, tzinfo=UTC)
+
+
+def _move(external_id: str, to_state: str = "In Progress") -> SourceEvent:
+    return SourceEvent(
+        external_id=external_id,
+        type=EventType.STARTED,
+        occurred_at=MOVED_AT,
+        from_state="Todo",
+        to_state=to_state,
+    )
+
+
+def _stop(external_id: str) -> SourceEvent:
+    return SourceEvent(external_id=external_id, type=EventType.STOPPED, occurred_at=MOVED_AT)
+
+
+async def _resynced(
+    first: SourceWorkItem, second: SourceWorkItem, *, rebuild: bool = False
+) -> tuple[SyncSummary, list[Event]]:
+    """Sync `first`, then sync `second` (the same item, as the source returns it now)."""
+    source = _facts_source(first)
+    harness = Harness(source)
+    org_id = await seed_org(harness)
+    await harness.service.sync(org_id)
+    source.work_items = [second]
+    summary = await harness.service.sync(org_id, rebuild=rebuild)
+    item = await harness.work_items.get_by_external_id(first.external_id)
+    assert item is not None
+    return summary, await harness.events.list_for_work_item(item.id)
+
+
+def _move_ids(events: list[Event]) -> set[str]:
+    return {
+        e.external_id
+        for e in events
+        if e.external_id and (e.to_state is not None or e.type is EventType.STOPPED)
+    }
+
+
+async def test_first_sync_swaps_history_moves_for_span_moves() -> None:
+    old = _source_item("li1", events=(_move("lh1"), _stop("lh1:stopped")))
+    new = _source_item("li1", events=(_move("li1:span:T1"),), replaces_moves=True)
+
+    summary, events = await _resynced(old, new)
+
+    assert _move_ids(events) == {"li1:span:T1"}
+    assert summary.moves_replaced == 1
+
+
+async def test_item_without_replaces_moves_keeps_stored_moves() -> None:
+    old = _source_item("li1", events=(_move("lh1"),))
+    new = _source_item("li1", events=(_move("li1:span:T1"),))
+
+    summary, events = await _resynced(old, new)
+
+    assert _move_ids(events) == {"lh1", "li1:span:T1"}
+    assert summary.moves_replaced == 0
+
+
+async def test_replacing_moves_keeps_labels_and_the_synthesized_completion() -> None:
+    kept = (
+        SourceEvent(
+            external_id="lh2:label-added:l1",
+            type=EventType.LABEL_ADDED,
+            occurred_at=MOVED_AT,
+            detail="Bug",
+        ),
+        SourceEvent(external_id="li1:canceled:t", type=EventType.CANCELED, occurred_at=MOVED_AT),
+    )
+    done = {"state": "Done", "completed_at": MOVED_AT}
+    old = _source_item("li1", events=(*kept, _move("lh1")), **done)
+    new = _source_item("li1", events=kept, replaces_moves=True, **done)
+
+    summary, events = await _resynced(old, new)
+
+    assert {e.external_id for e in events} >= {
+        "lh2:label-added:l1",
+        "li1:canceled:t",
+        "li1:completed",
+    }
+    assert "lh1" not in {e.external_id for e in events}
+    assert summary.moves_replaced == 1
+
+
+async def test_sync_does_not_replace_moves_on_a_rebuild() -> None:
+    old = _source_item("li1", events=(_move("lh1"),))
+    new = _source_item("li1", events=(_move("li1:span:T1"),), replaces_moves=True)
+
+    summary, events = await _resynced(old, new, rebuild=True)
+
+    assert _move_ids(events) == {"li1:span:T1"}
+    assert summary.moves_replaced == 0
+
+
+async def test_unchanged_moves_are_not_replaced() -> None:
+    item = _source_item("li1", events=(_move("li1:span:T1"),), replaces_moves=True)
+
+    summary, events = await _resynced(item, item)
+
+    assert _move_ids(events) == {"li1:span:T1"}
+    assert (summary.moves_replaced, summary.events) == (0, 0)

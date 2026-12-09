@@ -123,6 +123,12 @@ def covers(running: SyncJobRequest, wanted: SyncJobRequest) -> bool:
     return wanted.kind == "team" and wanted.team_id == running.team_id
 
 
+def _rewrote_events(request: SyncJobRequest, summary: object) -> bool:
+    """Whether the sync changed stored events, so snapshot history must be rewritten."""
+    replaced = isinstance(summary, SyncSummary) and summary.moves_replaced > 0
+    return request.rebuild or replaced
+
+
 def kind_label(request: SyncJobRequest) -> str:
     """How user-facing text names a job: its tracker, or GitHub for a code job."""
     if request.source is not None:
@@ -279,9 +285,10 @@ class SyncJobRunner:
         try:
             async with self._recompute.paused() as queue, self._sessionmaker() as session:
                 job.summary = await body(session, job)
-                scopes = await self._start_recompute(session, request)
+                rewrote = _rewrote_events(request, job.summary)
+                scopes = await self._start_recompute(session, request, rewrote=rewrote)
                 await session.commit()
-                if request.rebuild:
+                if rewrote:
                     queue(request.organization_id, scopes)
         except DataSourceError as exc:
             # The source unreachable, an error response, or a malformed payload:
@@ -324,13 +331,13 @@ class SyncJobRunner:
         return summary
 
     async def _start_recompute(
-        self, session: AsyncSession, request: SyncJobRequest
+        self, session: AsyncSession, request: SyncJobRequest, *, rewrote: bool
     ) -> tuple[ScopeRef, ...]:
-        """On rebuild, mark the history rewrite running; its scopes (ADR-0013)."""
-        if not request.rebuild:
+        """When the sync rewrote stored events, mark the history rewrite running; its scopes."""
+        if not rewrote:
             return ()
-        # A rebuild rewrites stored events, so snapshot history computed from
-        # the old ones is rewritten too.
+        # Snapshot history computed from the old events is rewritten too
+        # (ADR-0013 for a rebuild, ADR-0035 for replaced moves).
         rules = metric_rules_service_for(session)
         scopes = await rules.organization_scopes(request.organization_id)
         await rules.start_recompute(request.organization_id)

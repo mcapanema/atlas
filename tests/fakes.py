@@ -372,6 +372,22 @@ class InMemoryEventRepository:
             if event.work_item_id not in doomed or event.external_id is None
         }
 
+    async def stored_move_ids(self, work_item_ids: list[UUID]) -> dict[UUID, set[str]]:
+        wanted = set(work_item_ids)
+        moves: dict[UUID, set[str]] = {}
+        for event in self._events.values():
+            is_move = event.to_state is not None or event.type is EventType.STOPPED
+            if event.work_item_id in wanted and event.external_id is not None and is_move:
+                moves.setdefault(event.work_item_id, set()).add(event.external_id)
+        return moves
+
+    async def delete_by_external_ids(self, external_ids: list[str]) -> int:
+        doomed = set(external_ids)
+        kept = {k: e for k, e in self._events.items() if e.external_id not in doomed}
+        deleted = len(self._events) - len(kept)
+        self._events = kept
+        return deleted
+
     async def list_for_work_item(self, work_item_id: UUID) -> list[Event]:
         return sorted(
             (e for e in self._events.values() if e.work_item_id == work_item_id),

@@ -167,6 +167,7 @@ class SyncSummaryRead(BaseModel):
     deleted: int
     state_types_filled: int
     rebuilt: int
+    moves_replaced: int
 
 
 class CodeSyncRequest(BaseModel):

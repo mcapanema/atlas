@@ -114,6 +114,33 @@ class SqlAlchemyEventRepository:
                 )
             )
 
+    async def stored_move_ids(self, work_item_ids: list[UUID]) -> dict[UUID, set[str]]:
+        moves: dict[UUID, set[str]] = {}
+        for chunk in chunked(work_item_ids):
+            result = await self._session.execute(
+                select(EventModel.work_item_id, EventModel.external_id).where(
+                    EventModel.work_item_id.in_(chunk),
+                    EventModel.external_id.is_not(None),
+                    or_(
+                        EventModel.to_state.is_not(None),
+                        EventModel.type == EventType.STOPPED.value,
+                    ),
+                )
+            )
+            for work_item_id, external_id in result:
+                if external_id is not None:
+                    moves.setdefault(work_item_id, set()).add(external_id)
+        return moves
+
+    async def delete_by_external_ids(self, external_ids: list[str]) -> int:
+        deleted = 0
+        for chunk in chunked(external_ids):
+            result = await self._session.execute(
+                delete(EventModel).where(EventModel.external_id.in_(chunk))
+            )
+            deleted += result.rowcount  # type: ignore[attr-defined]
+        return deleted
+
     async def list_for_work_item(self, work_item_id: UUID) -> list[Event]:
         result = await self._session.execute(
             select(EventModel)
