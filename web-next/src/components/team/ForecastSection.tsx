@@ -300,6 +300,7 @@ function Body({
         pace={pace}
         actual={assumed === undefined ? undefined : real}
         open={openToday(history.data?.days)}
+        counted={forecast.counted_state_types}
       />
       <ForecastFan fan={fan} label={FAN_LABEL} />
       {netNote && forecast.remaining > 0 ? (

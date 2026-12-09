@@ -547,6 +547,8 @@ class ForecastRead(BaseModel):
     confidence: float | None
     last_completed_at: datetime | None
     iterations: list[str]
+    # The open state types `remaining` counts (the scope's remaining rule).
+    counted_state_types: list[str]
 
 
 class RecommendationRead(BaseModel):

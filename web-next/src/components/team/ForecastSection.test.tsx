@@ -120,14 +120,17 @@ afterEach(() => {
 });
 
 describe("ForecastSection", () => {
-  it("says how many open items Remaining leaves out, and where that is set", async () => {
+  it("says in a sentence which open items Remaining leaves out, and where that is set", async () => {
     today = { todo: 120, in_progress: 10 };
-    show({ ...forecast(ago(2)), remaining: 23 }, accuracy(12, 0.82));
-    const figure = (await screen.findByText("Remaining")).closest("div")!;
-    await waitFor(() =>
-      expect(figure).toHaveTextContent("of 130 open; 107 left out by Metric rules"),
+    show(
+      { ...forecast(ago(2)), remaining: 23, counted_state_types: ["unstarted", "started"] },
+      accuracy(12, 0.82),
     );
-    expect(within(figure).getByRole("link", { name: "Metric rules" })).toHaveAttribute(
+    const note = await screen.findByText(/^Counts 23 of 130 open items/);
+    expect(note).toHaveTextContent(
+      "Counts 23 of 130 open items. The team's Metric rules leave out the other 107: those in Triage and Backlog.",
+    );
+    expect(within(note).getByRole("link", { name: "Metric rules" })).toHaveAttribute(
       "href",
       "/metric-rules",
     );
@@ -136,7 +139,7 @@ describe("ForecastSection", () => {
   it("says nothing is left out when Remaining counts every open item", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
     await screen.findByText(whole("20 Dec 2026"));
-    expect(screen.queryByText(/left out by/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/leave out/)).not.toBeInTheDocument();
   });
 
   it("says its basis once: completions, its own 90 days whatever the period, and freshness", async () => {

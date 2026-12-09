@@ -19,19 +19,46 @@ export const FINISH_HELP: readonly Help[] = [
   ["At net pace", NET_PACE_HELP],
 ];
 
+/** Open state types in the tracker's order, named as the team sees them. */
+const OPEN_STATES: [string, string][] = [
+  ["triage", "Triage"],
+  ["backlog", "Backlog"],
+  ["unstarted", "To do"],
+  ["started", "In progress"],
+];
+
+/** "Backlog and Triage": the open states the remaining rule leaves out, or null if unknown. */
+function uncounted(counted: string[] | undefined): string | null {
+  if (!counted) return null;
+  const names = OPEN_STATES.filter(([t]) => !counted.includes(t)).map(([, name]) => name);
+  if (names.length === 0) return null;
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
 /**
- * Why Remaining is smaller than the open work the CFD shows: the remaining rules
- * leave some open states out (Backlog, say). Null when nothing is left out.
+ * Why Remaining is smaller than the open work the CFD shows, as a sentence of its own:
+ * a large share left out is the first question a reader of the forecast gets.
  */
-function leftOut(remaining: number, open: number | undefined): ReactNode {
+function LeftOut({
+  remaining,
+  open,
+  counted,
+}: {
+  remaining: number;
+  open: number | undefined;
+  counted: string[] | undefined;
+}) {
   if (open === undefined || open <= remaining) return null;
+  const states = uncounted(counted);
   return (
-    <>
-      of {open} open; {open - remaining} left out by{" "}
+    <p className="max-w-prose text-sm text-pretty">
+      Counts {remaining} of {open} open items. The team's{" "}
       <Link to="/metric-rules" className="link">
         Metric rules
-      </Link>
-    </>
+      </Link>{" "}
+      leave out the other {open - remaining}
+      {states ? `: those in ${states}` : ""}.
+    </p>
   );
 }
 
@@ -53,10 +80,13 @@ export function FinishDates({
   pace,
   actual,
   open,
+  counted,
 }: {
   remaining: number;
   /** Open items today, every open state: the CFD's To do plus In progress. */
   open?: number;
+  /** The open state types Remaining counts (the forecast's counted_state_types). */
+  counted?: string[];
   completion: { p50_date: string; p85_date: string; p95_date: string };
   pace: NetPace | null;
   /** The real backlog, when a what-if replaced it: the figure is then marked as assumed. */
@@ -64,27 +94,30 @@ export function FinishDates({
 }) {
   const assumed = actual !== undefined;
   return (
-    <dl className="flex flex-wrap gap-x-8 gap-y-4">
-      <Date3
-        label={assumed ? "Remaining (assumed)" : "Remaining"}
-        value={String(remaining)}
-        note={assumed ? `Actual: ${actual}` : leftOut(remaining, open)}
-      />
-      <Date3 label="P50 finish" value={formatDay(completion.p50_date)} />
-      <Date3
-        label="P85 finish"
-        value={formatDay(completion.p85_date)}
-        note={pace ? "if nothing new arrives" : null}
-      />
-      <Date3 label="P95 finish" value={formatDay(completion.p95_date)} />
-      {/* After the percentiles: a different method, so it does not sit inside their sequence. */}
-      {pace ? (
+    <>
+      <dl className="flex flex-wrap gap-x-8 gap-y-4">
         <Date3
-          label="At net pace"
-          value={pace.date}
-          note={netPaceCaption(pace).replace(/^./, (c) => c.toUpperCase())}
+          label={assumed ? "Remaining (assumed)" : "Remaining"}
+          value={String(remaining)}
+          note={assumed ? `Actual: ${actual}` : null}
         />
-      ) : null}
-    </dl>
+        <Date3 label="P50 finish" value={formatDay(completion.p50_date)} />
+        <Date3
+          label="P85 finish"
+          value={formatDay(completion.p85_date)}
+          note={pace ? "if nothing new arrives" : null}
+        />
+        <Date3 label="P95 finish" value={formatDay(completion.p95_date)} />
+        {/* After the percentiles: a different method, so it does not sit inside their sequence. */}
+        {pace ? (
+          <Date3
+            label="At net pace"
+            value={pace.date}
+            note={netPaceCaption(pace).replace(/^./, (c) => c.toUpperCase())}
+          />
+        ) : null}
+      </dl>
+      {assumed ? null : <LeftOut remaining={remaining} open={open} counted={counted} />}
+    </>
   );
 }
