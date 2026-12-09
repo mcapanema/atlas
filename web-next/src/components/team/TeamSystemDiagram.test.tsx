@@ -361,15 +361,14 @@ describe("TeamSystemDiagram", () => {
 
 const PACE = { weeks: 35, date: "~Aug 2027" };
 
-it("a near-tie keeps one date in the node and leaves the net pace to the card", () => {
+it("a near-tie leads with the date to plan on, P85 under it with its condition", () => {
   const sys = { ...base, forecastRemaining: 225, arrivalsPerWeek: 64, completionsPerWeek: 70.5 };
   render(<TeamSystemDiagram system={sys} netPace={PACE} />);
   const node = items()[4];
-  expect(within(node).getByText("P85 finish")).toBeInTheDocument();
-  expect(node.textContent).not.toContain("~Aug 2027");
-  expect(within(node).getByText(whole("2 Feb 2027"))).toBeInTheDocument();
-  expect(within(node).getByText("if nothing new arrives")).toBeInTheDocument();
-  expect(node.textContent).not.toContain("Forecast P85");
+  // The largest date is the one to repeat in an update, not the no-new-work P85.
+  expect(within(node).getByText("Plan on")).toBeInTheDocument();
+  expect(within(node).getByText(whole("~Aug 2027"))).toHaveClass("figure");
+  expect(within(node).getByText("P85 2 Feb 2027 if nothing new arrives")).toBeInTheDocument();
   expect(node.textContent?.match(/if nothing new arrives/g)).toHaveLength(1);
   expect(within(node).getByText("225 remaining items")).toBeInTheDocument();
 });

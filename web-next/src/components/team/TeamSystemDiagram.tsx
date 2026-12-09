@@ -243,12 +243,13 @@ function ForecastDate({
       {wontClear ? (
         <p className="text-sm font-medium">{WONT_CLEAR}</p>
       ) : (
-        // One date here; the net-pace month and the range live in the forecast card.
+        // One date leads: the net-pace month when work keeps arriving, since that is the one
+        // to repeat; P85 then sits under it with its condition. The range is in the card.
         <div className="flex flex-col gap-1">
           <Figure>
-            <FigureValue text={date} />
+            <FigureValue text={netPace ? netPace.date : date} />
           </Figure>
-          {netPace ? <Sub>if nothing new arrives</Sub> : null}
+          {netPace ? <Sub>{`P85 ${date} if nothing new arrives`}</Sub> : null}
         </div>
       )}
       {forecastSentence({ date, remaining, basisDays, wontClear })}
@@ -302,12 +303,12 @@ function Forecast({
     // The chain's last step, in the row like the others: full width left its right half empty.
     <Node
       arrow
-      label="P85 finish"
-      help={[
-        "85% of simulations finished by then.",
-        REMAINING_SHORT,
-        ...(netPace ? [NET_PACE_HELP] : []),
-      ]}
+      label={netPace ? "Plan on" : "P85 finish"}
+      help={
+        netPace
+          ? [NET_PACE_HELP, "P85: 85% of simulations finished by then.", REMAINING_SHORT]
+          : ["85% of simulations finished by then.", REMAINING_SHORT]
+      }
       // Confidence qualifies a date: with no date on screen there is nothing to qualify.
       badges={shownDate(shown) ? lowBadge(confidence) : undefined}
     >

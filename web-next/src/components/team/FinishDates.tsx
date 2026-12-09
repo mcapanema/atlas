@@ -6,17 +6,20 @@ import { NET_PACE_HELP, REMAINING_HELP, netPaceCaption, type NetPace } from "@/l
 import { FigureValue } from "./FigureValue";
 import type { Help } from "./InfoButton";
 
+/** The net-pace date's label: the date to plan on when work keeps arriving. */
+const PLAN_ON = "Plan on (net pace)";
+
 /** Each figure's definition, named, for the forecast card's one info popover. */
 // eslint-disable-next-line react-refresh/only-export-components -- static help text the card shows beside these figures; it holds no state a hot reload could lose
 export const FINISH_HELP: readonly Help[] = [
   ["Remaining", REMAINING_HELP],
-  ["P50 finish", "Half the simulations finished by this date."],
+  [PLAN_ON, NET_PACE_HELP],
+  ["P50 finish", "Half the simulations finished by this date, if nothing new arrives."],
   [
     "P85 finish",
-    "85% of simulations finished by then. The date to commit to, unless work keeps arriving: then plan on the net-pace month.",
+    "85% of simulations finished by then, if nothing new arrives. The date to commit to when little work arrives.",
   ],
-  ["P95 finish", "95% of simulations finished by then."],
-  ["At net pace", NET_PACE_HELP],
+  ["P95 finish", "95% of simulations finished by then, if nothing new arrives."],
 ];
 
 /** Open state types in the tracker's order, named as the team sees them. */
@@ -101,21 +104,18 @@ export function FinishDates({
           value={String(remaining)}
           note={assumed ? `Actual: ${actual}` : null}
         />
-        <Date3 label="P50 finish" value={formatDay(completion.p50_date)} />
-        <Date3
-          label="P85 finish"
-          value={formatDay(completion.p85_date)}
-          note={pace ? "if nothing new arrives" : null}
-        />
-        <Date3 label="P95 finish" value={formatDay(completion.p95_date)} />
-        {/* After the percentiles: a different method, so it does not sit inside their sequence. */}
+        {/* When work keeps arriving, the date to plan on leads: the percentiles after it assume
+            nothing new arrives, which the verdict above says once. */}
         {pace ? (
           <Date3
-            label="At net pace"
+            label={PLAN_ON}
             value={pace.date}
             note={netPaceCaption(pace).replace(/^./, (c) => c.toUpperCase())}
           />
         ) : null}
+        <Date3 label="P50 finish" value={formatDay(completion.p50_date)} />
+        <Date3 label="P85 finish" value={formatDay(completion.p85_date)} />
+        <Date3 label="P95 finish" value={formatDay(completion.p95_date)} />
       </dl>
       {assumed ? null : <LeftOut remaining={remaining} open={open} counted={counted} />}
     </>

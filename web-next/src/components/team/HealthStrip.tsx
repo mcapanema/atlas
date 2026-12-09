@@ -29,7 +29,15 @@ const COLUMNS: Record<number, string> = {
  * The overall band word. A healthy score that fell by the headline's drop rule reads
  * "Healthy · falling" in the watch tone: green beside an alarm is two answers.
  */
-function OverallWord({ band, score, before }: { band: Band; score: number; before: number | null }) {
+function OverallWord({
+  band,
+  score,
+  before,
+}: {
+  band: Band;
+  score: number;
+  before: number | null;
+}) {
   const falling = band === "healthy" && before !== null && before - score >= HEALTH_DROP_POINTS;
   return falling ? (
     <BandWord tone="watch">Healthy · falling</BandWord>

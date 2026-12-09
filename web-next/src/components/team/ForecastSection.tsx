@@ -232,6 +232,17 @@ function shownNetPace(netPace: NetPace | null | undefined, remaining: number, as
   return assumed === undefined && remaining > 0 ? (netPace ?? null) : null;
 }
 
+/** The net pace under the fan. With a date to plan on, the verdict already says the dates assume no new work. */
+function NetNote({ note, planOn }: { note?: string | null; planOn: boolean }) {
+  if (!note) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      {planOn ? null : `${NO_NEW_WORK}. `}
+      {note}
+    </p>
+  );
+}
+
 function Body({
   forecast,
   real,
@@ -303,11 +314,7 @@ function Body({
         counted={forecast.counted_state_types}
       />
       <ForecastFan fan={fan} label={FAN_LABEL} />
-      {netNote && forecast.remaining > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {NO_NEW_WORK}. {netNote}
-        </p>
-      ) : null}
+      {forecast.remaining > 0 ? <NetNote note={netNote} planOn={pace !== null} /> : null}
       <Evidence completions={completions} days={days} dataAsOf={history.data?.data_as_of ?? null} />
       {confidence.level === "low" ? (
         <p role="note" className="text-sm font-medium">

@@ -408,7 +408,7 @@ describe("TeamPage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("wires a near-tie's net pace into the forecast card and the summary, not the diagram", async () => {
+  it("wires a near-tie's net pace into the diagram, the forecast card and the summary", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     stubApi({
@@ -433,10 +433,10 @@ describe("TeamPage", () => {
     show("/teams?team=t1");
     const diagram = await screen.findByRole("list", { name: "How work moves through the team" });
     const pace = whole(/^~[A-Z][a-z]{2} \d{4}$/);
-    const card = (await screen.findByText("At net pace")).closest("dl");
-    // The diagram keeps one date (P85); the net-pace month lives in the card.
-    expect(within(diagram).queryByText(pace)).not.toBeInTheDocument();
-    expect(within(diagram).getByText("if nothing new arrives")).toBeInTheDocument();
+    const card = (await screen.findByText("Plan on (net pace)")).closest("dl");
+    // The diagram and the card both lead with the date to plan on; P85 sits under it.
+    expect(within(diagram).getByText(pace)).toBeInTheDocument();
+    expect(within(diagram).getByText(/^P85 .* if nothing new arrives$/)).toBeInTheDocument();
     expect(card).not.toBeNull();
     expect(within(card as HTMLElement).getByText(pace)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Copy summary" }));
