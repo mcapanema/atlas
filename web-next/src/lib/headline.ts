@@ -138,6 +138,13 @@ export function teamHeadline(
   health: DeliveryHealth | undefined,
   signals: { regression: string | null; bugSpike: string | null; comparedWith: string },
 ): Headline {
+  // A silent team is not a calm one: say so, where a risk would be.
+  if (!system.arrivalsPerWeek && !system.completionsPerWeek && system.wip === 0) {
+    return {
+      risk: "No work finished or in progress in this period.",
+      rest: "Check the team's connector, or pick a longer period.",
+    };
+  }
   const risk = riskSentence(system, signals);
   const healthy = health?.band === "healthy" && health.score !== null ? health : null;
   if (risk) return { risk, rest: riskRest(system, healthy, backlogLeads(system)) };

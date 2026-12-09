@@ -300,6 +300,18 @@ describe("TeamSystemDiagram", () => {
     expect(within(items()[4]).getByText("Low confidence")).toBeInTheDocument();
   });
 
+  it("puts no confidence badge on a forecast that is not available", () => {
+    const noDate = { ...base, forecastP85: null, forecastRemaining: 4 };
+    render(
+      <TeamSystemDiagram
+        system={noDate}
+        confidence={{ level: "low", reasons: ["few-evaluated"] }}
+      />,
+    );
+    expect(screen.getByText(/^Not available\./)).toBeInTheDocument();
+    expect(screen.queryByText("Low confidence")).not.toBeInTheDocument();
+  });
+
   it("shows no badge when confidence is ok or unknown", () => {
     const { rerender } = render(<TeamSystemDiagram system={base} confidence={{ level: "ok" }} />);
     expect(screen.queryByText("Low confidence")).not.toBeInTheDocument();

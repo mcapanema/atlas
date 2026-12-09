@@ -114,6 +114,28 @@ describe("teamHeadline", () => {
     const shrink = sys({ arrivalsPerWeek: 3, completionsPerWeek: 5, forecastRemaining: 40 });
     expect(teamHeadline(shrink, healthy, calm).risk).toBeNull();
   });
+  it("a team with nothing finished and nothing in progress does not read as steady", () => {
+    expect(
+      teamHeadline(sys({ completionsPerWeek: 0, arrivalsPerWeek: 0, wip: 0 }), undefined, calm),
+    ).toEqual({
+      risk: "No work finished or in progress in this period.",
+      rest: "Check the team's connector, or pick a longer period.",
+    });
+    expect(
+      teamHeadline(
+        sys({ arrivalsPerWeek: null, completionsPerWeek: null, wip: 0 }),
+        undefined,
+        calm,
+      ).risk,
+    ).toBe("No work finished or in progress in this period.");
+  });
+  it("work in progress or arriving with nothing finished yet is still activity", () => {
+    const silent = "No work finished or in progress in this period.";
+    const started = sys({ arrivalsPerWeek: 0, completionsPerWeek: 0, wip: 3 });
+    expect(teamHeadline(started, undefined, calm).risk).not.toBe(silent);
+    const arriving = sys({ arrivalsPerWeek: 4, completionsPerWeek: 0, wip: 0 });
+    expect(teamHeadline(arriving, undefined, calm).risk).not.toBe(silent);
+  });
   it("without a stage says flow is steady", () => {
     expect(teamHeadline(sys({}), undefined, calm)).toEqual({ risk: null, rest: "Flow is steady." });
   });

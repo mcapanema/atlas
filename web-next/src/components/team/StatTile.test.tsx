@@ -37,7 +37,7 @@ describe("StatTile", () => {
     ["neutral", "text-muted-foreground"],
   ] as const)("tints a %s change", (tone, cls) => {
     show({ kind: "change", text: "+2 vs previous", tone });
-    const word = tone === "neutral" ? "" : ` · ${tone}`;
+    const word = tone === "neutral" ? " · neither better nor worse" : ` · ${tone}`;
     expect(screen.getByText(`+2 vs previous${word}`)).toHaveClass(cls);
   });
 
@@ -52,9 +52,9 @@ describe("StatTile", () => {
     expect(screen.getByText("+2 vs previous · better")).toBeInTheDocument();
   });
 
-  it("adds no verdict to a neutral change", () => {
+  it("says a neutral change is neither better nor worse, like every other change", () => {
     show({ kind: "change", text: "+2 vs previous", tone: "neutral" });
-    expect(screen.getByText("+2 vs previous")).not.toHaveTextContent(/better|worse/);
+    expect(screen.getByText("+2 vs previous · neither better nor worse")).toBeInTheDocument();
   });
 
   it("mutes a same delta", () => {

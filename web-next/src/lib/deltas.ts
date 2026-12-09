@@ -32,12 +32,23 @@ export function compareToPrevious(
   const size = (points ? Math.abs(diff) : Math.abs(diff) / previous) * 100;
   if (size < (points ? 1 : 5)) return { kind: "same", text: same };
   const up = diff > 0;
-  const amount = `${Math.round(size)}${points ? " pts" : "%"}`;
+  const amount = points ? `${Math.round(size)} pts` : percentOrTimes(current / previous, size);
   return {
     kind: "change",
     text: `${up ? "↑" : "↓"} ${amount} vs ${label}`,
     tone: toneOf(up, better),
   };
+}
+
+/**
+ * "190%", or a multiple from 3x up: on a small base a percent like "38527%" is
+ * the loudest text on the card and says nothing. Over 100x the base is noise.
+ */
+function percentOrTimes(ratio: number, percent: number): string {
+  if (ratio < 3) return `${Math.round(percent)}%`;
+  if (ratio > 100) return "over 100×";
+  const times = ratio < 10 ? Math.round(ratio * 10) / 10 : Math.round(ratio);
+  return `${times}×`;
 }
 
 function wording(days: number, of: "period" | "instant") {

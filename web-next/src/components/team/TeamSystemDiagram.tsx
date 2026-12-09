@@ -280,8 +280,11 @@ function Forecast({
         REMAINING_SHORT,
         ...(netPace ? [NET_PACE_HELP] : []),
       ]}
+      // Confidence qualifies a date: with no date on screen there is nothing to qualify.
       badges={
-        confidence?.level === "low" ? [{ text: "Low confidence", variant: "watch" }] : undefined
+        confidence?.level === "low" && date !== null && !failure && remaining !== 0
+          ? [{ text: "Low confidence", variant: "watch" }]
+          : undefined
       }
     >
       {body}
