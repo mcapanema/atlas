@@ -1,4 +1,5 @@
 import type { Delta } from "@/lib/deltas";
+import { FigureValue } from "./FigureValue";
 
 const TONE = {
   better: "text-status-healthy",
@@ -34,7 +35,9 @@ function Figure({ p, swatch }: { p: Percentile; swatch: boolean }) {
         {swatch && <span aria-hidden className={`size-2 rounded-xs ${SWATCH[p.name]}`} />}
         {p.name}
       </span>
-      <span className="figure-lg">{p.value}</span>
+      <span className="figure-lg">
+        <FigureValue text={p.value} />
+      </span>
       {d && <span className={`text-xs font-medium ${d.tone}`}>{`${d.text}${d.verdict}`}</span>}
     </div>
   );

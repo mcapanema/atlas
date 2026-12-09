@@ -7,6 +7,7 @@ import type { FlowHistory, FlowMetrics, MetricsFilters, StateTimes } from "@/api
 import type { MetricSnapshot } from "@/api/snapshots";
 import { flowHistoryFixture, flowMetricsFixture, stats } from "@/test/fixtures";
 import { FlowFigures } from "./FlowFigures";
+import { whole } from "@/test/whole";
 
 const stateTimes = (wait: boolean): StateTimes => ({
   window_start: "2026-11-05",
@@ -212,8 +213,8 @@ describe("FlowFigures", () => {
       expect(t.getByText("P85")).toBeInTheDocument();
     }
     const lead = within(tile("Lead time"));
-    expect(lead.getByText("3d")).toHaveClass("figure-lg");
-    expect(lead.getByText("7d")).toHaveClass("figure-lg");
+    expect(lead.getByText(whole("3d"))).toHaveClass("figure-lg");
+    expect(lead.getByText(whole("7d"))).toHaveClass("figure-lg");
   });
 
   it("compares P50 and P85 each with the previous period", () => {

@@ -13,6 +13,7 @@ import {
   requestUrl,
 } from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
+import { whole } from "@/test/whole";
 
 const team = (id: string, name: string, source: Team["source"] = null): Team => ({
   id,
@@ -431,7 +432,7 @@ describe("TeamPage", () => {
     });
     show("/teams?team=t1");
     const diagram = await screen.findByRole("list", { name: "How work moves through the team" });
-    const pace = /^~[A-Z][a-z]{2} \d{4}$/;
+    const pace = whole(/^~[A-Z][a-z]{2} \d{4}$/);
     const card = (await screen.findByText("At net pace")).closest("dl");
     // The diagram keeps one date (P85); the net-pace month lives in the card.
     expect(within(diagram).queryByText(pace)).not.toBeInTheDocument();
@@ -640,13 +641,13 @@ describe("TeamPage", () => {
     await screen.findByRole("region", { name: "Completion forecast" });
     const cfd = await screen.findByRole("region", { name: "Cumulative flow" });
     expect(within(cfd).getByText(label)).toBeVisible();
-    expect(within(cfd).queryByText("30d")).toBeNull();
+    expect(within(cfd).queryByText(whole("30d"))).toBeNull();
     const bugs = screen.getByRole("region", { name: "Bugs" });
     expect(within(bugs).getByText(label)).toBeVisible();
     // Time in state follows the period too, matching the diagram.
     const state = screen.getByRole("region", { name: "Time in state" });
     expect(within(state).getByText(label)).toBeVisible();
-    expect(within(state).queryByText("90d")).toBeNull();
+    expect(within(state).queryByText(whole("90d"))).toBeNull();
   });
 
   it("TeamPage keeps other sections when bug metrics fail", async () => {
@@ -691,7 +692,7 @@ describe("TeamPage", () => {
     const diagram = await screen.findByRole("list", { name: /how work moves/i });
     expect(within(diagram).getByText(/done by 10 Jan 2027/)).toBeInTheDocument();
     const section = screen.getByRole("region", { name: "Completion forecast" });
-    expect(await within(section).findByText("10 Jan 2027")).toBeInTheDocument();
+    expect(await within(section).findByText(whole("10 Jan 2027"))).toBeInTheDocument();
     const forecastCalls = fetchSpy.mock.calls.filter(([input]) => {
       const url = requestUrl(input);
       return url.startsWith("/api/forecasts") && !url.startsWith("/api/forecasts/accuracy");
@@ -729,8 +730,8 @@ describe("TeamPage", () => {
       await within(section).findByText("64% of simulations finish by 15 Jan 2027"),
     ).toBeInTheDocument();
     // The second run answers only the odds; every date stays the one run the diagram shows.
-    expect(within(section).getByText("10 Jan 2027")).toBeInTheDocument();
-    expect(within(section).queryByText("11 Jan 2027")).not.toBeInTheDocument();
+    expect(within(section).getByText(whole("10 Jan 2027"))).toBeInTheDocument();
+    expect(within(section).queryByText(whole("11 Jan 2027"))).not.toBeInTheDocument();
     const diagram = screen.getByRole("list", { name: /how work moves/i });
     expect(within(diagram).getByText(/done by 10 Jan 2027/)).toBeInTheDocument();
   });

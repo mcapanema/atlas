@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CartesianGrid, XAxis, YAxis } from "recharts";
 
+import { FigureValue } from "@/components/team/FigureValue";
 import { ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { axisTicks, tickDay, type XDomain } from "@/lib/chartData";
 import { formatDay } from "@/lib/dates";
@@ -81,7 +82,7 @@ export function unitTooltip(
         <div className="flex flex-1 items-center justify-between gap-4 leading-none">
           <span className="text-muted-foreground">{s.label}</span>
           <span className="font-mono font-medium text-foreground tabular-nums">
-            {withUnit(Number(value), unit)}
+            <FigureValue text={withUnit(Number(value), unit)} />
           </span>
         </div>
       </>

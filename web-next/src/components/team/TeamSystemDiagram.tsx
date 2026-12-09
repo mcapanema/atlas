@@ -245,7 +245,9 @@ function ForecastDate({
       ) : (
         // One date here; the net-pace month and the range live in the forecast card.
         <div className="flex flex-col gap-1">
-          <Figure>{date}</Figure>
+          <Figure>
+            <FigureValue text={date} />
+          </Figure>
           {netPace ? <Sub>if nothing new arrives</Sub> : null}
         </div>
       )}

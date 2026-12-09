@@ -40,7 +40,7 @@ function Component({ c }: { c: HealthComponent }) {
         <span className="text-sm">{componentLabel(c.name)}</span>
         <span className="font-mono text-sm tabular-nums">
           {c.score}
-          <span className="text-xs text-muted-foreground">/100</span>
+          <span className="font-sans text-xs text-muted-foreground">/100</span>
         </span>
       </div>
       <ScoreBar score={c.score} tone={TONE[c.band]} />
@@ -97,7 +97,7 @@ export function HealthStrip({
             <>
               <div role="group" aria-label="Overall health" className="flex items-baseline gap-2">
                 <span className="figure-lg">{score}</span>
-                <span className="text-xs text-muted-foreground">/100</span>
+                <span className="font-sans text-xs text-muted-foreground">/100</span>
                 <BandWord tone={TONE[band]}>{WORD[band]}</BandWord>
               </div>
               {delta && <DeltaRow delta={delta} />}

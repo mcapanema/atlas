@@ -6,6 +6,7 @@ import { ApiError } from "@/api/client";
 import { REMAINING_SHORT } from "../../lib/meaning";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
 import { TeamSystemDiagram } from "./TeamSystemDiagram";
+import { whole } from "@/test/whole";
 
 const stage = (state: string, over: Partial<StageReading> = {}): StageReading => ({
   state,
@@ -366,7 +367,7 @@ it("a near-tie keeps one date in the node and leaves the net pace to the card", 
   const node = items()[4];
   expect(within(node).getByText("P85 finish")).toBeInTheDocument();
   expect(node.textContent).not.toContain("~Aug 2027");
-  expect(within(node).getByText("2 Feb 2027")).toBeInTheDocument();
+  expect(within(node).getByText(whole("2 Feb 2027"))).toBeInTheDocument();
   expect(within(node).getByText("if nothing new arrives")).toBeInTheDocument();
   expect(node.textContent).not.toContain("Forecast P85");
   expect(node.textContent?.match(/if nothing new arrives/g)).toHaveLength(1);
@@ -484,7 +485,7 @@ it("shows the date when the pace is unknown", () => {
     <TeamSystemDiagram system={{ ...base, arrivalsPerWeek: null, forecastP85: "2027-01-12" }} />,
   );
   const node = items()[4];
-  expect(within(node).getByText("12 Jan 2027")).toBeInTheDocument();
+  expect(within(node).getByText(whole("12 Jan 2027"))).toBeInTheDocument();
   expect(within(node).queryByText("Won't clear at this pace")).not.toBeInTheDocument();
 });
 

@@ -67,9 +67,9 @@ describe("DoraSection", () => {
     expect(screen.getByRole("heading", { level: 2, name: "DORA" })).toBeInTheDocument();
     expect(screen.getByText("30d")).toBeInTheDocument();
     expect(screen.getByText("/ week").parentElement).toHaveTextContent("1.4 / week");
-    expect(screen.getByText("18h")).toBeInTheDocument();
-    expect(screen.getByText("25%")).toBeInTheDocument();
-    expect(screen.getByText("2h")).toBeInTheDocument();
+    // A duration's unit letter sits in the text face, so "18h" spans two nodes.
+    const figures = [...document.querySelectorAll(".figure")].map((f) => f.textContent);
+    expect(figures).toEqual(["1.4 / week", "18h", "25%", "2h"]);
     expect(screen.getAllByText("High")).toHaveLength(2);
     expect(screen.getByText("Low")).toBeInTheDocument();
     expect(screen.getByText(/2 of 8 deployments failed/)).toBeInTheDocument();

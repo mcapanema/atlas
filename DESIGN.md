@@ -190,7 +190,9 @@ face with tabular numerals for anything you compare. Both are self-hosted.
 ### Named Rules
 **The Units-Are-Words Rule.** The monospaced face carries digits only. A
 unit or phrase after a number ("a week", "/ week") takes the text face,
-smaller and muted (`FigureValue`), so a figure never reads as code.
+smaller and muted (`FigureValue`), so a figure never reads as code. The
+letters inside a duration or a date ("2d 23h", "17 Dec 2026") take the
+text face too, at the figure's size and ink.
 
 ## Layout
 

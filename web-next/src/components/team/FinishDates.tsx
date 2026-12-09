@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { formatDay } from "@/lib/dates";
 import { NET_PACE_HELP, REMAINING_HELP, netPaceCaption, type NetPace } from "@/lib/meaning";
+import { FigureValue } from "./FigureValue";
 import type { Help } from "./InfoButton";
 
 /** Each figure's definition, named, for the forecast card's one info popover. */
@@ -38,7 +39,9 @@ function Date3({ label, value, note }: { label: string; value: string; note?: Re
   return (
     <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="figure">{value}</dd>
+      <dd className="figure">
+        <FigureValue text={value} />
+      </dd>
       {note ? <dd className="text-sm text-muted-foreground">{note}</dd> : null}
     </div>
   );

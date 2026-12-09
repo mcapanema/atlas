@@ -7,6 +7,7 @@ import { jsonResponse, requestUrl } from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
 import type { NetPace } from "@/lib/meaning";
 import { ForecastSection } from "./ForecastSection";
+import { whole } from "@/test/whole";
 
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
@@ -134,7 +135,7 @@ describe("ForecastSection", () => {
 
   it("says nothing is left out when Remaining counts every open item", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
-    await screen.findByText("20 Dec 2026");
+    await screen.findByText(whole("20 Dec 2026"));
     expect(screen.queryByText(/left out by/)).not.toBeInTheDocument();
   });
 
@@ -216,7 +217,7 @@ describe("ForecastSection", () => {
 
   it("shows the net-pace month as its own figure beside the P85 date", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, PACE);
-    const month = await screen.findByText("~Aug 2027");
+    const month = await screen.findByText(whole("~Aug 2027"));
     expect(month.tagName).toBe("DD");
     expect(screen.getByText("At net pace").closest("dl")).toContainElement(month);
     expect(screen.getByText("At this period's net pace, about 35 weeks")).toBeInTheDocument();
@@ -234,7 +235,7 @@ describe("ForecastSection", () => {
 
   it("names no plan-on date when arrivals don't threaten the P85 date", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
-    await screen.findByText("5 Jan 2027");
+    await screen.findByText(whole("5 Jan 2027"));
     expect(screen.queryByText(/plan on/)).not.toBeInTheDocument();
   });
 
@@ -264,7 +265,7 @@ describe("ForecastSection", () => {
     expect(screen.getByText("At net pace")).toBeInTheDocument();
     fireEvent.change(input, { target: { value: "100" } });
     await waitFor(() => expect(screen.queryByText("At net pace")).not.toBeInTheDocument());
-    expect(screen.queryByText("~Aug 2027")).not.toBeInTheDocument();
+    expect(screen.queryByText(whole("~Aug 2027"))).not.toBeInTheDocument();
   });
 
   it("shows no net-pace figure when nothing remains", async () => {
@@ -285,15 +286,15 @@ describe("ForecastSection", () => {
 
   it("shows no net note when there is none", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82), null);
-    await screen.findByText("20 Dec 2026");
+    await screen.findByText(whole("20 Dec 2026"));
     expect(screen.queryByText(/Assumes no new work/)).not.toBeInTheDocument();
   });
 
   it("shows dates, remaining count and evidence", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
-    expect(await screen.findByText("20 Dec 2026")).toBeInTheDocument();
-    expect(screen.getByText("5 Jan 2027")).toBeInTheDocument();
-    expect(screen.getByText("20 Jan 2027")).toBeInTheDocument();
+    expect(await screen.findByText(whole("20 Dec 2026"))).toBeInTheDocument();
+    expect(screen.getByText(whole("5 Jan 2027"))).toBeInTheDocument();
+    expect(screen.getByText(whole("20 Jan 2027"))).toBeInTheDocument();
     expect(screen.getByText("Remaining").closest("div")).toHaveTextContent("227");
     expect(screen.queryByText(/Low confidence/)).not.toBeInTheDocument();
     expect(screen.getByText(/Past forecasts within P85/)).toHaveTextContent("82%");

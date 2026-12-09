@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { Delta } from "@/lib/deltas";
 import { tileId } from "@/lib/headline";
 import { DeltaRow } from "./DeltaRow";
+import { FigureValue } from "./FigureValue";
 
 /**
  * One flow figure: label, value (or `figures`, e.g. a P50/P85 pair carrying its own changes),
@@ -31,7 +32,11 @@ export function StatTile({
         <CardContent className="flex flex-col gap-2">
           {/* Defined in its question's one popover, not by an icon per tile. */}
           <div className="text-sm text-muted-foreground">{label}</div>
-          {figures ?? <span className="figure-lg">{value}</span>}
+          {figures ?? (
+            <span className="figure-lg">
+              {typeof value === "string" ? <FigureValue text={value} /> : value}
+            </span>
+          )}
           {delta && <DeltaRow delta={delta} />}
           <p className="text-xs text-pretty text-muted-foreground">{meaning}</p>
           {trend}
