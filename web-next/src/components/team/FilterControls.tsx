@@ -48,9 +48,13 @@ export function PeriodControl({
   };
   const setBound = (bound: "start" | "end", next: string) => {
     if (!ISO_DAY.test(next) || !start || !end) return;
-    const range = { start, end, [bound]: next };
-    // A range that runs backwards is not written to the URL.
-    if (range.start <= range.end) onChange({ ...itemFilters, ...range });
+    // A bound typed past the other one moves it along: the range never runs backwards, and the
+    // typed day is never silently dropped (a controlled input would snap back with no word).
+    const range =
+      bound === "start"
+        ? { start: next, end: next > end ? next : end }
+        : { start: next < start ? next : start, end: next };
+    onChange({ ...itemFilters, ...range });
   };
   return (
     <>

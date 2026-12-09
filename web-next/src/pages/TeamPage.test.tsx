@@ -913,15 +913,14 @@ describe("TeamPage", () => {
     expect(await screen.findByText(/holds items longest/)).toBeInTheDocument();
   });
 
-  it("rejects a range whose start passes its end", async () => {
+  it("never writes a backwards range: a start past the end moves the end along", async () => {
     stubApi({});
     show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
     fireEvent.change(await screen.findByLabelText("Range start"), {
       target: { value: "2026-12-20" },
     });
-    fireEvent.change(screen.getByLabelText("Range end"), { target: { value: "2026-11-01" } });
-    expect(search()).toContain("start=2026-11-05");
-    expect(search()).toContain("end=2026-12-05");
+    await waitFor(() => expect(search()).toContain("start=2026-12-20"));
+    expect(search()).toContain("end=2026-12-20");
   });
 
   it("drops excluded states when the team changes", async () => {
