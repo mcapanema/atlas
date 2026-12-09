@@ -322,7 +322,7 @@ it("a near-tie shows both answers as figures", () => {
   expect(node.textContent).not.toContain("Forecast P85");
   expect(node.textContent?.match(/if nothing new arrives/g)).toHaveLength(1);
   expect(node.textContent).toContain(
-    "85% chance the 225 remaining items are done by then, based on the last 90 days.",
+    "85% chance the 225 remaining items are done by 2 Feb 2027, based on the last 90 days.",
   );
 });
 

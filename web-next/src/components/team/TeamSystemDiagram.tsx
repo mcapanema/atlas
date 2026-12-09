@@ -185,7 +185,9 @@ function forecastSentence(f: {
       <Sub wide>
         {f.wontClear
           ? onlyIfNothingArrives(remaining, basisDays, f.date)
-          : (f.captioned ? forecastMeaningCaptioned : forecastMeaning)(remaining, basisDays)}
+          : f.captioned
+            ? forecastMeaningCaptioned(remaining, basisDays, f.date)
+            : forecastMeaning(remaining, basisDays)}
       </Sub>
     );
   }
