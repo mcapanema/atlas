@@ -4,7 +4,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { Delta } from "@/lib/deltas";
 import { tileId } from "@/lib/headline";
 import { DeltaRow } from "./DeltaRow";
-import { InfoButton } from "./InfoButton";
 
 /**
  * One flow figure: label, value (or `figures`, e.g. a P50/P85 pair carrying its own changes),
@@ -12,7 +11,6 @@ import { InfoButton } from "./InfoButton";
  */
 export function StatTile({
   label,
-  help,
   value,
   figures,
   delta,
@@ -20,7 +18,6 @@ export function StatTile({
   trend,
 }: {
   label: string;
-  help: string[];
   value?: ReactNode;
   figures?: ReactNode;
   delta?: Delta;
@@ -32,10 +29,8 @@ export function StatTile({
     <article aria-label={label} id={tileId(label)} className="scroll-mt-16">
       <Card size="sm">
         <CardContent className="flex flex-col gap-2">
-          <div className="flex items-center gap-1 text-sm text-muted-foreground">
-            {label}
-            <InfoButton label={label} help={help} />
-          </div>
+          {/* Defined in its question's one popover, not by an icon per tile. */}
+          <div className="text-sm text-muted-foreground">{label}</div>
           {figures ?? <span className="figure-lg">{value}</span>}
           {delta && <DeltaRow delta={delta} />}
           <p className="text-xs text-pretty text-muted-foreground">{meaning}</p>

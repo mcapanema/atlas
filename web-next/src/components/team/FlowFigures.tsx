@@ -19,6 +19,7 @@ import { spreadMeaning, throughputSentence } from "@/lib/meaning";
 import { isRanged, periodDays } from "@/lib/metricsFilters";
 import { flowEfficiencyReading } from "@/lib/readings";
 import { HEADING, SectionHeading } from "./ChartCard";
+import { InfoButton, type Help } from "./InfoButton";
 import { PercentilePair } from "./PercentilePair";
 import { StatTile } from "./StatTile";
 
@@ -42,7 +43,6 @@ function durationTile(
   label: string,
   meta: { metrics: FlowMetrics; compare: Compare },
   copy: {
-    help: string[];
     dates?: boolean;
     trend?: ReactNode;
     /** Appended to the meaning line. */
@@ -57,7 +57,6 @@ function durationTile(
     return (
       <StatTile
         label={label}
-        help={copy.help}
         value={<NotMeasuredLink />}
         meaning="Time in progress, not blocked and not waiting."
       />
@@ -66,7 +65,6 @@ function durationTile(
   return (
     <StatTile
       label={label}
-      help={copy.help}
       figures={
         <PercentilePair
           swatch={Boolean(copy.trend)}
@@ -92,15 +90,53 @@ function durationTile(
   );
 }
 
-const LEAD_HELP = [
-  "Median time from an item arriving to being completed. It arrives when created, or when it leaves Triage if the team's metric rules say so. Half of completed items took less than this.",
-  "85% of items went from arriving to completed in this time or less. The number to quote when committing to a date.",
+// One popover per question, each figure defined by name (F12): an icon per tile was 8 icons.
+const SPEED_HELP: Help[] = [
+  [
+    "Lead time",
+    "P50 is the median time from an item arriving to being completed; it arrives when created, or when it leaves Triage if the team's metric rules say so. P85: 85% of items took this long or less, the number to quote when committing to a date.",
+  ],
+  [
+    "Cycle time",
+    "P50 is the median time from work starting on an item to it being completed, without the wait before it was picked up. P85: 85% of items took this long or less.",
+  ],
 ];
 
-const CYCLE_HELP = [
-  "Median time from work starting on an item to it being completed. Excludes the wait before it was picked up.",
-  "85% of items went from started to completed in this time or less.",
-];
+function movingHelp(phrase: string, ranged: boolean): Help[] {
+  return [
+    [
+      "Throughput",
+      `Work items completed ${phrase}, counted when an item reached a done state. Items created already done (logged after the fact) are left out, unless the team's metric rules include them.`,
+    ],
+    [
+      "WIP",
+      ranged
+        ? "Work items in progress at the end of the selected range: started, and not yet completed, moved back, or canceled by then. Not an average over the range."
+        : "Work items in progress right now: started, and not yet completed, moved back, or canceled. Not an average over the window.",
+    ],
+  ];
+}
+
+function waitHelp(phrase: string): Help[] {
+  return [
+    [
+      "Queue time",
+      "P50 is the median time an item spent waiting: from arriving until work started, plus any time blocked or in a waiting state (Metric rules) while in progress. P85: 85% waited this long or less.",
+    ],
+    [
+      "Touch time",
+      "P50 is the median time an item was in progress, not blocked and not in a waiting state. P85: 85% took this long or less.",
+    ],
+    [
+      "Flow efficiency",
+      "For each completed item, the share of its in-progress time not blocked and not waiting, averaged. Waiting states such as In Review are set per team in Metric rules; with none, it reads close to 100%.",
+    ],
+    [
+      "Blocked time",
+      `Time the items completed ${phrase} spent blocked while in progress, summed across items.`,
+    ],
+  ];
+}
 
 /** The sparklines' window differs from the card's figures; this says so beside them. */
 const TREND_BASIS = "Lines: each day's 30-day P50 and P85.";
@@ -170,9 +206,6 @@ function FlowEfficiency({
     <StatTile
       label="Flow efficiency"
       meaning="Share of in-progress time spent neither blocked nor waiting."
-      help={[
-        "For each completed item, the share of its in-progress time that was not blocked and not in a waiting state, averaged across items. Waiting before work started isn't counted here (see Queue time). Waiting states such as In Review are listed per team in Metric rules; a team that lists none and rarely marks work blocked reads close to 100%.",
-      ]}
       delta={measured ? compare((m) => m.flow_efficiency, "higher", "points") : undefined}
       value={measured ? `${Math.round(reading.value * 100)}%` : <NotMeasuredLink />}
     />
@@ -181,18 +214,24 @@ function FlowEfficiency({
 
 function Question({
   title,
+  help,
   className,
   grid,
   children,
 }: {
   title: string;
+  /** Each figure in the question, defined by name. */
+  help: readonly Help[];
   className: string;
   grid: string;
   children: ReactNode;
 }) {
   return (
     <section className={`flex min-w-0 flex-col gap-3 ${className}`}>
-      <h3 className={HEADING[3]}>{title}</h3>
+      <div className="flex items-center gap-1">
+        <h3 className={HEADING[3]}>{title}</h3>
+        <InfoButton label={title} help={help} />
+      </div>
       <div className={`grid gap-4 ${grid}`}>{children}</div>
     </section>
   );
@@ -272,6 +311,7 @@ export function FlowFigures({
       <div className="grid gap-4 xl:grid-cols-4">
         <Question
           title="How fast does work finish?"
+          help={SPEED_HELP}
           className="xl:col-span-2"
           grid="sm:grid-cols-2"
         >
@@ -280,22 +320,22 @@ export function FlowFigures({
             // The 30-day trend chart below reads differently on a short period: name this window.
             note: `Items finished ${phrase}.`,
             trend: percentileTrend(snapshots, "lead_time", metrics, view),
-            help: LEAD_HELP,
           })}
           {durationTile("cycle_time", "Cycle time", meta, {
             dates: true,
             note: `Items finished ${phrase}.`,
             trend: percentileTrend(snapshots, "cycle_time", metrics, view),
-            help: CYCLE_HELP,
           })}
         </Question>
-        <Question title="How much is moving?" className="xl:col-span-2" grid="sm:grid-cols-2">
+        <Question
+          title="How much is moving?"
+          help={movingHelp(phrase, ranged)}
+          className="xl:col-span-2"
+          grid="sm:grid-cols-2"
+        >
           <StatTile
             label="Throughput"
             meaning="Items finished in this period."
-            help={[
-              `Work items completed ${phrase}. Counted at the moment an item reached a done state. Items created already done (logged after the fact) are left out of every metric, unless the team's metric rules include them.`,
-            ]}
             value={metrics.completed}
             delta={compare((m) => m.completed, "higher")}
             trend={throughputTrend(history)}
@@ -307,11 +347,6 @@ export function FlowFigures({
                 ? "Items started and not yet finished, at the end of the range."
                 : "Items started and not yet finished, right now."
             }
-            help={[
-              ranged
-                ? "Work items in progress at the end of the selected range: started, and not yet completed, moved back, or canceled by then. Not an average over the range."
-                : "Work items in progress right now: started, and not yet completed, moved back, or canceled. Not an average over the window.",
-            ]}
             value={metrics.wip}
             delta={compare((m) => m.wip, "neither", "percent", "instant")}
             trend={wipTrend(history)}
@@ -319,6 +354,7 @@ export function FlowFigures({
         </Question>
         <Question
           title="Where does work wait?"
+          help={waitHelp(phrase)}
           className="xl:col-span-4"
           grid="sm:grid-cols-2 lg:grid-cols-4"
         >
@@ -326,25 +362,14 @@ export function FlowFigures({
             note: noWaits
               ? "Without waiting states, only the wait before work started."
               : undefined,
-            help: [
-              "Median time an item spent waiting: from arriving until work started, plus any time it was blocked or in a waiting state (Metric rules) while in progress.",
-              "85% of items waited this long or less.",
-            ],
           })}
           {durationTile("touch_time", "Touch time", meta, {
             notMeasured: noWaits,
-            help: [
-              "Median time an item was in progress, not blocked and not in a waiting state.",
-              "85% of items took this long or less.",
-            ],
           })}
           <FlowEfficiency metrics={metrics} stateTimes={stateTimes} compare={compare} />
           <StatTile
             label="Blocked time"
             meaning="Time finished work was flagged blocked. A Blocked workflow state counts in Time in state instead."
-            help={[
-              `Time the items completed ${phrase} spent blocked while in progress (start to done), summed across items.`,
-            ]}
             value={formatSeconds(metrics.blocked_seconds)}
             delta={compare((m) => m.blocked_seconds, "lower")}
           />

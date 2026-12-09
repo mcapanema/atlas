@@ -8,7 +8,6 @@ function show(delta?: Delta) {
   return render(
     <StatTile
       label="Throughput"
-      help={["Items finished."]}
       value="12"
       delta={delta}
       meaning="How much finishes."
@@ -26,9 +25,16 @@ describe("StatTile", () => {
     expect(screen.getByText("trend slot")).toBeInTheDocument();
   });
 
-  it("has an info button named for its label", () => {
+  it("has no info button of its own: its question's popover defines it", () => {
     show();
-    expect(screen.getByRole("button", { name: "About Throughput" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^About / })).toBeNull();
+  });
+
+  it("is the anchor the headline links to", () => {
+    show();
+    const tile = screen.getByRole("article", { name: "Throughput" });
+    expect(tile).toHaveAttribute("id", "throughput");
+    expect(tile).toHaveClass("scroll-mt-16");
   });
 
   it.each([
@@ -68,7 +74,7 @@ describe("StatTile", () => {
   });
 
   it("shows figures in place of the value", () => {
-    render(<StatTile label="Lead time" help={[]} figures={<div>pair slot</div>} meaning="m" />);
+    render(<StatTile label="Lead time" figures={<div>pair slot</div>} meaning="m" />);
     expect(screen.getByRole("article", { name: "Lead time" })).toHaveTextContent("pair slot");
   });
 

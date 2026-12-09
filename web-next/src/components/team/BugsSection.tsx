@@ -20,7 +20,7 @@ import { firstSentence } from "@/lib/firstSentence";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChartCard, ChartGroup } from "./ChartCard";
 import { DeltaRow } from "./DeltaRow";
-import { InfoButton } from "./InfoButton";
+import type { Help } from "./InfoButton";
 
 const PRIORITY: Record<PriorityFix["priority"], string> = {
   urgent: "Urgent",
@@ -35,19 +35,29 @@ const SECTION_HELP =
 
 const PER_ITEM_HELP =
   "New bugs ÷ items completed that are not bugs. Bugs are left out of the denominator, so a bug sprint does not lower it. 0.25 means about 1 new bug for every 4 non-bug items completed. Compare it with this team's earlier periods, not with other teams. It shows inflow, not cause.";
+/** Each figure above the charts, defined by name in the Bugs popover. */
+function figureHelp(phrase: string): Help[] {
+  return [
+    ["New bugs per non-bug item", PER_ITEM_HELP],
+    ["Bugs created", `Bugs created ${phrase}, by creation date: the inflow.`],
+    [
+      "Bugs fixed",
+      `Bugs completed ${phrase}: the outflow. The same count as the Fixed column of All bugs.`,
+    ],
+  ];
+}
+
 const FIX_HELP =
   "Lead time of the bugs completed in the window, from arrival to done, in working days on the team calendar (set in Metric rules). Rows group bugs by their current priority in its tracker; All bugs also counts bugs whose priority is unknown.";
 
 function Figure({
   label,
-  help,
   value,
   detail,
   floor,
   delta,
 }: {
   label: string;
-  help: string;
   value: string;
   detail: string;
   floor: string | null;
@@ -55,10 +65,8 @@ function Figure({
 }) {
   return (
     <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
-      <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-        {label}
-        <InfoButton label={label} help={[help]} />
-      </dt>
+      {/* Defined in the Bugs popover, not by an icon per figure. */}
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="flex flex-col gap-1">
         <span className="figure">{value}</span>
         {delta && <DeltaRow delta={delta} />}
@@ -76,12 +84,10 @@ function Ratios({
   data,
   previous,
   days,
-  phrase,
 }: {
   data: BugMetrics;
   previous?: BugMetrics;
   days: number;
-  phrase: string;
 }) {
   // Fewer new bugs is better; no change row unless the previous period was measured.
   const before = previous?.state === "ok" ? previous : undefined;
@@ -91,7 +97,6 @@ function Ratios({
     <dl className="flex flex-wrap gap-x-8 gap-y-4">
       <Figure
         label="New bugs per non-bug item"
-        help={PER_ITEM_HELP}
         value={data.per_item === null ? "—" : data.per_item.toFixed(2)}
         detail={`${data.created} bugs / ${data.non_bug_completed} non-bug items`}
         floor={floorNote(data.non_bug_completed, data.min_sample, "non-bug items")}
@@ -99,7 +104,6 @@ function Ratios({
       />
       <Figure
         label="Bugs created"
-        help={`Bugs created ${phrase}, by creation date: the inflow.`}
         value={String(data.created)}
         detail="created in this period"
         floor={null}
@@ -107,7 +111,6 @@ function Ratios({
       />
       <Figure
         label="Bugs fixed"
-        help={`Bugs completed ${phrase}: the outflow. The same count as the Fixed column of All bugs.`}
         value={String(data.completed)}
         detail="fixed in this period"
         floor={null}
@@ -212,7 +215,7 @@ export function BugsSection({
       level={3}
       title="Bugs"
       window={windowText}
-      help={[SECTION_HELP + asOf]}
+      help={[SECTION_HELP + asOf, ...figureHelp(phrase)]}
       description={firstSentence(SECTION_HELP)}
     >
       {data.state !== "ok" ? (
@@ -221,7 +224,7 @@ export function BugsSection({
         <>
           <Card>
             <CardContent>
-              <Ratios data={data} previous={previous} days={days} phrase={phrase} />
+              <Ratios data={data} previous={previous} days={days} />
             </CardContent>
           </Card>
           <div className="grid gap-4 lg:grid-cols-2">

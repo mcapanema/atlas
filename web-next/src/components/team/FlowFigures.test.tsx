@@ -166,52 +166,42 @@ describe("FlowFigures", () => {
     expect(tile("Queue time")).toHaveTextContent("—");
   });
 
-  // Texts copied verbatim from classic FlowDashboard.tsx.
-  it("every figure label keeps its definition tooltip", async () => {
+  it("defines every figure by name in its question's one popover, not an icon per tile", async () => {
     show();
-    const labels: Record<string, string[]> = {
-      "Lead time": [
-        "Median time from an item arriving to being completed. It arrives when created, or when it leaves Triage if the team's metric rules say so. Half of completed items took less than this.",
-        "85% of items went from arriving to completed in this time or less. The number to quote when committing to a date.",
-      ],
-      "Cycle time": [
-        "Median time from work starting on an item to it being completed. Excludes the wait before it was picked up.",
-        "85% of items went from started to completed in this time or less.",
-      ],
-      "Queue time": [
-        "Median time an item spent waiting: from arriving until work started, plus any time it was blocked or in a waiting state (Metric rules) while in progress.",
-        "85% of items waited this long or less.",
-      ],
-      "Touch time": [
-        "Median time an item was in progress, not blocked and not in a waiting state.",
-        "85% of items took this long or less.",
-      ],
-      "Blocked time": [
-        "Time the items completed in the last 30 days spent blocked while in progress (start to done), summed across items.",
-      ],
-      "Flow efficiency": [
-        "For each completed item, the share of its in-progress time that was not blocked and not in a waiting state, averaged across items. Waiting before work started isn't counted here (see Queue time). Waiting states such as In Review are listed per team in Metric rules; a team that lists none and rarely marks work blocked reads close to 100%.",
-      ],
-      Throughput: [
-        "Work items completed in the last 30 days. Counted at the moment an item reached a done state. Items created already done (logged after the fact) are left out of every metric, unless the team's metric rules include them.",
-      ],
-      WIP: [
-        "Work items in progress right now: started, and not yet completed, moved back, or canceled. Not an average over the window.",
-      ],
+    expect(screen.getAllByRole("button", { name: /^About / })).toHaveLength(3);
+    const questions: Record<string, Record<string, RegExp>> = {
+      "How fast does work finish?": {
+        "Lead time": /median time from an item arriving to being completed.*number to quote/,
+        "Cycle time": /median time from work starting on an item to it being completed/,
+      },
+      "How much is moving?": {
+        Throughput: /^Work items completed in the last 30 days/,
+        WIP: /^Work items in progress right now/,
+      },
+      "Where does work wait?": {
+        "Queue time": /median time an item spent waiting/,
+        "Touch time": /in progress, not blocked and not in a waiting state/,
+        "Flow efficiency": /share of its in-progress time not blocked and not waiting/,
+        "Blocked time": /^Time the items completed in the last 30 days spent blocked/,
+      },
     };
-    for (const [label, helps] of Object.entries(labels)) {
-      await userEvent.click(screen.getByRole("button", { name: `About ${label}` }));
-      for (const h of helps) expect(await screen.findByText(h)).toBeVisible();
+    for (const [question, terms] of Object.entries(questions)) {
+      await userEvent.click(screen.getByRole("button", { name: `About ${question}` }));
+      const help = await screen.findByRole("dialog", { name: question });
+      for (const [term, text] of Object.entries(terms)) {
+        const p = within(help).getByText(`${term}:`).parentElement!;
+        expect(p.textContent.slice(term.length + 2)).toMatch(text);
+      }
       await userEvent.keyboard("{Escape}");
     }
   });
 
   it("words a custom range as dates, not as a duration", async () => {
     show(true, true, flowMetricsFixture, "between 5 Nov and 5 Dec 2026");
-    await userEvent.click(screen.getByRole("button", { name: "About Throughput" }));
-    expect(
-      await screen.findByText(/^Work items completed between 5 Nov and 5 Dec 2026\./),
-    ).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "About How much is moving?" }));
+    expect(await screen.findByRole("dialog", { name: "How much is moving?" })).toHaveTextContent(
+      "Throughput: Work items completed between 5 Nov and 5 Dec 2026,",
+    );
   });
 
   it("shows P50 and P85 side by side at the same size", () => {

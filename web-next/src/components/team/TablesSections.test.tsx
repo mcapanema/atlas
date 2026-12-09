@@ -424,9 +424,10 @@ describe("BugsSection", () => {
 
   it("words the inflow and outflow definitions with the period's phrase", async () => {
     showBugs(bugs());
-    await userEvent.click(screen.getByRole("button", { name: "About Bugs created" }));
-    expect(screen.getByRole("dialog", { name: "Bugs created" })).toHaveTextContent(
-      "Bugs created between 5 Nov and 5 Dec 2026, by creation date: the inflow.",
+    expect(screen.queryByRole("button", { name: "About Bugs created" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "About Bugs" }));
+    expect(screen.getByRole("dialog", { name: "Bugs" })).toHaveTextContent(
+      "Bugs created: Bugs created between 5 Nov and 5 Dec 2026, by creation date: the inflow.",
     );
   });
 

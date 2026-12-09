@@ -94,7 +94,10 @@ export function ChartCard({
         <CardContent className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <Heading className={HEADING[level]}>{title}</Heading>
-            <InfoButton label={title} help={help} />
+            {/* No icon when the help is only the line already shown under the title. */}
+            {help.length === 1 && help[0] === description ? null : (
+              <InfoButton label={title} help={help} />
+            )}
             {window ? <Badge variant="outline">{window}</Badge> : null}
           </div>
           {description ? (

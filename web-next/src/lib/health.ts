@@ -25,11 +25,11 @@ const COMPONENT_HELP = new Map<string, string>([
     "predictability",
     "Share of finished items that took no longer than the team's usual cycle time (its P85 by default, set in Metric rules).",
   ],
+  ["efficiency", "Share of finished items' in-progress time that was not blocked and not waiting."],
   [
-    "efficiency",
-    "Share of finished items' in-progress time that was not blocked and not waiting.",
+    "flow",
+    "Items finished in the period's second half against its first; steady or growing scores 100.",
   ],
-  ["flow", "Items finished in the period's second half against its first; steady or growing scores 100."],
   [
     "stability",
     "Work in progress as the time it takes to finish at the period's pace; less is steadier, with limits set in Metric rules.",
