@@ -91,7 +91,12 @@ function throughputTrend(recent: number, prior: number): string {
 
 // Every component scores higher as it gets better, so each name says the good direction:
 // "Risk" with a green bar at 73 read backwards.
-const LABEL: Record<string, string> = { flow: "Pace within the period", risk: "Work not stuck" };
+// Each also says what it measures: "Stability" was explained as days of WIP.
+const LABEL: Record<string, string> = {
+  flow: "Pace not slowing",
+  stability: "WIP not piling up",
+  risk: "Work not stuck",
+};
 
 /** A component's display name. */
 export function componentLabel(name: string): string {

@@ -157,6 +157,21 @@ def test_a_scope_tracked_for_part_of_the_window_has_no_flow_trend() -> None:
     assert "flow" not in {c.name for c in health.components}
 
 
+def test_a_window_too_short_to_halve_has_no_flow_trend() -> None:
+    # Halves of a 7-day window are 3.5 days: one holds a weekend, the other may not,
+    # so "12 vs 20" is the calendar, not the team. The 14-day window keeps it.
+    streams = [
+        _stream((EventType.CREATED, 60), (EventType.STARTED, 59), (EventType.COMPLETED, days))
+        for days in (13, 11, 9, 6, 5, 4, 3, 2, 1)
+    ]
+
+    short = compute_delivery_health(streams, now=NOW, window_days=7, rules=ANY_SAMPLE)
+    fortnight = compute_delivery_health(streams, now=NOW, window_days=14, rules=ANY_SAMPLE)
+
+    assert "flow" not in {c.name for c in short.components}
+    assert "flow" in {c.name for c in fortnight.components}
+
+
 def test_an_old_moved_in_item_does_not_unlock_the_flow_trend() -> None:
     # Audit 2026-10-13: one issue created long before the team existed
     # made a 49-day-old scope look tracked for a whole 90-day window, so flow

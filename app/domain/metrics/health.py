@@ -126,6 +126,11 @@ def _efficiency(in_window: list[FlowSample], *, min_sample: int) -> _Reading | N
     return _Reading(name="efficiency", score=_clamp(100 * eff), reason=f"flow efficiency {eff:.0%}")
 
 
+# The shortest window whose halves (a week each) hold the same working days: halves of a
+# 7-day window are 3.5 days, one with a weekend and one without, so the trend is the calendar.
+FLOW_MIN_WINDOW_DAYS = 14
+
+
 def _flow(
     samples: list[FlowSample],
     *,
@@ -312,7 +317,7 @@ def compute_delivery_health(
         _efficiency(in_window, min_sample=floor),
         (
             _flow(all_samples, window_start=window_start, mid=mid, now=now, min_sample=floor)
-            if tracked_days >= window_days
+            if tracked_days >= window_days and window_days >= FLOW_MIN_WINDOW_DAYS
             else None
         ),
         _stability(

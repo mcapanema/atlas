@@ -38,7 +38,7 @@ describe("HealthStrip", () => {
     expect(predictability).not.toHaveTextContent("Healthy");
     expect(predictability).toHaveTextContent("the P85 cycle time of the 90 days before");
     // The load reason reads like the diagram's, not as "WIP equals 1.4 weeks of throughput".
-    expect(screen.getByText("Stability").closest("li")).toHaveTextContent(
+    expect(screen.getByText("WIP not piling up").closest("li")).toHaveTextContent(
       "About 1.4 weeks of work in progress at this pace",
     );
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
@@ -105,9 +105,10 @@ describe("HealthStrip", () => {
     expect(screen.queryByText(/vs previous/)).not.toBeInTheDocument();
   });
 
-  it("names the flow component pace within the period", () => {
+  it("names the pace and load components by what they measure", () => {
     render(<HealthStrip health={healthFixture} days={30} />);
-    expect(screen.getByText("Pace within the period")).toBeInTheDocument();
+    expect(screen.getByText("Pace not slowing")).toBeInTheDocument();
+    expect(screen.getByText("WIP not piling up")).toBeInTheDocument();
   });
 
   it("lays components out in as many columns as there are", () => {
