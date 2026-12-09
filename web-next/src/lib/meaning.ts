@@ -1,5 +1,5 @@
 import type { ThroughputBucket } from "./chartData";
-import { formatDay } from "./dates";
+import { formatDay, MONTHS } from "./dates";
 import { formatSeconds } from "./duration";
 import type { StageReading } from "./teamSystem";
 
@@ -101,12 +101,15 @@ export function netFlowDetail(
   return "Arrivals keep pace with completions in this period, so the backlog isn't shrinking.";
 }
 
+export type NetPace = { weeks: number; date: string };
+
 /** How long the backlog takes at the net pace, for a near-tie where the no-new-work date is a stretch; null when netFlowDetail stays quiet or the backlog won't clear. */
-export function netPaceEstimate(
+export function netPace(
   remaining: number | null,
   arrivalsPerWeek: number | null,
   completionsPerWeek: number | null,
-): string | null {
+  today: Date,
+): NetPace | null {
   if (!remaining || arrivalsPerWeek === null || completionsPerWeek === null) return null;
   if (completionsPerWeek <= 0 || arrivalsPerWeek < ARRIVALS_FLAG_SHARE * completionsPerWeek) {
     return null;
@@ -114,8 +117,16 @@ export function netPaceEstimate(
   const net = completionsPerWeek - arrivalsPerWeek;
   if (net < NET_THRESHOLD) return null;
   const weeks = Math.ceil(remaining / net);
-  return `At this period's net pace, about ${weeks} ${weeks === 1 ? "week" : "weeks"}.`;
+  const at = new Date(today.getTime() + weeks * 7 * 86_400_000);
+  return { weeks, date: `~${MONTHS[at.getUTCMonth()]} ${at.getUTCFullYear()}` };
 }
+
+export function netPaceCaption(p: NetPace): string {
+  return `at this period's net pace, about ${p.weeks} ${p.weeks === 1 ? "week" : "weeks"}`;
+}
+
+export const NET_PACE_HELP =
+  "Remaining items divided by this period's net weekly pace (completions minus arrivals). A rough month, not a simulation.";
 
 /** What the forecast's Remaining counts (the forecasting service's open count and remaining rules). */
 export const REMAINING_HELP =

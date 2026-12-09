@@ -59,7 +59,7 @@ describe("TeamSystemDiagram", () => {
     expect(text[1]).toContain("To do");
     expect(text[2]).toContain("In Review");
     expect(text[3]).toContain("Completions");
-    expect(text[4]).toContain("Forecast P85");
+    expect(text[4]).toContain("P85 finish");
     expect(text[4]).toContain("2 Feb 2027");
   });
 
@@ -261,7 +261,7 @@ describe("TeamSystemDiagram", () => {
 
   it("says what the forecast counts as remaining", async () => {
     render(<TeamSystemDiagram system={base} />);
-    fireEvent.focus(screen.getByText("Forecast P85"));
+    fireEvent.focus(screen.getByText("P85 finish"));
     await waitFor(() =>
       expect(
         screen.getByText(
@@ -273,7 +273,7 @@ describe("TeamSystemDiagram", () => {
 
   it("says nothing remains instead of showing a date", () => {
     render(<TeamSystemDiagram system={{ ...base, forecastRemaining: 0 }} />);
-    const node = items().find((li) => li.textContent?.includes("Forecast P85"));
+    const node = items().find((li) => li.textContent?.includes("P85 finish"));
     expect(node?.textContent).toContain("Nothing remaining");
     expect(node?.textContent).not.toContain("2027");
   });
@@ -298,12 +298,38 @@ describe("TeamSystemDiagram", () => {
   });
 });
 
-it("a near-tie adds the net-pace line under the date", () => {
+const PACE = { weeks: 35, date: "~Aug 2027" };
+
+it("a near-tie shows both answers as figures", () => {
   const sys = { ...base, forecastRemaining: 225, arrivalsPerWeek: 64, completionsPerWeek: 70.5 };
-  render(<TeamSystemDiagram system={sys} />);
+  render(<TeamSystemDiagram system={sys} netPace={PACE} />);
   const node = items()[4];
-  expect(within(node).getByText("At this period's net pace, about 35 weeks.")).toBeInTheDocument();
-  expect(node.textContent).toContain("2 Feb 2027");
+  expect(within(node).getByText("P85 finish")).toBeInTheDocument();
+  expect(within(node).getByText("~Aug 2027")).toBeInTheDocument();
+  expect(within(node).getByText("2 Feb 2027")).toBeInTheDocument();
+  expect(within(node).getByText("if nothing new arrives")).toBeInTheDocument();
+  expect(within(node).getByText("at this period's net pace, about 35 weeks")).toBeInTheDocument();
+  expect(node.textContent).not.toContain("Forecast P85");
+});
+
+it("won't clear, nothing remaining or failed: no net-pace figure", () => {
+  const { rerender } = render(
+    <TeamSystemDiagram
+      system={{ ...base, arrivalsPerWeek: 80, completionsPerWeek: 72 }}
+      netPace={PACE}
+    />,
+  );
+  expect(items()[4].textContent).not.toContain("~Aug 2027");
+  rerender(<TeamSystemDiagram system={{ ...base, forecastRemaining: 0 }} netPace={PACE} />);
+  expect(items()[4].textContent).not.toContain("~Aug 2027");
+  rerender(
+    <TeamSystemDiagram
+      system={base}
+      netPace={PACE}
+      forecastFailure={{ error: new ApiError("boom", 500), retry: () => {} }}
+    />,
+  );
+  expect(items()[4].textContent).not.toContain("~Aug 2027");
 });
 
 it("the diagram's forecast links to its details", () => {
@@ -412,7 +438,7 @@ it("lets each diagram card keep its own height", () => {
 it("the forecast is the last step, on its own row", () => {
   render(<TeamSystemDiagram system={base} />);
   const last = items().at(-1)!;
-  expect(last).toHaveTextContent("Forecast P85");
+  expect(last).toHaveTextContent("P85 finish");
   expect(last).toHaveClass("sm:basis-full");
   expect(last.querySelector("svg[aria-hidden]")).toBeNull();
 });

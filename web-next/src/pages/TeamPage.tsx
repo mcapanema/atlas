@@ -43,7 +43,7 @@ import {
   rangeEnd,
 } from "@/lib/metricsFilters";
 import { pageSummary } from "@/lib/summary";
-import { backlogShrinks, netFlowDetail, netPaceEstimate } from "@/lib/meaning";
+import { backlogShrinks, netFlowDetail, netPace as netPaceOf, type NetPace } from "@/lib/meaning";
 import { forecastConfidence, freshness, type ForecastConfidence } from "@/lib/readings";
 import { deriveTeamSystem, type TeamSystem } from "@/lib/teamSystem";
 
@@ -195,7 +195,7 @@ function summaryOf(i: {
   forecast: Q<Forecast>;
   clears: boolean | null;
   confidence: ForecastConfidence | undefined;
-  estimate: string | null;
+  netPace: NetPace | null;
 }) {
   return pageSummary({
     team: i.team,
@@ -206,7 +206,7 @@ function summaryOf(i: {
     clears: i.clears,
     ranged: isRanged(i.filters),
     lowConfidence: i.confidence?.level === "low",
-    estimate: i.estimate,
+    netPace: i.netPace,
   });
 }
 
@@ -251,8 +251,8 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const headline = headlineOf(system, view, { health, metrics, previous: previousFlow, bugs });
   const clears = clearsOf(system, forecast);
   const confidence = confidenceOf(forecast, accuracy);
-  const estimate = system
-    ? netPaceEstimate(system.forecastRemaining, system.arrivalsPerWeek, system.completionsPerWeek)
+  const netPace = system
+    ? netPaceOf(system.forecastRemaining, system.arrivalsPerWeek, system.completionsPerWeek, today)
     : null;
   const summary = summaryOf({
     team: team.name,
@@ -263,7 +263,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
     forecast,
     clears,
     confidence,
-    estimate,
+    netPace,
   });
 
   return (
@@ -302,6 +302,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
                 system={system}
                 rangeEnd={rangeEnd(filters)}
                 confidence={confidence}
+                netPace={netPace}
                 bugsFailure={
                   bugs.isError ? { error: bugs.error, retry: () => void bugs.refetch() } : undefined
                 }
@@ -330,7 +331,7 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           order={stateOrder}
           forecast={forecast}
           netNote={system ? netFlowDetail(system.arrivalsPerWeek, system.completionsPerWeek) : null}
-          estimate={estimate}
+          netPace={netPace}
           clears={clears}
         />
         <TeamMetricSections scope={scope} view={view} previous={previousFlow} />

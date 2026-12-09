@@ -4,7 +4,8 @@ import {
   backlogShrinks,
   forecastMeaning,
   netFlowDetail,
-  netPaceEstimate,
+  netPace,
+  netPaceCaption,
   onlyIfNothingArrives,
   rateMeaning,
   spreadMeaning,
@@ -204,19 +205,27 @@ describe("backlogShrinks and netFlowDetail agree", () => {
   });
 });
 
-describe("netPaceEstimate", () => {
-  it("says how many weeks the backlog takes at the net pace", () => {
-    expect(netPaceEstimate(225, 64, 70.5)).toBe("At this period's net pace, about 35 weeks.");
-    expect(netPaceEstimate(3, 64, 70)).toBe("At this period's net pace, about 1 week.");
+describe("netPace", () => {
+  const today = new Date("2026-12-08T12:00:00Z");
+
+  it("gives the weeks and the month the backlog takes at the net pace", () => {
+    expect(netPace(225, 64, 70.5, today)).toEqual({ weeks: 35, date: "~Aug 2027" });
+    expect(netPace(3, 64, 70, today)).toEqual({ weeks: 1, date: "~Dec 2026" });
   });
 
   it("is null when arrivals are low, nothing remains, a rate is unknown, or the net is too small", () => {
-    expect(netPaceEstimate(225, 30, 70)).toBeNull();
-    expect(netPaceEstimate(0, 64, 70)).toBeNull();
-    expect(netPaceEstimate(null, 64, 70)).toBeNull();
-    expect(netPaceEstimate(225, null, 70)).toBeNull();
-    expect(netPaceEstimate(225, 64, null)).toBeNull();
-    expect(netPaceEstimate(225, 70, 70.2)).toBeNull();
-    expect(netPaceEstimate(225, 0, 0)).toBeNull();
+    expect(netPace(225, 30, 70, today)).toBeNull();
+    expect(netPace(0, 64, 70, today)).toBeNull();
+    expect(netPace(null, 64, 70, today)).toBeNull();
+    expect(netPace(225, null, 70, today)).toBeNull();
+    expect(netPace(225, 64, null, today)).toBeNull();
+    expect(netPace(225, 70, 70.2, today)).toBeNull();
+    expect(netPace(225, 0, 0, today)).toBeNull();
+  });
+
+  it("captions the weeks", () => {
+    expect(netPaceCaption({ weeks: 1, date: "~Dec 2026" })).toBe(
+      "at this period's net pace, about 1 week",
+    );
   });
 });

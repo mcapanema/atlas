@@ -1,4 +1,5 @@
 import { formatDay } from "@/lib/dates";
+import type { NetPace } from "@/lib/meaning";
 
 type ForecastLine = {
   forecastP85: string | null;
@@ -10,14 +11,9 @@ type ForecastLine = {
   lowConfidence?: boolean;
   /** The forecast has nothing left to forecast: no date, no caveat. */
   nothingRemaining?: boolean;
-  /** The net-pace sentence, appended to the dated line (not the won't-clear one). */
-  estimate?: string | null;
+  /** The net-pace month, appended to the dated line (not the won't-clear one). */
+  netPace?: NetPace | null;
 };
-
-/** The estimate as a parenthetical clause: lower-cased, no final full stop. */
-function estimateClause(estimate: string | null | undefined): string | null {
-  return estimate ? estimate.replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase()) : null;
-}
 
 /** The forecast's line, or null when there is nothing to say. */
 function forecastLine(p: ForecastLine): string | null {
@@ -25,14 +21,14 @@ function forecastLine(p: ForecastLine): string | null {
   if (!p.forecastP85) return null;
   const low = p.lowConfidence ? "low confidence" : null;
   if (p.forecastClears !== false) {
-    const estimate = estimateClause(p.estimate);
-    const notes = [estimate, low].filter(Boolean);
-    const date = estimate ? `${p.forecastP85} if nothing new arrives` : p.forecastP85;
-    return `Forecast P85: ${date}${notes.length ? ` (${notes.join("; ")})` : ""}`;
+    const pace = p.netPace
+      ? ` if nothing new arrives · ${p.netPace.date} at this period's net pace`
+      : "";
+    return `P85 finish: ${p.forecastP85}${pace}${low ? " (low confidence)" : ""}`;
   }
   const pace = p.ranged ? "the selected range's pace" : "this pace";
   const caveats = [`${p.forecastP85} only if nothing new arrives`, low].filter(Boolean);
-  return `Forecast P85: won't clear at ${pace} (${caveats.join("; ")})`;
+  return `P85 finish: won't clear at ${pace} (${caveats.join("; ")})`;
 }
 
 /** A paste-ready status note: team and period, the headline, then health and forecast when known. */
@@ -64,7 +60,7 @@ export function pageSummary(i: {
   clears: boolean | null;
   ranged: boolean;
   lowConfidence: boolean;
-  estimate: string | null;
+  netPace: NetPace | null;
 }): string | null {
   if (!i.headline) return null;
   const { score, band } = i.health ?? { score: null, band: null };
@@ -79,6 +75,6 @@ export function pageSummary(i: {
     ranged: i.ranged,
     lowConfidence: i.lowConfidence,
     nothingRemaining: i.forecast?.remaining === 0,
-    estimate: i.estimate,
+    netPace: i.netPace,
   });
 }

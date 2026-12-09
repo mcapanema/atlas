@@ -19,9 +19,9 @@ import {
 } from "@/lib/readings";
 import { basisDays } from "@/lib/teamSystem";
 import { firstSentence } from "@/lib/firstSentence";
-import { NO_NEW_WORK, REMAINING_HELP, WONT_CLEAR } from "@/lib/meaning";
+import { NO_NEW_WORK, WONT_CLEAR, type NetPace } from "@/lib/meaning";
 import { ChartCard, ChartEmpty } from "./ChartCard";
-import { InfoButton } from "./InfoButton";
+import { FinishDates } from "./FinishDates";
 import { QuerySection } from "./QuerySection";
 
 const WONT_CLEAR_RANGED = "Won't clear at the selected range's pace";
@@ -41,29 +41,6 @@ const REASON: Record<Exclude<ForecastConfidenceReason, "few-evaluated">, string>
 
 function methodHelp(days: number, trials: number): string {
   return `Runs ${trials.toLocaleString("en-US")} simulations of the remaining work. Each simulated day draws a completion count from this scope's actual daily throughput over its last ${days} days of history (the team's forecast history, set in Metric rules; shorter for a young scope), zero-throughput days included. Each bar is how many simulations finished on that date; the dashed lines mark P50 and P85.`;
-}
-
-function Date3({
-  label,
-  help,
-  iso,
-  note,
-}: {
-  label: string;
-  help: string;
-  iso: string;
-  note?: string | null;
-}) {
-  return (
-    <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
-      <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-        {label}
-        <InfoButton label={label} help={[help]} />
-      </dt>
-      <dd className="font-mono text-xl font-medium tabular-nums">{formatDay(iso)}</dd>
-      {note ? <dd className="text-sm text-muted-foreground">{note}</dd> : null}
-    </div>
-  );
 }
 
 /** The hit rate shows only with trust; too few evaluated is said once, in the low-confidence note. */
@@ -226,9 +203,9 @@ function Explore({ children }: { children: ReactNode }) {
   );
 }
 
-/** The estimate describes the real backlog, so a what-if or an empty backlog drops it. */
-function estimateNote(estimate: string | null | undefined, remaining: number, assumed?: number) {
-  return assumed === undefined && remaining > 0 ? estimate : null;
+/** The net pace describes the real backlog, so a what-if or an empty backlog drops it. */
+function shownNetPace(netPace: NetPace | null | undefined, remaining: number, assumed?: number) {
+  return assumed === undefined && remaining > 0 ? (netPace ?? null) : null;
 }
 
 function Body({
@@ -244,12 +221,12 @@ function Body({
   target,
   onTarget,
   netNote,
-  estimate,
+  netPace,
   clears,
   ranged,
 }: {
   netNote?: string | null;
-  estimate?: string | null;
+  netPace?: NetPace | null;
   clears?: boolean | null;
   ranged?: boolean;
   forecast: Forecast;
@@ -272,6 +249,7 @@ function Body({
     windowDays: days,
   });
   const { completion } = forecast;
+  const pace = shownNetPace(netPace, forecast.remaining, assumed);
   if (!completion) return <ChartEmpty>Not enough delivery history to forecast.</ChartEmpty>;
   const confidence = forecastConfidence(forecast, accuracy, new Date());
   const completions = history.data
@@ -289,31 +267,7 @@ function Body({
           {ranged ? WONT_CLEAR_RANGED : WONT_CLEAR}. The dates below assume nothing new arrives.
         </p>
       ) : null}
-      <dl className="flex flex-wrap gap-x-8 gap-y-4">
-        <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
-          <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-            Remaining
-            <InfoButton label="Remaining" help={[REMAINING_HELP]} />
-          </dt>
-          <dd className="font-mono text-xl font-medium tabular-nums">{forecast.remaining}</dd>
-        </div>
-        <Date3
-          label="P50 finish"
-          help="Half the simulations finished by this date."
-          iso={completion.p50_date}
-        />
-        <Date3
-          label="P85 finish"
-          help="85% of simulations finished by then. The date to commit to."
-          iso={completion.p85_date}
-          note={estimateNote(estimate, forecast.remaining, assumed)}
-        />
-        <Date3
-          label="P95 finish"
-          help="95% of simulations finished by then."
-          iso={completion.p95_date}
-        />
-      </dl>
+      <FinishDates remaining={forecast.remaining} completion={completion} pace={pace} />
       <AssumedNote real={real} draft={draft} onDraft={onDraft} assumed={assumed} busy={busy} />
       {netNote && forecast.remaining > 0 ? (
         <p className="text-sm text-muted-foreground">
@@ -357,12 +311,12 @@ export function ForecastSection({
   filters,
   forecast,
   netNote,
-  estimate,
+  netPace,
   clears,
   ranged,
 }: {
-  /** The net-pace estimate for the P85 date, when worth saying. */
-  estimate?: string | null;
+  /** The net-pace month beside the P85 date, when worth saying. */
+  netPace?: NetPace | null;
   /** A custom range is selected: the pace is that range's. */
   ranged?: boolean;
   /** False when the backlog isn't shrinking at this pace, so the dates are conditional. */
@@ -409,7 +363,7 @@ export function ForecastSection({
               target={target}
               onTarget={setTarget}
               netNote={netNote}
-              estimate={estimate}
+              netPace={netPace}
               clears={clears}
               ranged={ranged}
             />

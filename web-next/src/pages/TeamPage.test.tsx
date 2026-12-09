@@ -374,7 +374,7 @@ describe("TeamPage", () => {
     show("/teams?team=t1");
     fireEvent.click(await screen.findByRole("button", { name: "Copy summary" }));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
-    expect(writeText.mock.calls[0][0]).toContain("Forecast P85:");
+    expect(writeText.mock.calls[0][0]).toContain("P85 finish:");
     // Same data, but the forecast now fails: its stale answer must not be copied.
     const ok = real.getMockImplementation();
     if (!ok) throw new Error("stubApi installs an implementation");

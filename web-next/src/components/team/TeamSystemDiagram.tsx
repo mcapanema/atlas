@@ -10,7 +10,8 @@ import { formatDay } from "../../lib/dates";
 import {
   backlogShrinks,
   forecastMeaning,
-  netPaceEstimate,
+  netPaceCaption,
+  type NetPace,
   onlyIfNothingArrives,
   rateMeaning,
   REMAINING_SHORT,
@@ -157,10 +158,10 @@ function Stage({ s, ranged, minSample }: { s: StageReading; ranged: boolean; min
 
 /** The net-pace estimate is stated only where a date is shown. */
 function shownOnlyWithDate(
-  detail: string | null,
+  pace: NetPace | null,
   node: { date: string | null; remaining: number | null; failed: boolean },
-): string | null {
-  return !node.failed && node.remaining !== 0 && node.date !== null ? detail : null;
+): NetPace | null {
+  return !node.failed && node.remaining !== 0 && node.date !== null ? pace : null;
 }
 
 function forecastSentence(f: {
@@ -188,20 +189,34 @@ function ForecastDate({
   remaining,
   basisDays,
   clears,
-  estimate,
+  netPace,
 }: {
   date: string;
   remaining: number | null;
   basisDays: number | null;
   clears: boolean | null;
-  estimate: string | null;
+  netPace: NetPace | null;
 }) {
   const wontClear = clears === false;
   return (
     <>
-      {wontClear ? <p className="text-sm font-medium">{WONT_CLEAR}</p> : <Figure>{date}</Figure>}
+      {wontClear ? (
+        <p className="text-sm font-medium">{WONT_CLEAR}</p>
+      ) : (
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <div className="flex flex-col gap-1">
+            <Figure>{date}</Figure>
+            {netPace ? <Sub>if nothing new arrives</Sub> : null}
+          </div>
+          {netPace ? (
+            <div className="flex flex-col gap-1">
+              <Figure>{netPace.date}</Figure>
+              <Sub>{netPaceCaption(netPace)}</Sub>
+            </div>
+          ) : null}
+        </div>
+      )}
       {forecastSentence({ date, remaining, basisDays, wontClear })}
-      {estimate ? <Sub wide>{estimate}</Sub> : null}
       <a href="#now" className="link inline-flex items-center text-xs max-sm:min-h-11">
         Forecast details
       </a>
@@ -214,7 +229,7 @@ function Forecast({
   remaining,
   basisDays,
   confidence,
-  estimate: estimateIfAny,
+  netPace: paceIfAny,
   clears,
   failure,
 }: {
@@ -222,12 +237,12 @@ function Forecast({
   remaining: number | null;
   basisDays: number | null;
   confidence?: ForecastConfidence;
-  estimate: string | null;
+  netPace: NetPace | null;
   clears: boolean | null;
   failure?: Failure;
 }) {
   const shown = { date, remaining, failed: !!failure };
-  const estimate = shownOnlyWithDate(estimateIfAny, shown);
+  const netPace = shownOnlyWithDate(paceIfAny, shown);
   let body: ReactNode;
   if (failure) body = <LoadFailed failure={failure} />;
   else if (remaining === 0)
@@ -241,14 +256,14 @@ function Forecast({
         remaining={remaining}
         basisDays={basisDays}
         clears={clears}
-        estimate={estimate}
+        netPace={netPace}
       />
     );
   }
   return (
     <Node
       wide
-      label="Forecast P85"
+      label="P85 finish"
       help={REMAINING_SHORT}
       badges={confidence?.level === "low" ? ["Low confidence"] : undefined}
     >
@@ -267,9 +282,11 @@ export function TeamSystemDiagram({
   bugsFailure,
   forecastFailure,
   confidence,
+  netPace = null,
 }: {
   system: TeamSystem;
   rangeEnd?: string | null;
+  netPace?: NetPace | null;
   confidence?: ForecastConfidence;
   bugsFailure?: Failure;
   forecastFailure?: Failure;
@@ -316,11 +333,7 @@ export function TeamSystemDiagram({
           remaining={system.forecastRemaining}
           basisDays={system.forecastBasisDays}
           confidence={confidence}
-          estimate={netPaceEstimate(
-            system.forecastRemaining,
-            system.arrivalsPerWeek,
-            system.completionsPerWeek,
-          )}
+          netPace={netPace}
           clears={backlogShrinks(system.arrivalsPerWeek, system.completionsPerWeek)}
           failure={forecastFailure}
         />

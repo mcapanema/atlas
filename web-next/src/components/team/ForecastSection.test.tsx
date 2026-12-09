@@ -1,10 +1,11 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useForecast } from "@/api/forecasts";
 import { jsonResponse, requestUrl } from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
+import type { NetPace } from "@/lib/meaning";
 import { ForecastSection } from "./ForecastSection";
 
 const DAY = 86_400_000;
@@ -44,9 +45,9 @@ function Harness({
   netNote,
   clears,
   ranged,
-  estimate,
+  netPace,
 }: {
-  estimate?: string | null;
+  netPace?: NetPace | null;
   netNote?: string | null;
   clears?: boolean | null;
   ranged?: boolean;
@@ -60,7 +61,7 @@ function Harness({
       netNote={netNote}
       clears={clears}
       ranged={ranged}
-      estimate={estimate}
+      netPace={netPace}
     />
   );
 }
@@ -71,7 +72,7 @@ function show(
   netNote?: string | null,
   clears?: boolean | null,
   ranged?: boolean,
-  estimate?: string | null,
+  netPace?: NetPace | null,
 ) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
@@ -96,9 +97,11 @@ function show(
     return jsonResponse({}, 404);
   });
   return renderWithClient(
-    <Harness netNote={netNote} clears={clears} ranged={ranged} estimate={estimate} />,
+    <Harness netNote={netNote} clears={clears} ranged={ranged} netPace={netPace} />,
   );
 }
+
+const PACE: NetPace = { weeks: 35, date: "~Aug 2027" };
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -177,11 +180,28 @@ describe("ForecastSection", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the net-pace estimate under the P85 date", async () => {
-    const line = "At this period's net pace, about 35 weeks.";
-    show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, line);
-    expect(await screen.findByText(line)).toBeInTheDocument();
-    expect(screen.getByText("P85 finish").closest("div")).toContainElement(screen.getByText(line));
+  it("shows the net-pace month as its own figure beside the P85 date", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, PACE);
+    const month = await screen.findByText("~Aug 2027");
+    expect(month.tagName).toBe("DD");
+    expect(screen.getByText("At net pace").closest("dl")).toContainElement(month);
+    expect(screen.getByText("At this period's net pace, about 35 weeks")).toBeInTheDocument();
+    expect(screen.getByText("if nothing new arrives")).toBeInTheDocument();
+  });
+
+  it("drops the net-pace figure under a what-if or with nothing remaining", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, PACE);
+    const input = await screen.findByLabelText("Assume remaining items");
+    expect(screen.getByText("At net pace")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "100" } });
+    await waitFor(() => expect(screen.queryByText("At net pace")).not.toBeInTheDocument());
+    expect(screen.queryByText("~Aug 2027")).not.toBeInTheDocument();
+  });
+
+  it("shows no net-pace figure when nothing remains", async () => {
+    show({ ...forecast(ago(2)), remaining: 0 }, accuracy(12, 0.82), null, true, false, PACE);
+    await screen.findByText("Remaining");
+    expect(screen.queryByText("At net pace")).not.toBeInTheDocument();
   });
 
   it("shows no net note when nothing remains", async () => {

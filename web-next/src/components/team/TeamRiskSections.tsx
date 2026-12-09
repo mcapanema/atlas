@@ -7,6 +7,7 @@ import { AgingWorkSection } from "@/components/team/AgingWorkSection";
 import { ChartGroup } from "@/components/team/ChartCard";
 import { ForecastSection } from "@/components/team/ForecastSection";
 import { QuerySection } from "@/components/team/QuerySection";
+import type { NetPace } from "@/lib/meaning";
 import { itemFilters } from "@/lib/metricsFilters";
 
 /**
@@ -19,12 +20,12 @@ export function TeamRiskSections({
   order,
   forecast,
   netNote,
-  estimate,
+  netPace,
   clears,
   ranged,
 }: {
-  /** Net-pace estimate for the forecast's P85 date, when worth saying. */
-  estimate?: string | null;
+  /** Net-pace month beside the forecast's P85 date, when worth saying. */
+  netPace?: NetPace | null;
   /** A custom range is selected: say these cards ignore it. */
   ranged: boolean;
   /** False when the backlog isn't shrinking at this pace. */
@@ -55,7 +56,7 @@ export function TeamRiskSections({
         filters={items}
         forecast={forecast}
         netNote={netNote}
-        estimate={estimate}
+        netPace={netPace}
         clears={clears}
         ranged={ranged}
       />
