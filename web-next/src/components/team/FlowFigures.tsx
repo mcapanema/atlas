@@ -244,7 +244,7 @@ export function FlowFigures({
   const meta = { metrics, compare };
   const noWaits = flowEfficiencyReading(metrics, stateTimes).kind === "not-measured";
   return (
-    <section aria-label="Flow figures" className="flex flex-col gap-4">
+    <section aria-label="Flow" className="flex flex-col gap-4">
       <div>
         <SectionHeading>Flow</SectionHeading>
         <p className="text-sm text-muted-foreground">{subLine(view, days)}</p>

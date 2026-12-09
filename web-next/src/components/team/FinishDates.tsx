@@ -36,13 +36,7 @@ export function FinishDates({
 }) {
   return (
     <dl className="flex flex-wrap gap-x-8 gap-y-4">
-      <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
-        <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-          Remaining
-          <InfoButton label="Remaining" help={[REMAINING_HELP]} />
-        </dt>
-        <dd className="figure">{remaining}</dd>
-      </div>
+      <Date3 label="Remaining" help={REMAINING_HELP} value={String(remaining)} />
       <Date3
         label="P50 finish"
         help="Half the simulations finished by this date."

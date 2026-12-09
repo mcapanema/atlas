@@ -56,6 +56,11 @@ export function forecastMeaning(remaining: number, basisDays: number): string {
   return `85% chance the ${remainingItems(remaining)} done by then if nothing new arrives, based on ${lastDays(basisDays)}.`;
 }
 
+/** forecastMeaning without the clause, for beside a date already captioned "if nothing new arrives". */
+export function forecastMeaningCaptioned(remaining: number, basisDays: number): string {
+  return `85% chance the ${remainingItems(remaining)} done by then, based on ${lastDays(basisDays)}.`;
+}
+
 export const WONT_CLEAR = "Won't clear at this pace";
 
 /** The forecast date worded as conditional, for a backlog that isn't shrinking. */

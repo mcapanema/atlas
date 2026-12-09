@@ -26,7 +26,7 @@ export interface TeamSystem {
   forecastP85: string | null;
   /** Items the forecast counts; 0 means nothing is left to forecast. Null without a forecast. */
   forecastRemaining: number | null;
-  /** Items in progress now (Flow figures' WIP): the total the stage counts are placed out of. */
+  /** Items in progress now (Flow's WIP): the total the stage counts are placed out of. */
   wip: number;
   /** Days of throughput history the forecast replays; null without a forecast. */
   forecastBasisDays: number | null;

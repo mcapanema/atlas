@@ -77,9 +77,9 @@ export function TeamMetricSections({
         </QuerySection>
       </div>
       <div id="flow" className="scroll-mt-16">
-        <QuerySection title="Flow figures" query={metrics}>
+        <QuerySection title="Flow" query={metrics}>
           {(m) => (
-            <QuerySection title="Flow figures" query={stateTimes}>
+            <QuerySection title="Flow" query={stateTimes}>
               {(st) => (
                 <FlowFigures
                   metrics={m}

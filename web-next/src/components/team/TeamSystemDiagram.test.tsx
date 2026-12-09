@@ -194,6 +194,7 @@ describe("TeamSystemDiagram", () => {
     expect(button).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(screen.getByText(REMAINING_SHORT)).toBeVisible();
+    expect(screen.getByText("85% of simulations finished by then.")).toBeVisible();
     await user.keyboard("{Escape}");
     expect(screen.queryByText(REMAINING_SHORT)).toBeNull();
     expect(button).toHaveFocus();
@@ -319,6 +320,10 @@ it("a near-tie shows both answers as figures", () => {
   expect(within(node).getByText("if nothing new arrives")).toBeInTheDocument();
   expect(within(node).getByText("at this period's net pace, about 35 weeks")).toBeInTheDocument();
   expect(node.textContent).not.toContain("Forecast P85");
+  expect(node.textContent?.match(/if nothing new arrives/g)).toHaveLength(1);
+  expect(node.textContent).toContain(
+    "85% chance the 225 remaining items are done by then, based on the last 90 days.",
+  );
 });
 
 it("won't clear, nothing remaining or failed: no net-pace figure", () => {

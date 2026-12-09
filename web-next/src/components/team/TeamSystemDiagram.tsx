@@ -9,6 +9,8 @@ import { formatDay } from "../../lib/dates";
 import {
   backlogShrinks,
   forecastMeaning,
+  forecastMeaningCaptioned,
+  NET_PACE_HELP,
   netPaceCaption,
   type NetPace,
   onlyIfNothingArrives,
@@ -69,7 +71,7 @@ function Node({
   children,
 }: {
   label: string;
-  help?: string;
+  help?: string[];
   badges?: Array<{ text: string; variant: "watch" | "outline" }>;
   /** A chevron before the card, from `sm` up: work flows into this node from the one before. */
   arrow?: boolean;
@@ -93,7 +95,7 @@ function Node({
         <CardContent className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-xs wrap-anywhere text-muted-foreground">{label}</span>
-            {help ? <InfoButton label={label} help={[help]} /> : null}
+            {help ? <InfoButton label={label} help={help} /> : null}
             {badges?.map((b) => (
               <Badge key={b.text} variant={b.variant} size="wrap">
                 {b.text}
@@ -175,6 +177,7 @@ function forecastSentence(f: {
   remaining: number | null;
   basisDays: number | null;
   wontClear: boolean;
+  captioned: boolean;
 }): ReactNode {
   if (f.remaining !== null && f.basisDays !== null) {
     const { remaining, basisDays } = f;
@@ -182,7 +185,7 @@ function forecastSentence(f: {
       <Sub wide>
         {f.wontClear
           ? onlyIfNothingArrives(remaining, basisDays, f.date)
-          : forecastMeaning(remaining, basisDays)}
+          : (f.captioned ? forecastMeaningCaptioned : forecastMeaning)(remaining, basisDays)}
       </Sub>
     );
   }
@@ -222,7 +225,7 @@ function ForecastDate({
           ) : null}
         </div>
       )}
-      {forecastSentence({ date, remaining, basisDays, wontClear })}
+      {forecastSentence({ date, remaining, basisDays, wontClear, captioned: netPace !== null })}
       <a href="#now" className="link inline-flex items-center text-xs max-sm:min-h-11">
         Forecast details
       </a>
@@ -270,7 +273,11 @@ function Forecast({
     <Node
       wide
       label="P85 finish"
-      help={REMAINING_SHORT}
+      help={[
+        "85% of simulations finished by then.",
+        REMAINING_SHORT,
+        ...(netPace ? [NET_PACE_HELP] : []),
+      ]}
       badges={
         confidence?.level === "low" ? [{ text: "Low confidence", variant: "watch" }] : undefined
       }

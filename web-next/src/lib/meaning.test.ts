@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   backlogShrinks,
   forecastMeaning,
+  forecastMeaningCaptioned,
   netFlowDetail,
   netPace,
   netPaceCaption,
@@ -76,6 +77,17 @@ describe("stageMeaning", () => {
   it("counts at the range end under a custom range", () => {
     expect(stageMeaning({ ...stage, isWait: false, isBottleneck: false }, true)).toBe(
       "of in-progress time · typical time here 20h 48m · 8 here at range end",
+    );
+  });
+});
+
+describe("forecastMeaningCaptioned", () => {
+  it("drops the clause the date's caption already says", () => {
+    expect(forecastMeaningCaptioned(227, 90)).toBe(
+      "85% chance the 227 remaining items are done by then, based on the last 90 days.",
+    );
+    expect(forecastMeaningCaptioned(1, 1)).toBe(
+      "85% chance the 1 remaining item is done by then, based on the last 1 day.",
     );
   });
 });

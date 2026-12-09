@@ -217,13 +217,13 @@ describe("TeamPage", () => {
   it("keeps the last reading on screen, marked busy, while a new filter loads", async () => {
     stubApi({ hanging: "types=bug" });
     const { container } = show("/teams?team=t1");
-    expect(await screen.findByRole("region", { name: "Flow figures" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Flow" })).toBeInTheDocument();
     const body = container.querySelector("[aria-busy]");
     expect(body).toHaveAttribute("aria-busy", "false");
     fireEvent.click(screen.getByRole("button", { name: /^Work item types/ }));
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Bug" }));
     await waitFor(() => expect(body).toHaveAttribute("aria-busy", "true"));
-    expect(screen.getByRole("region", { name: "Flow figures" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Flow" })).toBeInTheDocument();
   });
 
   it("labels the type and state filters with their name and current choice", async () => {
@@ -395,6 +395,41 @@ describe("TeamPage", () => {
     vi.unstubAllGlobals();
   });
 
+  it("wires a near-tie's net pace into the diagram, the forecast card and the summary", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    stubApi({
+      shrinking: true,
+      forecast: {
+        window_start: "2026-09-06T00:00:00Z",
+        window_end: "2026-12-05T00:00:00Z",
+        remaining: 40,
+        iterations: [],
+        confidence: 0.8,
+        last_completed_at: null,
+        completion: {
+          trials: 1000,
+          p50_date: "2026-12-20T00:00:00Z",
+          p75_date: "2026-12-28T00:00:00Z",
+          p85_date: "2027-01-12T00:00:00Z",
+          p95_date: "2027-01-20T00:00:00Z",
+          outcomes: [{ days: 15, trials: 200 }],
+        },
+      },
+    });
+    show("/teams?team=t1");
+    const diagram = await screen.findByRole("list", { name: "How work moves through the team" });
+    const pace = /^~[A-Z][a-z]{2} \d{4}$/;
+    expect(await within(diagram).findByText(pace)).toBeInTheDocument();
+    const card = (await screen.findByText("At net pace")).closest("dl");
+    expect(card).not.toBeNull();
+    expect(within(card as HTMLElement).getByText(pace)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Copy summary" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(writeText.mock.calls[0][0]).toContain("at this period's net pace");
+    vi.unstubAllGlobals();
+  });
+
   it("labels the default view's range with the window it names", async () => {
     stubApi({});
     show("/teams?team=t1");
@@ -419,7 +454,7 @@ describe("TeamPage", () => {
     const diagram = await screen.findByRole("list", { name: /how work moves/i });
     const health = await screen.findByRole("region", { name: "Health" });
     const dora = await screen.findByRole("region", { name: "DORA" });
-    const flow = await screen.findByRole("region", { name: "Flow figures" });
+    const flow = await screen.findByRole("region", { name: "Flow" });
     const follows = (a: Element, b: Element) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(diagram, health)).toBe(true);
@@ -430,8 +465,8 @@ describe("TeamPage", () => {
   it.each([
     ["/api/metrics/health", "Health", "DORA"],
     ["/api/metrics/dora", "DORA", "Health"],
-    ["/api/metrics?", "Flow figures", "Health"],
-    ["/api/metrics/state-times", "Flow figures", "Health"],
+    ["/api/metrics?", "Flow", "Health"],
+    ["/api/metrics/state-times", "Flow", "Health"],
   ])("keeps the other sections when %s fails", async (failing, title, other) => {
     stubApi({ failing });
     show("/teams?team=t1");
@@ -469,7 +504,7 @@ describe("TeamPage", () => {
       await waitFor(() =>
         expect(fetchSpy.mock.calls.some(([u]) => requestUrl(u).startsWith(stubbed))).toBe(true),
       );
-      const flow = await screen.findByRole("region", { name: "Flow figures" });
+      const flow = await screen.findByRole("region", { name: "Flow" });
       expect(await within(flow).findAllByRole("article")).toHaveLength(8);
       expect(within(flow).queryByText(/vs previous|couldn't load/)).toBeNull();
     },
