@@ -248,6 +248,23 @@ describe("FlowFigures", () => {
     ).toBeVisible();
   });
 
+  it("drops the 30-day percentile trends on a period shorter than 30 days", () => {
+    render(
+      <MemoryRouter>
+        <FlowFigures
+          metrics={flowMetricsFixture}
+          stateTimes={stateTimes(true)}
+          view={{ windowDays: 7 }}
+          phrase="in the last 7 days"
+          snapshots={SNAPSHOTS}
+        />
+      </MemoryRouter>,
+    );
+    // A 30-day line can't show a 7-day change, so beside "↑ 52%" it read as flat.
+    expect(within(tile("Lead time")).queryByRole("img")).toBeNull();
+    expect(within(tile("Lead time")).queryByText(/Lines: each day's/)).toBeNull();
+  });
+
   it("drops the percentile trends when type or state filters are on", () => {
     render(
       <MemoryRouter>

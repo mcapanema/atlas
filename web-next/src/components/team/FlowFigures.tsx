@@ -95,6 +95,9 @@ const TREND_BASIS = "Lines: each day's 30-day P50 and P85.";
 
 type SnapshotPair = "lead_time" | "cycle_time";
 
+/** Each snapshot's own window. */
+const SNAPSHOT_DAYS = 30;
+
 /**
  * P50 and P85 over the period from saved snapshots, each covering the 30 days before it. Hidden
  * when type or state filters are on: snapshots are taken without them.
@@ -106,6 +109,8 @@ function percentileTrend(
   view: MetricsFilters,
 ) {
   if (!snapshots || view.types?.length || view.excludeStates?.length) return undefined;
+  // A 30-day line can't show a shorter period's change: beside "↑ 52%" it read as flat.
+  if (periodDays(view) < SNAPSHOT_DAYS) return undefined;
   const from = metrics.window_start.slice(0, 10);
   const to = metrics.window_end.slice(0, 10);
   const points = snapshots.flatMap((s) => {
