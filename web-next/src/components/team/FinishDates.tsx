@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+
 import { formatDay } from "@/lib/dates";
 import { NET_PACE_HELP, REMAINING_HELP, netPaceCaption, type NetPace } from "@/lib/meaning";
 import type { Help } from "./InfoButton";
@@ -12,7 +15,23 @@ export const FINISH_HELP: readonly Help[] = [
   ["At net pace", NET_PACE_HELP],
 ];
 
-function Date3({ label, value, note }: { label: string; value: string; note?: string | null }) {
+/**
+ * Why Remaining is smaller than the open work the CFD shows: the remaining rules
+ * leave some open states out (Backlog, say). Null when nothing is left out.
+ */
+function leftOut(remaining: number, open: number | undefined): ReactNode {
+  if (open === undefined || open <= remaining) return null;
+  return (
+    <>
+      of {open} open; {open - remaining} left out by{" "}
+      <Link to="/metric-rules" className="link">
+        Metric rules
+      </Link>
+    </>
+  );
+}
+
+function Date3({ label, value, note }: { label: string; value: string; note?: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
       <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -27,8 +46,11 @@ export function FinishDates({
   completion,
   pace,
   actual,
+  open,
 }: {
   remaining: number;
+  /** Open items today, every open state: the CFD's To do plus In progress. */
+  open?: number;
   completion: { p50_date: string; p85_date: string; p95_date: string };
   pace: NetPace | null;
   /** The real backlog, when a what-if replaced it: the figure is then marked as assumed. */
@@ -40,7 +62,7 @@ export function FinishDates({
       <Date3
         label={assumed ? "Remaining (assumed)" : "Remaining"}
         value={String(remaining)}
-        note={assumed ? `Actual: ${actual}` : null}
+        note={assumed ? `Actual: ${actual}` : leftOut(remaining, open)}
       />
       <Date3 label="P50 finish" value={formatDay(completion.p50_date)} />
       <Date3

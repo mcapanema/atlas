@@ -89,7 +89,7 @@ function show(
         days: [
           { day: "2026-12-03", todo: 0, in_progress: 5, done: 40 },
           { day: "2026-12-04", todo: 0, in_progress: 5, done: 42 },
-          { day: "2026-12-05", todo: 0, in_progress: 5, done: 45 },
+          { day: "2026-12-05", ...today, done: 45 },
         ],
         buckets: [
           { start: "a", end: "2026-10-01T00:00:00Z", completed: 30 },
@@ -111,9 +111,33 @@ const PACE: NetPace = { weeks: 35, date: "~Aug 2027" };
 const FAN_LABEL =
   "Completion forecast: items finished so far, then the remaining items' finish dates as P15–P85 and P5–P95 bands around the median path. The P50, P85 and P95 dates are listed above it.";
 
-afterEach(() => vi.restoreAllMocks());
+// The CFD's last day: what is open today, before the remaining rules narrow it.
+let today = { todo: 0, in_progress: 5 };
+afterEach(() => {
+  vi.restoreAllMocks();
+  today = { todo: 0, in_progress: 5 };
+});
 
 describe("ForecastSection", () => {
+  it("says how many open items Remaining leaves out, and where that is set", async () => {
+    today = { todo: 120, in_progress: 10 };
+    show({ ...forecast(ago(2)), remaining: 23 }, accuracy(12, 0.82));
+    const figure = (await screen.findByText("Remaining")).closest("div")!;
+    await waitFor(() =>
+      expect(figure).toHaveTextContent("of 130 open; 107 left out by Metric rules"),
+    );
+    expect(within(figure).getByRole("link", { name: "Metric rules" })).toHaveAttribute(
+      "href",
+      "/metric-rules",
+    );
+  });
+
+  it("says nothing is left out when Remaining counts every open item", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    await screen.findByText("20 Dec 2026");
+    expect(screen.queryByText(/left out by/)).not.toBeInTheDocument();
+  });
+
   it("says its basis once: completions, its own 90 days whatever the period, and freshness", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
     expect(

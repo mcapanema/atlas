@@ -230,6 +230,12 @@ function WontClear({ ranged }: { ranged?: boolean }) {
   );
 }
 
+/** Every open item on the history's last day (the CFD's To do plus In progress). */
+function openToday(days: { todo: number; in_progress: number }[] | undefined) {
+  const last = days?.at(-1);
+  return last ? last.todo + last.in_progress : undefined;
+}
+
 /** The net pace describes the real backlog, so a what-if or an empty backlog drops it. */
 function shownNetPace(netPace: NetPace | null | undefined, remaining: number, assumed?: number) {
   return assumed === undefined && remaining > 0 ? (netPace ?? null) : null;
@@ -297,6 +303,7 @@ function Body({
         completion={completion}
         pace={pace}
         actual={assumed === undefined ? undefined : real}
+        open={openToday(history.data?.days)}
       />
       <ForecastFan fan={fan} label={FAN_LABEL} />
       {netNote && forecast.remaining > 0 ? (
