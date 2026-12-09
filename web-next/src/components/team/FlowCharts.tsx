@@ -6,7 +6,7 @@ import { BarSeries } from "@/components/charts/BarSeries";
 import { LineSeries } from "@/components/charts/LineSeries";
 import { swatchOf, type Series } from "@/components/charts/parts";
 import { Button } from "@/components/ui/button";
-import { cfdRows, throughputRows, throughputTitle, windowDomain, wipRows } from "@/lib/chartData";
+import { cfdRows, periodDomain, throughputRows, throughputTitle, wipRows } from "@/lib/chartData";
 import { firstSentence } from "@/lib/firstSentence";
 import { ChartCard, ChartEmpty, ChartGroup } from "./ChartCard";
 
@@ -22,7 +22,7 @@ const PHASES = [
 const DAILY_HELP =
   "Work items completed on each day of the window. Windows of 21 days or fewer bucket per day.";
 const CFD_HELP =
-  "How many items sat in each state on each day of the window; Done starts at 0 on the first day. Widening bands mean work arriving faster than it leaves. Turn a state off to read the others at a larger scale.";
+  "How many items sat in each state on each day of the period; Done counts from the day before it, so the first day shows that day's completions. Widening bands mean work arriving faster than it leaves. Turn a state off to read the others at a larger scale.";
 const WIP_HELP =
   "Items in progress at the end of each day. A rising line means work is being started faster than it is finished.";
 const WEEKLY_HELP =
@@ -78,7 +78,7 @@ function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLa
             label={label}
             data={cfdRows(history.days)}
             series={shown}
-            domain={windowDomain(history.window_start, history.window_end)}
+            domain={periodDomain(history.window_start, history.window_end)}
             yTitle="Items"
             legend={false}
           />
@@ -93,7 +93,7 @@ function CumulativeFlow({ history, chartLabel }: { history: FlowHistory; chartLa
  * The CFD and WIP share one date axis; throughput draws one band per bucket.
  */
 export function FlowCharts({ history, chartLabel }: { history: FlowHistory; chartLabel: string }) {
-  const domain = windowDomain(history.window_start, history.window_end);
+  const domain = periodDomain(history.window_start, history.window_end);
   const empty = history.days.length === 0;
   const throughputHelp = history.bucket_days === 1 ? DAILY_HELP : WEEKLY_HELP;
   return (

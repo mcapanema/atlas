@@ -85,7 +85,7 @@ export interface CfdRow {
  */
 export function cfdRows(days: DailyFlowCount[]): CfdRow[] {
   const base = days.length > 0 ? days[0].done : 0;
-  return days.map((d) => ({
+  return inPeriod(days).map((d) => ({
     t: dayStart(d.day),
     done: Math.max(0, d.done - base),
     inProgress: d.in_progress,
@@ -94,7 +94,20 @@ export function cfdRows(days: DailyFlowCount[]): CfdRow[] {
 }
 
 export function wipRows(days: DailyFlowCount[]) {
-  return days.map((d) => ({ t: dayStart(d.day), wip: d.in_progress }));
+  return inPeriod(days).map((d) => ({ t: dayStart(d.day), wip: d.in_progress }));
+}
+
+/**
+ * The history's days after the first: the window touches N+1 calendar days, and the first
+ * is the CFD's baseline, so the charts show the N days the period label names.
+ */
+function inPeriod(days: DailyFlowCount[]): DailyFlowCount[] {
+  return days.length > 1 ? days.slice(1) : days;
+}
+
+/** The daily charts' x domain: the period's N days, from the day after the window starts. */
+export function periodDomain(windowStart: string, windowEnd: string): XDomain {
+  return [dayStart(windowStart) + DAY_MS, dayStart(windowEnd)];
 }
 
 /** "Daily throughput" / "Weekly throughput": name the bucket; the card's chip names the window. */

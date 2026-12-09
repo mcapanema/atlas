@@ -1004,9 +1004,7 @@ describe("TeamPage window", () => {
       }
     }
     expect(
-      screen.getByText(
-        /^Based on \d+ completions in the last 90 days, not the period above/,
-      ),
+      screen.getByText(/^Based on \d+ completions in the last 90 days, not the period above/),
     ).toBeVisible();
     expect(screen.getByText(/^Started and not yet finished, as of today\./)).toBeVisible();
   }
