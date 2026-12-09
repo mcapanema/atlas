@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { healthFixture } from "@/test/fixtures";
@@ -9,6 +10,16 @@ describe("HealthStrip", () => {
     render(<HealthStrip health={healthFixture} days={30} />);
     const h = screen.getByRole("heading", { level: 2, name: "Health" });
     expect(h.closest('[data-slot="card"]')).toBeNull();
+  });
+
+  it("defines every component in the section's one popover, each by name", async () => {
+    render(<HealthStrip health={healthFixture} days={30} />);
+    expect(screen.getAllByRole("button", { name: /^About / })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "About Health" }));
+    const help = screen.getByRole("dialog", { name: "Health" });
+    expect(help).toHaveTextContent(/^Weighted average of the scored components/);
+    expect(within(help).getByText("Work not stuck:")).toHaveClass("font-medium");
+    expect(within(help).getByText("Predictability:")).toBeInTheDocument();
   });
 
   it("shows band word and each component reason", () => {

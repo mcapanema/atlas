@@ -24,7 +24,7 @@ import { basisDays } from "@/lib/teamSystem";
 import { firstSentence } from "@/lib/firstSentence";
 import { NO_NEW_WORK, WONT_CLEAR, type NetPace } from "@/lib/meaning";
 import { ChartCard, ChartEmpty } from "./ChartCard";
-import { FinishDates } from "./FinishDates";
+import { FINISH_HELP, FinishDates } from "./FinishDates";
 import { QuerySection } from "./QuerySection";
 
 const WONT_CLEAR_RANGED = "Won't clear at the selected range's pace";
@@ -399,7 +399,7 @@ export function ForecastSection({
           <ChartCard
             id="forecast"
             title="Completion forecast"
-            help={[help]}
+            help={[help, ...FINISH_HELP]}
             description={firstSentence(help)}
           >
             <Body

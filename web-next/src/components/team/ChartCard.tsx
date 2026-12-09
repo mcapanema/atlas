@@ -4,7 +4,7 @@ import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { InfoButton } from "./InfoButton";
+import { InfoButton, type Help } from "./InfoButton";
 
 /** One class per heading level, so the same level reads at the same size on every card. */
 // eslint-disable-next-line react-refresh/only-export-components -- a constant of class names shared with FlowFigures; it holds no state a hot reload could lose
@@ -37,7 +37,7 @@ export function ChartGroup({
   id?: string;
   description?: string;
   /** The title's definition, behind an info button like a card's. */
-  help?: string[];
+  help?: readonly Help[];
   /** The period the group covers, as a chip after the title. */
   window?: string;
   level?: 2 | 3;
@@ -79,7 +79,7 @@ export function ChartCard({
   title: string;
   /** Makes the card a link target, clear of the sticky section nav. */
   id?: string;
-  help: string[];
+  help: readonly Help[];
   description?: string;
   /** The period the card covers ("30d", a range, "Now"), as a chip after the title. */
   window?: string;

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -124,16 +124,18 @@ describe("ForecastSection", () => {
     expect(screen.queryByText(/90-day basis/)).not.toBeInTheDocument();
   });
 
-  it("defines Remaining and each finish date on click, not by title", async () => {
+  it("defines Remaining and each finish date in the card's one popover, each by name", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
-    await userEvent.click(await screen.findByRole("button", { name: "About Remaining" }));
-    expect(screen.getByRole("dialog", { name: "Remaining" })).toHaveTextContent(
-      /^Items not yet done or canceled that the forecast counts/,
+    await screen.findByText("P50 finish");
+    // One info button per card, not one per figure.
+    expect(screen.queryByRole("button", { name: "About Remaining" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "About Completion forecast" }));
+    const help = screen.getByRole("dialog", { name: "Completion forecast" });
+    expect(help).toHaveTextContent(
+      /Remaining: Items not yet done or canceled that the forecast counts/,
     );
-    await userEvent.click(screen.getByRole("button", { name: "About P50 finish" }));
-    expect(screen.getByRole("dialog", { name: "P50 finish" })).toHaveTextContent(
-      "Half the simulations finished by this date.",
-    );
+    expect(help).toHaveTextContent("P50 finish: Half the simulations finished by this date.");
+    expect(within(help).getByText("P85 finish:")).toHaveClass("font-medium");
     expect(document.querySelector("dt[title]")).toBeNull();
   });
 
