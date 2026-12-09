@@ -22,8 +22,11 @@ from that text; do not recompute them.
   It also lists each team's sprint length and each project's team ids, and
   the organization ids that org-level tools need.
 - **Match names exactly first.** An exact name match (any case) wins: use it
-  and name the team in the answer. One partial match only: use it and name
-  it. A name that matches no team, or partly matches several: show the
+  and name the team in the answer; if other names also contain the term,
+  name them too so the user can correct you. One partial match only: use
+  it and name it. Match teams against team lines and projects against
+  project lines; a project with the same word does not make a team name
+  ambiguous. A name that matches no team, or partly matches several: show the
   close matches and ask. Never guess an id.
 - `list_scopes` output is long (every project too). Call it once and keep
   the ids you need.
@@ -165,7 +168,7 @@ R = read-only, W = needs a read-write token, S = syncs data (any token).
 | `meeting_brief` | team_id \| project_id, window_days | R | One-call digest: flow, lead time, forecast, DORA, health, aging WIP |
 | `aging_wip` | team_id \| project_id | R | Every in-progress item with age, flagged over the aging line or blocked |
 | `list_work_items` | team_id \| project_id, limit, offset | R | Page through all items (id, state, type, title) |
-| `work_item` | work_item_id | R | One item: tracker link, labels, state timeline, blocked time |
+| `work_item` | work_item_id | R | One item: tracker link, labels, state timeline (when it has state events), blocked time |
 | `forecast` | team_id \| project_id, remaining, target_date, window_days | R | Monte Carlo completion dates; what-ifs for scope and target date |
 | `forecast_accuracy` | team_id \| project_id | R | How often past forecasts hit their p50 and p85 dates |
 | `flow_trend` | team_id \| project_id, window_days | R | Throughput per bucket over time, with the data date |

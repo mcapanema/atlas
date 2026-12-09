@@ -43,7 +43,10 @@ Read `get_metric_rules(team_id=...)` first; the answer is usually a rule.
 2. **An item marked blocked.** Atlas does not say which signal fired.
    Check the enabled `blocked_*` rules against what `work_item` shows: a
    label (`blocked_label_names`, `blocked_label_pattern`) or a state name
-   (`blocked_state_names`, `blocked_state_pattern`). If neither matches and
+   (`blocked_state_names`, `blocked_state_pattern`). The two `*_pattern`
+   rules are on/off switches for a built-in word match: block, blocked,
+   blocker(s), blocking, bloqueado/a(s), bloqueante(s), bloqueio(s), as a
+   whole word in any case. If neither matches and
    `blocked_by_relations` is on, it is a tracker "blocked by" relation:
    Atlas does not show relations, so name the blocking issue from the
    tracker's MCP server, or say you inferred it.
@@ -55,12 +58,18 @@ Read `get_metric_rules(team_id=...)` first; the answer is usually a rule.
    count as wait (for example review or deploy queues). Blocked time is a
    separate signal.
 5. **The item shows Done but is still in the list.** Read its `work_item`
-   timeline first. If a period after Done ends in `now` (for example moved
-   back to a deploy-wait state), the item went back to work: the
-   `move_back_ends_wip`, `done_then_reopened` and `wait_state_names` rules
-   apply, and the action is in the tracker. Only if the timeline ends at
-   Done, check the last sync (`get_sync_schedule`): the data may be stale.
-   If the state and the timeline still disagree, report both.
+   timeline first. If a period after Done ends in `now` (for example the
+   item went from Done to a deploy-wait state), Atlas counts it as open
+   again. If that state is in `wait_state_names`, its time is wait, not
+   work. The action is in the tracker: finish the step, or move the item
+   back to Done. Only if the timeline ends at Done, check the last sync
+   (`get_sync_schedule`): the data may be stale. If the state and the
+   timeline disagree and you cannot explain it, report both and say so.
+6. **The item has no state periods.** `work_item` prints only labels and
+   blocked time when Atlas has no state events for it (for example a
+   rolled-up parent). Quote the `aging_wip` age only, and say the timeline
+   is empty. Atlas shows no sub-issues, so a roll-up cause is an inference:
+   say so, or confirm it in the tracker.
 
 To change a rule, use `atlas-metric-rules`.
 
@@ -69,6 +78,9 @@ To change a rule, use `atlas-metric-rules`.
 One line per item, oldest first:
 
 `TEAM-123 (link) — assignee — state — 9.0 working days (line 4.0) — cause — suggested action`
+
+Use the state from `aging_wip`. If the `work_item` timeline ends in another
+state, give both ("Done in Atlas, Waiting for Deploy since 12-02").
 
 End with a count: how many items are over the line, how many blocked, and
 how many have no assignee.

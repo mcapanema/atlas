@@ -28,16 +28,22 @@ First resolve the team (Atlas URL or `list_scopes`), as `atlas-mcp` says.
    - WIP compared with the recent completion rate.
 4. Keep it to 10 bullets or fewer, ordered by what needs a decision in the
    meeting. For the "why" behind one stuck item, use `atlas-stuck-work`.
-5. Get keys with `work_item` only for the items you put on the agenda (about
-   10 at most).
-6. **When most WIP is over the line** (for example 70 of 76), do not list
-   items. Group them by pattern (same age, same assignee or none, same
-   title prefix), give one bullet per group, and recommend a board
-   clean-up. Say that `aging_wip` shows 50 items at most.
+5. Get keys with `work_item` only for single items you put on the agenda
+   (about 10 at most). A group needs no keys.
+6. **When most WIP is over the line** (for example 70 of 76), still call
+   `aging_wip`, but do not list items. Group them by pattern (same age, same
+   assignee or none, same title prefix), give one bullet per group, and
+   recommend a board clean-up. Say that `aging_wip` shows 50 items at most.
 7. **When ages look extreme** (months) or blocked time is 0 with flow
    efficiency 1.00, check `get_sync_schedule` and `get_metric_rules` before
    you blame the team: the data may be stale, or no blocked or wait signal
-   is set up.
+   is set up (`blocked_label_names`, `blocked_state_names`,
+   `wait_state_names` empty).
+
+Reading the brief: quote completions from its `completed=` line. Its health
+risk line counts items "blocked or aging" together; blocked time is its own
+line. The flow cycle-time p85 (brief window) and the aging line (aging
+history) are two different p85 values: name each with its window.
 
 ## Retrospective
 
