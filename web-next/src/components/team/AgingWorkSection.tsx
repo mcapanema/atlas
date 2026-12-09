@@ -49,9 +49,12 @@ function Marks({ item }: { item: AgingItem }) {
 
 function Row({ item, data, order }: { item: AgingItem; data: AgingWip; order: string[] }) {
   const past = flag(item, data.percentile);
-  const flagWord = past ? (
-    <BandWord tone={item.over_percentile ? "breach" : "watch"}>{past}</BandWord>
-  ) : null;
+  // Half of all items pass P50 by definition: a quiet word, the tone kept for the team percentile.
+  const flagWord = !past ? null : item.over_percentile ? (
+    <BandWord tone="breach">{past}</BandWord>
+  ) : (
+    <span className="text-xs text-muted-foreground">{past}</span>
+  );
   return (
     <TableRow>
       <TableCell variant="wrap">
@@ -91,7 +94,9 @@ function Row({ item, data, order }: { item: AgingItem; data: AgingWip; order: st
 export function AgingWorkSection({ data, order }: { data: AgingWip; order: string[] }) {
   const [all, setAll] = useState(false);
   const flagged = data.items.filter((i) => flag(i, data.percentile) !== null);
-  const initial = flagged.length > 0 ? flagged : data.items.slice(0, OLDEST_SHOWN);
+  const first = flagged.length > 0 ? flagged : data.items.slice(0, OLDEST_SHOWN);
+  // A toggle that reveals one row costs more than the row: show it.
+  const initial = data.items.length - first.length <= 1 ? data.items : first;
   const rows = all ? data.items : initial;
   return (
     <ChartCard

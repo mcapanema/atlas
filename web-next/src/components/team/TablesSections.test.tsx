@@ -76,6 +76,9 @@ describe("AgingWorkSection", () => {
     // Each appears twice: the desktop cell and the phone line.
     expect(screen.getAllByText("Past P85")).toHaveLength(2);
     expect(screen.getAllByText("Past P50")).toHaveLength(2);
+    // Half of all items pass P50 by definition: a quiet word, the tone kept for P85 and Blocked.
+    expect(screen.getAllByText("Past P50")[0]).toHaveClass("text-muted-foreground");
+    expect(screen.getAllByText("Past P85")[0]).toHaveClass("text-status-breach");
     expect(screen.getAllByText("Blocked")).toHaveLength(2);
     expect(screen.getAllByText("Bug")).toHaveLength(2);
   });
@@ -85,17 +88,18 @@ describe("AgingWorkSection", () => {
       item({ work_item_id: "a", title: "Flagged old", over_percentile: true }),
       item({ work_item_id: "b", title: "Fine one" }),
       item({ work_item_id: "c", title: "Median one", over_median: true }),
+      item({ work_item_id: "d", title: "Fine two" }),
     ];
     inRouter(<AgingWorkSection data={aging(items)} order={order} />);
     expect(screen.getByText("Flagged old")).toBeInTheDocument();
     expect(screen.getByText("Median one")).toBeInTheDocument();
     expect(screen.queryByText("Fine one")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show all 3" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Show all 4" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
-    expect(screen.getByRole("button", { name: "Show all 3" })).toHaveClass("border-border");
-    fireEvent.click(screen.getByRole("button", { name: "Show all 3" }));
+    expect(screen.getByRole("button", { name: "Show all 4" })).toHaveClass("border-border");
+    fireEvent.click(screen.getByRole("button", { name: "Show all 4" }));
     expect(screen.getByText("Fine one")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show flagged only" })).toHaveAttribute(
       "aria-expanded",
@@ -103,6 +107,16 @@ describe("AgingWorkSection", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Show flagged only" }));
     expect(screen.queryByText("Fine one")).not.toBeInTheDocument();
+  });
+
+  it("shows every row when the toggle would reveal only one", () => {
+    const items = [
+      item({ work_item_id: "a", title: "Flagged old", over_percentile: true }),
+      item({ work_item_id: "b", title: "Fine one" }),
+    ];
+    inRouter(<AgingWorkSection data={aging(items)} order={order} />);
+    expect(screen.getByText("Fine one")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Show/ })).not.toBeInTheDocument();
   });
 
   it("shows the 5 oldest with a toggle when nothing is flagged", () => {
