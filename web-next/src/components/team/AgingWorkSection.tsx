@@ -93,7 +93,9 @@ function Row({ item, data, order }: { item: AgingItem; data: AgingWip; order: st
 /** Items in progress, oldest first. No assignee column: aging is about the work, not a person. */
 export function AgingWorkSection({ data, order }: { data: AgingWip; order: string[] }) {
   const [all, setAll] = useState(false);
-  const flagged = data.items.filter((i) => flag(i, data.percentile) !== null);
+  // Up front: past the team percentile, or blocked. Past P50 alone is half of all items by
+  // definition, so it stays a quiet word in the full list.
+  const flagged = data.items.filter((i) => i.over_percentile || i.blocked);
   const first = flagged.length > 0 ? flagged : data.items.slice(0, OLDEST_SHOWN);
   // A toggle that reveals one row costs more than the row: show it.
   const initial = data.items.length - first.length <= 1 ? data.items : first;
@@ -124,7 +126,7 @@ export function AgingWorkSection({ data, order }: { data: AgingWip; order: strin
           <Button variant="outline" aria-expanded={all} onClick={() => setAll(!all)}>
             {all
               ? flagged.length > 0
-                ? "Show flagged only"
+                ? `Show only past P${data.percentile} or blocked`
                 : `Show ${OLDEST_SHOWN} oldest`
               : `Show all ${data.items.length}`}
           </Button>

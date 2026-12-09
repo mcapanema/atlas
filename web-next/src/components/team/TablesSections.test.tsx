@@ -83,29 +83,30 @@ describe("AgingWorkSection", () => {
     expect(screen.getAllByText("Bug")).toHaveLength(2);
   });
 
-  it("shows only flagged rows first, and all after the toggle", () => {
+  it("leads with the rows past P85 or blocked, and all after the toggle", () => {
     const items = [
       item({ work_item_id: "a", title: "Flagged old", over_percentile: true }),
       item({ work_item_id: "b", title: "Fine one" }),
-      item({ work_item_id: "c", title: "Median one", over_median: true }),
-      item({ work_item_id: "d", title: "Fine two" }),
+      item({ work_item_id: "c", title: "Stuck one", blocked: true }),
+      item({ work_item_id: "d", title: "Median one", over_median: true }),
+      item({ work_item_id: "e", title: "Fine two" }),
     ];
     inRouter(<AgingWorkSection data={aging(items)} order={order} />);
     expect(screen.getByText("Flagged old")).toBeInTheDocument();
-    expect(screen.getByText("Median one")).toBeInTheDocument();
+    expect(screen.getByText("Stuck one")).toBeInTheDocument();
+    // Half of all items pass P50 by definition: that alone doesn't earn a place up front.
+    expect(screen.queryByText("Median one")).not.toBeInTheDocument();
     expect(screen.queryByText("Fine one")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show all 4" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Show all 5" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
-    expect(screen.getByRole("button", { name: "Show all 4" })).toHaveClass("border-border");
-    fireEvent.click(screen.getByRole("button", { name: "Show all 4" }));
-    expect(screen.getByText("Fine one")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show flagged only" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Show flagged only" }));
+    expect(screen.getByRole("button", { name: "Show all 5" })).toHaveClass("border-border");
+    fireEvent.click(screen.getByRole("button", { name: "Show all 5" }));
+    expect(screen.getByText("Median one")).toBeInTheDocument();
+    const back = screen.getByRole("button", { name: "Show only past P85 or blocked" });
+    expect(back).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(back);
     expect(screen.queryByText("Fine one")).not.toBeInTheDocument();
   });
 
