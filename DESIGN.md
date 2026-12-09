@@ -235,8 +235,10 @@ Standard shadcn/ui components, restyled only through variants in
 
 ### Badges
 - **Watch:** amber text and border, for the bottleneck and low confidence.
-- **Secondary:** a filled Mist pill, for neutral markers such as "Holds
-  items longest".
+- **Secondary:** a filled Mist pill, for neutral markers such as "Longest
+  typical stay".
+- A badge names what it measures: "Bottleneck" is the largest share of
+  in-progress time, "Longest typical stay" the longest median per item.
 
 ### Cards / Containers
 - **Corner Style:** 14px.

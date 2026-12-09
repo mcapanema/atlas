@@ -156,7 +156,7 @@ function Stage({
 }) {
   const badges: Array<{ text: string; variant: "watch" | "secondary" }> = [];
   if (s.isBottleneck) badges.push({ text: "Bottleneck", variant: "watch" });
-  if (longest) badges.push({ text: "Holds items longest", variant: "secondary" });
+  if (longest) badges.push({ text: "Longest typical stay", variant: "secondary" });
   // Too few items: the share and median are noise, so only the count stays.
   if (s.items < minSample && badges.length === 0) {
     return (

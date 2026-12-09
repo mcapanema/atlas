@@ -523,13 +523,13 @@ describe("the stage that holds items longest", () => {
 
   it("is badged once, inside the slowest stage's card", () => {
     render(<TeamSystemDiagram system={{ ...base, stages: slow }} />);
-    expect(screen.getAllByText("Holds items longest")).toHaveLength(1);
-    expect(within(card("In Review")).getByText("Holds items longest")).toBeInTheDocument();
+    expect(screen.getAllByText("Longest typical stay")).toHaveLength(1);
+    expect(within(card("In Review")).getByText("Longest typical stay")).toBeInTheDocument();
   });
 
   it("is a filled pill like the Bottleneck badge, not an outlined box that reads as a field", () => {
     render(<TeamSystemDiagram system={{ ...base, stages: slow }} />);
-    const badge = screen.getByText("Holds items longest");
+    const badge = screen.getByText("Longest typical stay");
     expect(badge).toHaveClass("bg-secondary");
     expect(badge).not.toHaveClass("border-border");
   });
@@ -537,7 +537,7 @@ describe("the stage that holds items longest", () => {
   it("is not badged when every stage is below the floor", () => {
     const thin = slow.map((s) => ({ ...s, items: 1 }));
     render(<TeamSystemDiagram system={{ ...base, stages: thin }} />);
-    expect(screen.queryByText("Holds items longest")).not.toBeInTheDocument();
+    expect(screen.queryByText("Longest typical stay")).not.toBeInTheDocument();
   });
 
   it("sits beside the Bottleneck badge on a stage that is both", () => {
@@ -545,6 +545,6 @@ describe("the stage that holds items longest", () => {
     render(<TeamSystemDiagram system={{ ...base, stages: both }} />);
     const li = card("In Review");
     expect(within(li).getByText("Bottleneck")).toBeInTheDocument();
-    expect(within(li).getByText("Holds items longest")).toBeInTheDocument();
+    expect(within(li).getByText("Longest typical stay")).toBeInTheDocument();
   });
 });

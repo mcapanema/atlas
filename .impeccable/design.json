@@ -64,8 +64,8 @@
       "name": "Secondary Badge",
       "kind": "chip",
       "refersTo": "badge-secondary",
-      "description": "A neutral marker, such as Holds items longest.",
-      "html": "<span class=\"ds-badge-secondary\">Holds items longest</span>",
+      "description": "A neutral marker, such as Longest typical stay.",
+      "html": "<span class=\"ds-badge-secondary\">Longest typical stay</span>",
       "css": ".ds-badge-secondary { display: inline-flex; align-items: center; padding: 0 8px; height: 20px; background: var(--secondary, #f1f2f4); color: var(--secondary-foreground, #17181c); border-radius: 8px; font: 500 12px 'Figtree Variable', system-ui, sans-serif; }"
     },
     {
