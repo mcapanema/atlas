@@ -7,6 +7,7 @@ nothing outside this package sees a Linear payload.
 import logging
 from collections.abc import Mapping
 from datetime import datetime
+from itertools import pairwise
 from typing import Any
 
 from app.domain.events.entities import EventType
@@ -52,19 +53,48 @@ def history_incomplete(node: dict[str, Any]) -> bool:
     return bool(page_info.get("hasNextPage"))
 
 
-def _initial_state_type(node: dict[str, Any]) -> str | None:
-    """The Linear state type the issue was created in.
+def state_history_incomplete(node: dict[str, Any]) -> bool:
+    """Whether the issue's state spans are missing or still have an unfetched page."""
+    spans = node.get("stateHistory")
+    if not isinstance(spans, dict):
+        return True
+    page_info = spans.get("pageInfo") or {}
+    return bool(page_info.get("hasNextPage"))
 
-    History has no creation entry: the earliest transition's fromState is
-    the initial state; with no transitions the issue never left its current
-    one. Sorted by createdAt — Linear's history order isn't relied on.
+
+def _known_spans(node: dict[str, Any]) -> list[dict[str, Any]]:
+    """The issue's state spans whose workflow state still exists, oldest first.
+
+    A span of a deleted state (state null) is skipped: the move into the
+    next known state then starts at that state's own span.
     """
-    transitions = [e for e in node["history"]["nodes"] if e.get("toState") is not None]
-    if not transitions:
-        return str(node["state"]["type"])
-    earliest = min(transitions, key=lambda e: datetime.fromisoformat(e["createdAt"]))
-    from_state = earliest.get("fromState")
-    return str(from_state["type"]) if from_state else None
+    spans = (node.get("stateHistory") or {}).get("nodes") or []
+    known = [s for s in spans if s.get("state") is not None]
+    return sorted(known, key=lambda s: datetime.fromisoformat(s["startedAt"]))
+
+
+def _initial_state_type(node: dict[str, Any]) -> str | None:
+    """The Linear state type the issue was created in: its first known span's.
+
+    With no known span, the issue never left its current state.
+    """
+    spans = _known_spans(node)
+    state = spans[0]["state"] if spans else node["state"]
+    return str(state["type"])
+
+
+def _span_moves(node: dict[str, Any]) -> list[SourceEvent]:
+    """One move per span after the first, into its state at its start (ADR-0035).
+
+    Keyed by content, not the span id: the start and the issue fix the move.
+    """
+    spans = _known_spans(node)
+    events: list[SourceEvent] = []
+    for before, span in pairwise(spans):
+        external_id = f"{node['id']}:span:{span['startedAt']}"
+        occurred_at = datetime.fromisoformat(span["startedAt"])
+        events.extend(_move_events(external_id, occurred_at, before["state"], span["state"]))
+    return events
 
 
 # Events implied by the state type an issue was created in. Linear's history
@@ -132,6 +162,7 @@ def map_issue(node: dict[str, Any], label_names: Mapping[str, str] | None = None
         *_initial_events(node, created_at),
         *_born_label_events(node, created_at, names),
         *_born_parent_events(node, created_at),
+        *_span_moves(node),
     ]
     aliases = _blocker_aliases(node)
     for entry in history_nodes:
@@ -176,6 +207,7 @@ def map_issue(node: dict[str, Any], label_names: Mapping[str, str] | None = None
         url=node.get("url"),
         priority=_priority(node.get("priority")),
         iteration=_iteration(node),
+        replaces_moves=not state_history_incomplete(node),
     )
 
 
@@ -399,14 +431,17 @@ def _born_label_events(
     ]
 
 
-def _transition_events(entry: dict[str, Any], occurred_at: datetime) -> list[SourceEvent]:
-    to_state = entry.get("toState")
-    if to_state is None:
-        return []
-    from_state = entry.get("fromState")
+def _move_events(
+    external_id: str,
+    occurred_at: datetime,
+    from_state: dict[str, Any] | None,
+    to_state: dict[str, Any],
+) -> list[SourceEvent]:
+    """A state move with its state types; leaving a started state for a
+    non-started, non-completed one also emits a derived STOPPED."""
     events = [
         SourceEvent(
-            external_id=entry["id"],
+            external_id=external_id,
             type=_event_type(from_state, to_state),
             occurred_at=occurred_at,
             from_state=from_state["name"] if from_state else None,
@@ -423,7 +458,7 @@ def _transition_events(entry: dict[str, Any], occurred_at: datetime) -> list[Sou
         # Left progress without completing (moved back or canceled).
         events.append(
             SourceEvent(
-                external_id=f"{entry['id']}:stopped",
+                external_id=f"{external_id}:stopped",
                 type=EventType.STOPPED,
                 occurred_at=occurred_at,
             )
@@ -438,14 +473,13 @@ def map_history_entry(
 ) -> list[SourceEvent]:
     """One issue-history entry → 0..n SourceEvents.
 
-    State transitions (with their state types; leaving a started state for a
-    non-started, non-completed one also emits a derived STOPPED), raw label
-    changes, and blocked-side relation changes. Blocked is decided at read
-    time from these (ADR-0011).
+    Raw label changes, blocked-side relation changes and parent changes.
+    Blocked is decided at read time from these (ADR-0011). State moves come
+    from the state spans, not from here: Linear rewrites an entry in place
+    when changes come quickly, and a rewritten move is lost (ADR-0035).
     """
     occurred_at = datetime.fromisoformat(entry["createdAt"])
     return [
-        *_transition_events(entry, occurred_at),
         *_label_events(entry, occurred_at, label_names or {}),
         *_relation_events(entry, occurred_at, blocker_aliases or {}),
         *_parent_events(entry, occurred_at),

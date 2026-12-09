@@ -81,6 +81,10 @@ class SourceWorkItem:
     priority: WorkItemPriority | None = None
     # The item's current timebox in the source; None when unplanned.
     iteration: Iteration | None = None
+    # True when `events` hold every state move the source has for the item:
+    # the sync then deletes stored moves the source no longer returns
+    # (ADR-0035). False for a cut-short or truncated history.
+    replaces_moves: bool = False
 
 
 @dataclass(frozen=True)

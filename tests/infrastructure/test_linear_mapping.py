@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from app.domain.events.entities import EventType
-from app.domain.sync.source import SourcePerson
+from app.domain.sync.source import SourceEvent, SourcePerson
 from app.domain.work_items.entities import Iteration, StateType, WorkItemPriority
 from app.infrastructure.connectors.linear import mapping
 from app.infrastructure.connectors.linear.mapping import (
@@ -47,23 +47,52 @@ def _entry(
     }
 
 
-def test_history_entry_entering_started_is_started() -> None:
-    [event] = map_history_entry(_entry("backlog", "started", "Backlog", "In Progress"))
+CREATED_AT = "2026-07-01T10:00:00.000Z"
+MOVED_AT = "2026-07-02T09:00:00.000Z"
+
+
+def _spans(*spans: tuple[str, str, str | None], more: bool = False) -> dict[str, Any]:
+    """A stateHistory connection from (startedAt, state name, state type); type None = deleted."""
+    return {
+        "nodes": [
+            {"startedAt": at, "state": {"name": name, "type": kind} if kind else None}
+            for at, name, kind in spans
+        ],
+        "pageInfo": {"hasNextPage": more, "endCursor": "s1" if more else None},
+    }
+
+
+def _moves(
+    from_type: str, to_type: str, from_name: str = "From", to_name: str = "To"
+) -> list[SourceEvent]:
+    """The move (and STOPPED) events of an issue created in one state and moved once."""
+    node = {
+        **ISSUE_NODE,
+        "stateHistory": _spans((CREATED_AT, from_name, from_type), (MOVED_AT, to_name, to_type)),
+    }
+    return [
+        e for e in map_issue(node).events if e.to_state is not None or e.type is EventType.STOPPED
+    ]
+
+
+def test_move_entering_started_is_started() -> None:
+    [event] = _moves("backlog", "started", "Backlog", "In Progress")
 
     assert event.type is EventType.STARTED
     assert event.from_state == "Backlog"
     assert event.to_state == "In Progress"
     assert event.occurred_at == datetime(2026, 7, 2, 9, 0, tzinfo=UTC)
+    assert event.external_id == f"i1:span:{MOVED_AT}"
 
 
-def test_history_entry_within_started_is_state_changed() -> None:
-    [event] = map_history_entry(_entry("started", "started", "In Progress", "In Review"))
+def test_move_within_started_is_state_changed() -> None:
+    [event] = _moves("started", "started", "In Progress", "In Review")
 
     assert event.type is EventType.STATE_CHANGED
 
 
-def test_history_entry_entering_completed_is_completed() -> None:
-    [event] = map_history_entry(_entry("started", "completed"))
+def test_move_entering_completed_is_completed() -> None:
+    [event] = _moves("started", "completed")
 
     assert event.type is EventType.COMPLETED
 
@@ -113,6 +142,11 @@ ISSUE_NODE: dict[str, Any] = {
             },
         ]
     },
+    # Moves come from the spans; the h1 history entry above carries the same
+    # move and must not add a second one.
+    "stateHistory": _spans(
+        (CREATED_AT, "Backlog", "backlog"), (MOVED_AT, "In Progress", "started")
+    ),
 }
 
 
@@ -248,46 +282,34 @@ def test_map_issue_below_history_cap_does_not_warn(
     assert not caplog.records
 
 
-def test_history_entry_leaving_started_for_backlog_also_emits_stopped() -> None:
-    events = map_history_entry(_entry("started", "backlog", "In Progress", "Backlog"))
+def test_span_move_leaving_started_also_emits_stopped() -> None:
+    events = _moves("started", "backlog", "In Progress", "Backlog")
 
     assert [e.type for e in events] == [EventType.STATE_CHANGED, EventType.STOPPED]
-    assert events[1].external_id == "h1:stopped"
+    assert events[1].external_id == f"i1:span:{MOVED_AT}:stopped"
     assert events[1].occurred_at == datetime(2026, 7, 2, 9, 0, tzinfo=UTC)
 
 
-def test_history_entry_leaving_started_for_canceled_also_emits_stopped() -> None:
-    events = map_history_entry(_entry("started", "canceled", "In Progress", "Canceled"))
+def test_move_leaving_started_for_canceled_also_emits_stopped() -> None:
+    events = _moves("started", "canceled", "In Progress", "Canceled")
 
     assert [e.type for e in events] == [EventType.STATE_CHANGED, EventType.STOPPED]
 
 
-def test_history_entry_leaving_unstarted_for_canceled_emits_no_stopped() -> None:
-    [event] = map_history_entry(_entry("unstarted", "canceled", "Todo", "Canceled"))
+def test_move_leaving_unstarted_for_canceled_emits_no_stopped() -> None:
+    [event] = _moves("unstarted", "canceled", "Todo", "Canceled")
 
     assert event.type is EventType.STATE_CHANGED
 
 
 def test_map_issue_created_in_a_started_state_starts_at_creation() -> None:
-    # Linear returns history newest-first: the earliest transition is listed last.
     node = {
         **ISSUE_NODE,
-        "history": {
-            "nodes": [
-                {
-                    "id": "h3",
-                    "createdAt": "2026-07-04T09:00:00.000Z",
-                    "fromState": {"name": "In Review", "type": "started"},
-                    "toState": {"name": "Done", "type": "completed"},
-                },
-                {
-                    "id": "h2",
-                    "createdAt": "2026-07-02T09:00:00.000Z",
-                    "fromState": {"name": "In Progress", "type": "started"},
-                    "toState": {"name": "In Review", "type": "started"},
-                },
-            ]
-        },
+        "stateHistory": _spans(
+            (CREATED_AT, "In Progress", "started"),
+            (MOVED_AT, "In Review", "started"),
+            ("2026-07-04T09:00:00.000Z", "Done", "completed"),
+        ),
     }
 
     item = map_issue(node)
@@ -297,42 +319,37 @@ def test_map_issue_created_in_a_started_state_starts_at_creation() -> None:
     assert started[0].occurred_at == item.created_at
 
 
-def test_map_issue_earliest_transition_decides_the_initial_state() -> None:
-    # Newest entry leaves a started state, but the earliest leaves Backlog:
-    # the item was created in Backlog, so no synthetic start.
+def test_map_issue_first_span_decides_the_initial_state() -> None:
+    # The item was created in Backlog: no synthetic start, the move starts it.
     node = {
         **ISSUE_NODE,
-        "history": {
-            "nodes": [
-                {
-                    "id": "h3",
-                    "createdAt": "2026-07-04T09:00:00.000Z",
-                    "fromState": {"name": "In Progress", "type": "started"},
-                    "toState": {"name": "Done", "type": "completed"},
-                },
-                *ISSUE_NODE["history"]["nodes"],
-            ]
-        },
+        "stateHistory": _spans(
+            (CREATED_AT, "Backlog", "backlog"),
+            (MOVED_AT, "In Progress", "started"),
+            ("2026-07-04T09:00:00.000Z", "Done", "completed"),
+        ),
     }
 
     item = map_issue(node)
 
-    assert [e.external_id for e in item.events if e.type is EventType.STARTED] == ["h1"]
+    assert [e.external_id for e in item.events if e.type is EventType.STARTED] == [
+        f"i1:span:{MOVED_AT}"
+    ]
 
 
-def test_map_issue_created_in_started_without_transitions_uses_current_state() -> None:
-    item = map_issue({**ISSUE_NODE, "history": {"nodes": []}})
+def test_map_issue_created_in_started_without_spans_uses_current_state() -> None:
+    item = map_issue({**ISSUE_NODE, "stateHistory": _spans()})
 
     assert [e.type for e in item.events] == [EventType.CREATED, EventType.STARTED]
     assert item.events[1].external_id == "i1:started"
     assert item.events[1].occurred_at == item.created_at
 
 
-def test_map_issue_created_in_backlog_without_transitions_gets_no_start() -> None:
+def test_map_issue_created_in_backlog_without_spans_gets_no_start() -> None:
     node = {
         **ISSUE_NODE,
         "state": {"name": "Backlog", "type": "backlog"},
-        "history": {"nodes": []},
+        "stateHistory": _spans(),
     }
 
     assert [e.type for e in map_issue(node).events] == [EventType.CREATED]
@@ -361,7 +378,7 @@ def test_map_issue_created_in_a_completed_state_completes_at_creation() -> None:
         **ISSUE_NODE,
         "state": {"name": "Done", "type": "completed"},
         "completedAt": "2026-07-01T10:00:00.120Z",
-        "history": {"nodes": []},
+        "stateHistory": _spans((CREATED_AT, "Done", "completed")),
     }
 
     item = map_issue(node)
@@ -375,16 +392,10 @@ def test_map_issue_created_done_then_moved_within_done_still_completes_at_creati
     node = {
         **ISSUE_NODE,
         "state": {"name": "Released", "type": "completed"},
-        "history": {
-            "nodes": [
-                {
-                    "id": "h5",
-                    "createdAt": "2026-07-03T09:00:00.000Z",
-                    "fromState": {"name": "Done", "type": "completed"},
-                    "toState": {"name": "Released", "type": "completed"},
-                }
-            ]
-        },
+        "stateHistory": _spans(
+            (CREATED_AT, "Done", "completed"),
+            ("2026-07-03T09:00:00.000Z", "Released", "completed"),
+        ),
     }
 
     item = map_issue(node)
@@ -397,21 +408,15 @@ def test_map_issue_created_in_todo_and_completed_later_gets_no_created_done() ->
     node = {
         **ISSUE_NODE,
         "state": {"name": "Done", "type": "completed"},
-        "history": {
-            "nodes": [
-                {
-                    "id": "h6",
-                    "createdAt": "2026-07-01T10:00:30.000Z",
-                    "fromState": {"name": "Todo", "type": "unstarted"},
-                    "toState": {"name": "Done", "type": "completed"},
-                }
-            ]
-        },
+        "stateHistory": _spans(
+            (CREATED_AT, "Todo", "unstarted"),
+            ("2026-07-01T10:00:30.000Z", "Done", "completed"),
+        ),
     }
 
     completed = [e for e in map_issue(node).events if e.type is EventType.COMPLETED]
 
-    assert [e.external_id for e in completed] == ["h6"]
+    assert [e.external_id for e in completed] == ["i1:span:2026-07-01T10:00:30.000Z"]
 
 
 LABELS = {"lbl-blocked": "Blocked", "lbl-bug": "Bug"}
@@ -431,8 +436,8 @@ def test_a_deleted_label_is_skipped() -> None:
     assert map_history_entry(_label_entry(["lbl-gone"], []), LABELS) == []
 
 
-def test_transition_events_carry_state_types() -> None:
-    [event] = map_history_entry(_entry("backlog", "started", "Backlog", "In Progress"))
+def test_move_events_carry_state_types() -> None:
+    [event] = _moves("backlog", "started", "Backlog", "In Progress")
 
     assert (event.from_state_type, event.to_state_type) == (StateType.BACKLOG, StateType.STARTED)
 
@@ -614,8 +619,8 @@ def test_a_duplicate_state_is_typed_canceled() -> None:
     assert map_issue(node).state_type is StateType.CANCELED
 
 
-def test_transition_into_duplicate_is_typed_canceled_and_stops() -> None:
-    events = map_history_entry(_entry("started", "duplicate", "In Progress", "Duplicate"))
+def test_move_into_duplicate_is_typed_canceled_and_stops() -> None:
+    events = _moves("started", "duplicate", "In Progress", "Duplicate")
 
     assert [e.type for e in events] == [EventType.STATE_CHANGED, EventType.STOPPED]
     assert events[0].to_state_type is StateType.CANCELED
@@ -858,3 +863,96 @@ def test_complete_long_history_does_not_warn(caplog: pytest.LogCaptureFixture) -
         map_issue(node)
 
     assert not caplog.records
+
+
+def _at(minute: int) -> str:
+    return f"2026-07-02T09:{minute:02d}:00.000Z"
+
+
+def test_map_issue_takes_moves_from_state_spans() -> None:
+    # Done, back to work for a moment, then Done again: the moves a rewritten
+    # history entry loses are all in the spans.
+    node = {
+        **ISSUE_NODE,
+        "state": {"name": "Done", "type": "completed"},
+        "stateHistory": _spans(
+            (CREATED_AT, "Todo", "unstarted"),
+            (_at(1), "In Progress", "started"),
+            (_at(2), "Done", "completed"),
+            (_at(3), "In Progress", "started"),
+            (_at(4), "Waiting for Deploy", "started"),
+            (_at(5), "Done", "completed"),
+        ),
+    }
+
+    item = map_issue(node)
+
+    moves = [e for e in item.events if e.to_state is not None]
+    assert [(e.type, e.from_state, e.to_state, e.occurred_at) for e in moves] == [
+        (EventType.STARTED, "Todo", "In Progress", datetime(2026, 7, 2, 9, 1, tzinfo=UTC)),
+        (EventType.COMPLETED, "In Progress", "Done", datetime(2026, 7, 2, 9, 2, tzinfo=UTC)),
+        (EventType.STARTED, "Done", "In Progress", datetime(2026, 7, 2, 9, 3, tzinfo=UTC)),
+        (
+            EventType.STATE_CHANGED,
+            "In Progress",
+            "Waiting for Deploy",
+            datetime(2026, 7, 2, 9, 4, tzinfo=UTC),
+        ),
+        (EventType.COMPLETED, "Waiting for Deploy", "Done", datetime(2026, 7, 2, 9, 5, tzinfo=UTC)),
+    ]
+    assert moves[0].external_id == f"i1:span:{_at(1)}"
+    assert item.replaces_moves is True
+
+
+def test_history_entry_with_a_state_change_emits_no_move() -> None:
+    entry = {**_entry("backlog", "started"), "addedLabelIds": ["l1"], "removedLabelIds": []}
+
+    events = map_history_entry(entry, {"l1": "Bug"})
+
+    assert [e.type for e in events] == [EventType.LABEL_ADDED]
+    assert all(e.to_state is None for e in events)
+
+
+def test_single_span_issue_emits_no_moves_and_keeps_born_started() -> None:
+    node = {
+        **ISSUE_NODE,
+        "state": {"name": "In Review", "type": "started"},
+        "stateHistory": _spans((CREATED_AT, "In Review", "started")),
+    }
+
+    item = map_issue(node)
+
+    assert not [e for e in item.events if e.to_state is not None]
+    assert [e.external_id for e in item.events if e.type is EventType.STARTED] == ["i1:started"]
+
+
+def test_span_with_deleted_state_is_skipped() -> None:
+    node = {
+        **ISSUE_NODE,
+        "stateHistory": _spans(
+            (CREATED_AT, "Todo", "unstarted"),
+            (_at(1), "Gone", None),
+            (_at(2), "In Progress", "started"),
+        ),
+    }
+
+    moves = [e for e in map_issue(node).events if e.to_state is not None]
+
+    assert [(e.from_state, e.to_state, e.occurred_at) for e in moves] == [
+        ("Todo", "In Progress", datetime(2026, 7, 2, 9, 2, tzinfo=UTC))
+    ]
+
+
+def test_map_issue_with_incomplete_state_history_does_not_replace_moves() -> None:
+    node = {**ISSUE_NODE, "stateHistory": _spans((CREATED_AT, "Todo", "unstarted"), more=True)}
+
+    assert map_issue(node).replaces_moves is False
+
+
+def test_map_issue_without_state_history_does_not_replace_moves() -> None:
+    node = {key: value for key, value in ISSUE_NODE.items() if key != "stateHistory"}
+
+    item = map_issue(node)
+
+    assert item.replaces_moves is False
+    assert [e.type for e in item.events] == [EventType.CREATED, EventType.STARTED]

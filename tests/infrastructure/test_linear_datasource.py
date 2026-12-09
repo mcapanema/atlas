@@ -403,7 +403,8 @@ async def test_fetch_work_items_pages_long_histories() -> None:
 
     assert seen == [("i1", "c1")]
     events = {e.external_id: e for e in items[0].events}
-    assert events["h1"].type is EventType.COMPLETED
+    # State moves come from the spans (ADR-0035): the h1 entry adds none.
+    assert "h1" not in events
     assert events["h2:label-added:l1"].detail == "Bug"
     assert events["h3:parent"].detail == "p2"
     assert events["h4:parent"].detail == "p1"
@@ -443,7 +444,7 @@ def _vanishing_handler(
         **_issue_node("i1"),
         "parent": {"id": "p1"},
         "history": {
-            "nodes": [_transition("h1", 2, "unstarted", "started")],
+            "nodes": [_history_entry("h1", 2, fromParentId="p0", toParentId="p1")],
             "pageInfo": {"hasNextPage": True, "endCursor": "c1"},
         },
     }
@@ -472,7 +473,7 @@ async def test_a_vanished_issue_keeps_its_partial_history_and_the_sync_goes_on(
         items = await _datasource(_vanishing_handler(gone)).fetch_work_items()
 
     assert [item.external_id for item in items] == ["i1", "i2"]
-    assert [e.external_id for e in items[0].events] == ["i1:created", "h1"]
+    assert [e.external_id for e in items[0].events] == ["i1:created", "h1:parent"]
     assert "i1 vanished" in caplog.text
     # The oldest parent change may be on the missing pages: no creation parent.
     assert "i1:parent-born" not in {e.external_id for e in items[0].events}
