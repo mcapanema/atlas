@@ -11,3 +11,12 @@ test("figures use the two figure tokens", () => {
     .map(([path]) => path);
   expect(offenders).toEqual([]);
 });
+
+test("headings take their size from HEADING", () => {
+  const literal = /<h[2-6][^>]*className="/;
+  const offenders = Object.entries(sources)
+    .filter(([path]) => !path.includes(".test."))
+    .filter(([, src]) => literal.test(src))
+    .map(([path]) => path);
+  expect(offenders).toEqual([]);
+});

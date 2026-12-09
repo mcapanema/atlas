@@ -6,10 +6,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoButton } from "./InfoButton";
 
+/** One class per heading level, so the same level reads at the same size on every card. */
+// eslint-disable-next-line react-refresh/only-export-components -- a constant of class names shared with FlowFigures; it holds no state a hot reload could lose
+export const HEADING = {
+  2: "text-lg font-semibold tracking-tight",
+  3: "text-base font-medium",
+  4: "text-sm font-medium",
+} as const;
+
 /** A page section's h2: one step above the 14px card titles. */
 export function SectionHeading({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <h2 id={id} className="text-lg font-semibold tracking-tight">
+    <h2 id={id} className={HEADING[2]}>
       {children}
     </h2>
   );
@@ -21,21 +29,31 @@ export function ChartGroup({
   id,
   level = 2,
   description,
+  help,
+  window,
   children,
 }: {
   title: string;
   id?: string;
   description?: string;
+  /** The title's definition, behind an info button like a card's. */
+  help?: string[];
+  /** The period the group covers, as a chip after the title. */
+  window?: string;
   level?: 2 | 3;
   children: ReactNode;
 }) {
   return (
     <section id={id} aria-label={title} className="flex scroll-mt-16 flex-col gap-4">
-      {level === 2 ? (
-        <SectionHeading>{title}</SectionHeading>
-      ) : (
-        <h3 className="text-base font-medium">{title}</h3>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {level === 2 ? (
+          <SectionHeading>{title}</SectionHeading>
+        ) : (
+          <h3 className={HEADING[3]}>{title}</h3>
+        )}
+        {help ? <InfoButton label={title} help={help} /> : null}
+        {window ? <Badge variant="outline">{window}</Badge> : null}
+      </div>
       {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       {children}
     </section>
@@ -70,7 +88,7 @@ export function ChartCard({
       <Card>
         <CardContent className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Heading className="text-sm font-medium">{title}</Heading>
+            <Heading className={HEADING[level]}>{title}</Heading>
             <InfoButton label={title} help={help} />
             {window ? <Badge variant="outline">{window}</Badge> : null}
           </div>

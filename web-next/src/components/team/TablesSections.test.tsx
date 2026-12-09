@@ -184,6 +184,12 @@ const times = (over: Partial<StateTimes> = {}): StateTimes => ({
 });
 
 describe("StateTimeSection", () => {
+  it("is an h3 group with nothing deeper", () => {
+    render(<StateTimeSection data={times()} order={order} window="30d" />);
+    expect(screen.getByRole("heading", { level: 3, name: "Time in state" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 4 })).not.toBeInTheDocument();
+  });
+
   it("names wait states in words, with no second bottleneck badge", () => {
     render(<StateTimeSection data={times()} order={order} window="30d" />);
     expect(screen.queryByText("90-day bottleneck")).not.toBeInTheDocument();
@@ -335,9 +341,8 @@ describe("BugsSection", () => {
     expect(
       screen.getByRole("heading", { level: 4, name: "Bug lead time by priority" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 4, name: "Created vs. fixed" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 4, name: "Created vs fixed" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 5 })).not.toBeInTheDocument();
   });
 
   it("shows no change rows without a usable previous period", () => {

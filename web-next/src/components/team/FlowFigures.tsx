@@ -18,7 +18,7 @@ import { formatSeconds } from "@/lib/duration";
 import { spreadMeaning, throughputSentence } from "@/lib/meaning";
 import { isRanged, periodDays } from "@/lib/metricsFilters";
 import { flowEfficiencyReading } from "@/lib/readings";
-import { SectionHeading } from "./ChartCard";
+import { HEADING, SectionHeading } from "./ChartCard";
 import { PercentilePair } from "./PercentilePair";
 import { StatTile } from "./StatTile";
 
@@ -172,7 +172,7 @@ function Question({
 }) {
   return (
     <section className={`flex min-w-0 flex-col gap-3 ${className}`}>
-      <h3 className="text-sm font-medium">{title}</h3>
+      <h3 className={HEADING[3]}>{title}</h3>
       <div className={`grid gap-4 ${grid}`}>{children}</div>
     </section>
   );

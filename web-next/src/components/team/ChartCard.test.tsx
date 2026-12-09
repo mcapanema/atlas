@@ -34,4 +34,23 @@ describe("ChartCard", () => {
     );
     expect(screen.getByText("As of today.")).toHaveClass("text-muted-foreground");
   });
+
+  it("sizes a level-3 card title like a group's h3", () => {
+    render(
+      <ChartCard title="Bugs" help={["h"]}>
+        body
+      </ChartCard>,
+    );
+    expect(screen.getByRole("heading", { level: 3, name: "Bugs" })).toHaveClass("text-base");
+  });
+
+  it("gives a group the same definition button and window chip as a card", () => {
+    render(
+      <ChartGroup title="Bugs" level={3} help={["What bugs are."]} window="30d">
+        body
+      </ChartGroup>,
+    );
+    expect(screen.getByRole("button", { name: "About Bugs" })).toBeVisible();
+    expect(screen.getByText("30d")).toBeVisible();
+  });
 });

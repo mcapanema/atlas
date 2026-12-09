@@ -10,7 +10,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { formatSeconds } from "@/lib/duration";
 import { sampleNoteText, showsFloorNote } from "@/lib/sampleNote";
-import { ChartCard } from "./ChartCard";
+import { Card, CardContent } from "@/components/ui/card";
+import { ChartGroup } from "./ChartCard";
 import { StateBadge } from "./StateBadge";
 
 const HELP =
@@ -58,35 +59,40 @@ export function StateTimeSection({
   window: string;
 }) {
   return (
-    <ChartCard
+    <ChartGroup
+      level={3}
       title="Time in state"
       window={window}
       help={[HELP]}
       description="The diagram's states with their total time and typical time, and how many completed items each median rests on."
     >
-      {data.bottleneck === null ? (
-        <p className="text-sm text-muted-foreground">{noBottleneck(data)}</p>
-      ) : null}
-      <Table compact>
-        <TableHeader>
-          <TableRow>
-            <TableHead>State</TableHead>
-            <TableHead className="text-right">Total</TableHead>
-            <TableHead className="text-right">Median</TableHead>
-            <TableHead className="text-right">Items</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {data.states.map((row) => (
-            <Row
-              key={`${row.team ?? ""}\u0000${row.state}`}
-              row={row}
-              order={order}
-              min={data.min_sample}
-            />
-          ))}
-        </TableBody>
-      </Table>
-    </ChartCard>
+      <Card>
+        <CardContent className="flex flex-col gap-3">
+          {data.bottleneck === null ? (
+            <p className="text-sm text-muted-foreground">{noBottleneck(data)}</p>
+          ) : null}
+          <Table compact>
+            <TableHeader>
+              <TableRow>
+                <TableHead>State</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+                <TableHead className="text-right">Median</TableHead>
+                <TableHead className="text-right">Items</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.states.map((row) => (
+                <Row
+                  key={`${row.team ?? ""}\u0000${row.state}`}
+                  row={row}
+                  order={order}
+                  min={data.min_sample}
+                />
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </ChartGroup>
   );
 }

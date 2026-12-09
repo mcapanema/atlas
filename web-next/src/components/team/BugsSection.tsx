@@ -17,7 +17,8 @@ import { compareToPrevious, type Delta } from "@/lib/deltas";
 import { formatSeconds } from "@/lib/duration";
 import { sampleNoteText, showsFloorNote } from "@/lib/sampleNote";
 import { firstSentence } from "@/lib/firstSentence";
-import { ChartCard } from "./ChartCard";
+import { Card, CardContent } from "@/components/ui/card";
+import { ChartCard, ChartGroup } from "./ChartCard";
 import { DeltaRow } from "./DeltaRow";
 import { InfoButton } from "./InfoButton";
 
@@ -141,11 +142,7 @@ function FixRow({ label, stats, min }: { label: string; stats: FixStats; min: nu
 
 function FixTable({ data }: { data: BugMetrics }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <div className="flex items-center gap-1">
-        <h4 className="text-xs font-medium text-muted-foreground">Bug lead time by priority</h4>
-        <InfoButton label="Bug lead time by priority" help={[FIX_HELP]} />
-      </div>
+    <ChartCard level={4} title="Bug lead time by priority" help={[FIX_HELP]}>
       <Table compact>
         <TableHeader>
           <TableRow>
@@ -169,7 +166,7 @@ function FixTable({ data }: { data: BugMetrics }) {
           source).
         </p>
       ) : null}
-    </div>
+    </ChartCard>
   );
 }
 
@@ -211,7 +208,8 @@ export function BugsSection({
 }) {
   const asOf = data.data_as_of ? ` Data as of ${formatDay(data.data_as_of)}.` : "";
   return (
-    <ChartCard
+    <ChartGroup
+      level={3}
       title="Bugs"
       window={windowText}
       help={[SECTION_HELP + asOf]}
@@ -221,10 +219,17 @@ export function BugsSection({
         <Setup data={data} teamId={teamId} />
       ) : (
         <>
-          <Ratios data={data} previous={previous} days={days} phrase={phrase} />
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-2">
-              <h4 className="text-xs font-medium text-muted-foreground">Created vs. fixed</h4>
+          <Card>
+            <CardContent>
+              <Ratios data={data} previous={previous} days={days} phrase={phrase} />
+            </CardContent>
+          </Card>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <ChartCard
+              level={4}
+              title="Created vs fixed"
+              help={["Bugs created and bugs fixed in each bucket of the period."]}
+            >
               {data.buckets.length > 1 ? (
                 <BarSeries
                   label="Bugs created and fixed"
@@ -251,11 +256,11 @@ export function BugsSection({
                   The type filter does not apply to this section.
                 </p>
               ) : null}
-            </div>
+            </ChartCard>
             <FixTable data={data} />
           </div>
         </>
       )}
-    </ChartCard>
+    </ChartGroup>
   );
 }
