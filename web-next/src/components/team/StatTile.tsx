@@ -34,9 +34,7 @@ export function StatTile({
             {label}
             <InfoButton label={label} help={help} />
           </div>
-          {figures ?? (
-            <span className="font-mono text-3xl font-semibold tabular-nums">{value}</span>
-          )}
+          {figures ?? <span className="figure-lg">{value}</span>}
           {delta && <DeltaRow delta={delta} />}
           <p className="text-xs text-pretty text-muted-foreground">{meaning}</p>
           {trend}

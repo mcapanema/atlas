@@ -54,7 +54,7 @@ function Key({
         <InfoButton label={label} help={[help]} />
       </dt>
       <dd className="flex flex-col gap-1">
-        <span className="font-mono text-xl font-medium tabular-nums">{value}</span>
+        <span className="figure">{value}</span>
         <span className="max-w-xs text-xs text-pretty text-muted-foreground">{meaning}</span>
         <span className="text-xs text-muted-foreground">
           {band === null ? (

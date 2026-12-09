@@ -216,8 +216,8 @@ describe("FlowFigures", () => {
       expect(t.getByText("P85")).toBeInTheDocument();
     }
     const lead = within(tile("Lead time"));
-    expect(lead.getByText("3d")).toHaveClass("text-2xl");
-    expect(lead.getByText("7d")).toHaveClass("text-2xl");
+    expect(lead.getByText("3d")).toHaveClass("figure-lg");
+    expect(lead.getByText("7d")).toHaveClass("figure-lg");
   });
 
   it("compares P50 and P85 each with the previous period", () => {

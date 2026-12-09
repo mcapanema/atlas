@@ -92,7 +92,7 @@ export function HealthStrip({
           ) : (
             <>
               <div role="group" aria-label="Overall health" className="flex items-baseline gap-2">
-                <span className="font-mono text-2xl font-medium tabular-nums">{score}</span>
+                <span className="figure-lg">{score}</span>
                 <span className="text-xs text-muted-foreground">/100</span>
                 <BandWord tone={TONE[band]}>{WORD[band]}</BandWord>
               </div>

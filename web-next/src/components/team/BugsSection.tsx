@@ -59,7 +59,7 @@ function Figure({
         <InfoButton label={label} help={[help]} />
       </dt>
       <dd className="flex flex-col gap-1">
-        <span className="font-mono text-xl font-medium tabular-nums">{value}</span>
+        <span className="figure">{value}</span>
         {delta && <DeltaRow delta={delta} />}
         <span className="text-xs text-muted-foreground">{detail}</span>
         {floor ? <span className="text-xs text-muted-foreground">{floor}</span> : null}

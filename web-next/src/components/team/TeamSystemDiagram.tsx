@@ -58,7 +58,7 @@ function LoadFailed({ failure, label }: { failure: Failure; label?: string }) {
 }
 
 function Figure({ children }: { children: ReactNode }) {
-  return <p className="font-mono text-xl font-medium tabular-nums">{children}</p>;
+  return <p className="figure">{children}</p>;
 }
 
 function Sub({ children, wide = false }: { children: ReactNode; wide?: boolean }) {

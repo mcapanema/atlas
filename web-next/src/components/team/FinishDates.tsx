@@ -19,7 +19,7 @@ function Date3({
         {label}
         <InfoButton label={label} help={[help]} />
       </dt>
-      <dd className="font-mono text-xl font-medium tabular-nums">{value}</dd>
+      <dd className="figure">{value}</dd>
       {note ? <dd className="text-sm text-muted-foreground">{note}</dd> : null}
     </div>
   );
@@ -41,7 +41,7 @@ export function FinishDates({
           Remaining
           <InfoButton label="Remaining" help={[REMAINING_HELP]} />
         </dt>
-        <dd className="font-mono text-xl font-medium tabular-nums">{remaining}</dd>
+        <dd className="figure">{remaining}</dd>
       </div>
       <Date3
         label="P50 finish"

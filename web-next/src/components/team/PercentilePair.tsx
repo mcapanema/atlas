@@ -34,7 +34,7 @@ function Figure({ p, swatch }: { p: Percentile; swatch: boolean }) {
         {swatch && <span aria-hidden className={`size-2 rounded-xs ${SWATCH[p.name]}`} />}
         {p.name}
       </span>
-      <span className="font-mono text-2xl font-semibold tabular-nums">{p.value}</span>
+      <span className="figure-lg">{p.value}</span>
       {d && <span className={`text-xs font-medium ${d.tone}`}>{`${d.text}${d.verdict}`}</span>}
     </div>
   );

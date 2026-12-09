@@ -141,6 +141,14 @@
   @apply underline decoration-muted-foreground/50 underline-offset-4 transition-colors hover:decoration-foreground;
 }
 
+/* The two figure sizes on the Team page: inline figures, and headline figures. */
+@utility figure {
+  @apply font-mono text-xl font-medium tabular-nums;
+}
+@utility figure-lg {
+  @apply font-mono text-2xl font-semibold tabular-nums;
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {
