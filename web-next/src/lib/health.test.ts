@@ -83,9 +83,9 @@ describe("plainReason", () => {
   });
 
   it("says the service level counts started items, so it can sit below Throughput", () => {
-    expect(plainReason("94% of 32 items finished within 3d (cycle p85 of the 90 days before)")).toMatch(
-      /^94% of 32 started items finished within/,
-    );
+    expect(
+      plainReason("94% of 32 items finished within 3d (cycle p85 of the 90 days before)"),
+    ).toMatch(/^94% of 32 started items finished within/);
   });
 
   it("words the throughput trend as within this period", () => {

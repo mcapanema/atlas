@@ -268,7 +268,9 @@ describe("TeamSystemDiagram", () => {
     expect(done?.textContent).toContain("33 a week");
     expect(done?.textContent).toContain("32 a week net of reopened work");
     cleanup();
-    render(<TeamSystemDiagram system={{ ...base, finishedPerWeek: 72, completionsPerWeek: 72.2 }} />);
+    render(
+      <TeamSystemDiagram system={{ ...base, finishedPerWeek: 72, completionsPerWeek: 72.2 }} />,
+    );
     const same = items().find((li) => li.textContent?.includes("Completions"));
     expect(same?.textContent).not.toContain("net of reopened");
   });

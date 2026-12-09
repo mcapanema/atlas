@@ -92,6 +92,16 @@ function durationTile(
   );
 }
 
+const LEAD_HELP = [
+  "Median time from an item arriving to being completed. It arrives when created, or when it leaves Triage if the team's metric rules say so. Half of completed items took less than this.",
+  "85% of items went from arriving to completed in this time or less. The number to quote when committing to a date.",
+];
+
+const CYCLE_HELP = [
+  "Median time from work starting on an item to it being completed. Excludes the wait before it was picked up.",
+  "85% of items went from started to completed in this time or less.",
+];
+
 /** The sparklines' window differs from the card's figures; this says so beside them. */
 const TREND_BASIS = "Lines: each day's 30-day P50 and P85.";
 
@@ -270,19 +280,13 @@ export function FlowFigures({
             // The 30-day trend chart below reads differently on a short period: name this window.
             note: `Items finished ${phrase}.`,
             trend: percentileTrend(snapshots, "lead_time", metrics, view),
-            help: [
-              "Median time from an item arriving to being completed. It arrives when created, or when it leaves Triage if the team's metric rules say so. Half of completed items took less than this.",
-              "85% of items went from arriving to completed in this time or less. The number to quote when committing to a date.",
-            ],
+            help: LEAD_HELP,
           })}
           {durationTile("cycle_time", "Cycle time", meta, {
             dates: true,
             note: `Items finished ${phrase}.`,
             trend: percentileTrend(snapshots, "cycle_time", metrics, view),
-            help: [
-              "Median time from work starting on an item to it being completed. Excludes the wait before it was picked up.",
-              "85% of items went from started to completed in this time or less.",
-            ],
+            help: CYCLE_HELP,
           })}
         </Question>
         <Question title="How much is moving?" className="xl:col-span-2" grid="sm:grid-cols-2">

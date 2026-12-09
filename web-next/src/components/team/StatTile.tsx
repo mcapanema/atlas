@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import type { Delta } from "@/lib/deltas";
+import { tileId } from "@/lib/headline";
 import { DeltaRow } from "./DeltaRow";
 import { InfoButton } from "./InfoButton";
 
@@ -27,7 +28,8 @@ export function StatTile({
   trend?: ReactNode;
 }) {
   return (
-    <article aria-label={label}>
+    // The id is the headline's link target; scroll-mt clears the sticky section nav.
+    <article aria-label={label} id={tileId(label)} className="scroll-mt-16">
       <Card size="sm">
         <CardContent className="flex flex-col gap-2">
           <div className="flex items-center gap-1 text-sm text-muted-foreground">

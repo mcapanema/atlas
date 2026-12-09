@@ -71,6 +71,7 @@ describe("teamHeadline", () => {
     expect(teamHeadline(flat, healthy, worse)).toEqual({
       risk: "The backlog isn't shrinking: arrivals keep pace with completions.",
       rest: `Health scores 97 but doesn't score the backlog trend; ${CLAUSE}`,
+      target: "forecast",
     });
   });
   it("no qualifying stage leaves the clause out", () => {
@@ -94,6 +95,7 @@ describe("teamHeadline", () => {
     expect(teamHeadline(grow, undefined, worse)).toEqual({
       risk: "The backlog is growing: arrivals outpace completions.",
       rest: "",
+      target: "forecast",
     });
   });
   it("adds a bug spike after the backlog", () => {
@@ -110,6 +112,17 @@ describe("teamHeadline", () => {
     expect(teamHeadline(done, healthy, regression).risk).toBe(expected);
     const unknown = sys({ arrivalsPerWeek: null, completionsPerWeek: 5, forecastRemaining: 40 });
     expect(teamHeadline(unknown, healthy, regression).risk).toBe(expected);
+  });
+  it("points the risk at the figure it names", () => {
+    const shrink = sys({ arrivalsPerWeek: 3, completionsPerWeek: 5, forecastRemaining: 40 });
+    const at = (regression: string) =>
+      teamHeadline(shrink, healthy, { ...calm, regression }).target;
+    expect(at("Blocked time up 72× (1h → 3d)")).toBe("blocked-time");
+    expect(at("Lead time P85 up 100% (7d → 14d)")).toBe("lead-time");
+    expect(at("Throughput down 40% (20 → 12)")).toBe("throughput");
+    const grow = sys({ arrivalsPerWeek: 8, completionsPerWeek: 5, forecastRemaining: 40 });
+    expect(teamHeadline(grow, healthy, calm).target).toBe("forecast");
+    expect(teamHeadline(shrink, healthy, calm).target).toBeUndefined();
   });
   it("a shrinking backlog doesn't lead", () => {
     const shrink = sys({ arrivalsPerWeek: 3, completionsPerWeek: 5, forecastRemaining: 40 });
@@ -144,6 +157,7 @@ describe("teamHeadline", () => {
     expect(teamHeadline(sys({ stages: slow }), healthy, worse)).toEqual({
       risk: "Lead time P50 up 80% vs the previous 30 days.",
       rest: `Health still scores 97; ${CLAUSE}`,
+      target: "lead-time",
     });
   });
   it("never says Healthy while something got worse", () => {
@@ -285,6 +299,7 @@ describe("teamHeadline with a health drop", () => {
     expect(teamHeadline(sys({ stages: slow }), fell, was(100))).toEqual({
       risk: "Health fell 18 points (100 → 82) vs the previous 30 days.",
       rest: CLAUSE,
+      target: "health",
     });
   });
   it("a smaller drop stays calm", () => {
@@ -295,6 +310,7 @@ describe("teamHeadline with a health drop", () => {
     expect(teamHeadline(sys({}), fell, { ...worse, healthBefore: 100 })).toEqual({
       risk: "Lead time P50 up 80% vs the previous 30 days.",
       rest: "Health fell to 82 from 100.",
+      target: "lead-time",
     });
   });
 });

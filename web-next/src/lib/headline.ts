@@ -16,6 +16,21 @@ export interface Headline {
   /** What got worse, in the watch tone; null when nothing did. */
   risk: string | null;
   rest: string;
+  /** The id of the figure the risk names (a tile, Health or the forecast), for a link. */
+  target?: string;
+}
+
+/** A stat tile's anchor id: "Blocked time" → "blocked-time". */
+export const tileId = (label: string) => label.toLowerCase().replace(/\s+/g, "-");
+
+const TILE = /^(Lead time|Cycle time|Queue time|Blocked time|Throughput)\b/;
+
+/** Where the lead clause's figure lives on the page; undefined for a bug spike alone. */
+function targetOf(lead: string | null): string | undefined {
+  if (lead?.startsWith("The backlog")) return "forecast";
+  if (lead?.startsWith("Health fell")) return "health";
+  const tile = lead ? TILE.exec(lead)?.[1] : undefined;
+  return tile ? tileId(tile) : undefined;
 }
 
 interface Signals {
@@ -190,7 +205,8 @@ export function teamHeadline(
   const healthy = health?.band === "healthy" && health.score !== null ? health : null;
   if (risk) {
     const dropSaid = drop !== null && lead?.startsWith("Health fell") === true;
-    return { risk, rest: riskRest(system, { healthy, drop, dropSaid }, backlogLeads(system)) };
+    const rest = riskRest(system, { healthy, drop, dropSaid }, backlogLeads(system));
+    return { risk, rest, target: targetOf(lead) };
   }
   const clause = stageClause(system);
   const calm = healthy ? `Healthy (${Math.round(healthy.score ?? 0)}).` : null;

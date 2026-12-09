@@ -77,6 +77,27 @@ describe("TeamHeader headline", () => {
     expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
   });
 
+  it("links the risk to the figure it names", () => {
+    renderWithClient(
+      <TeamHeader
+        teams={[team]}
+        team={team}
+        filters={{}}
+        states={[]}
+        headline={{ risk: "Blocked time up 72×.", rest: "", target: "blocked-time" }}
+        period={null}
+        fresh={null}
+        summary={null}
+        onTeamChange={vi.fn()}
+        onFiltersChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Blocked time up 72×." })).toHaveAttribute(
+      "href",
+      "#blocked-time",
+    );
+  });
+
   it("is the team switcher, so the team name shows once", () => {
     show([]);
     const h1 = screen.getByRole("heading", { level: 1, name: "Alpha" });

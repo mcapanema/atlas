@@ -37,14 +37,22 @@ function FreshnessStamp({ fresh }: { fresh: Freshness }) {
 }
 
 /** What got worse in the watch tone (a word carries it, not only the tint), then the rest. */
-function HeadlineText({ headline: { risk, rest } }: { headline: Headline }) {
+function HeadlineText({ headline: { risk, rest, target } }: { headline: Headline }) {
+  const word = risk ? (
+    <BandWord tone="watch" size="text-lg">
+      {risk}
+    </BandWord>
+  ) : null;
   return (
     <>
-      {risk ? (
-        <BandWord tone="watch" size="text-lg">
-          {risk}
-        </BandWord>
-      ) : null}
+      {/* The risk leads to the figure it names, so it isn't held in mind four screens down. */}
+      {word && target ? (
+        <a href={`#${target}`} className="link">
+          {word}
+        </a>
+      ) : (
+        word
+      )}
       {risk && rest ? " " : null}
       {rest ? <span className="text-muted-foreground">{rest}</span> : null}
     </>

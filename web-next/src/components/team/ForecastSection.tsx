@@ -22,12 +22,11 @@ import {
 } from "@/lib/readings";
 import { basisDays } from "@/lib/teamSystem";
 import { firstSentence } from "@/lib/firstSentence";
-import { NO_NEW_WORK, WONT_CLEAR, type NetPace } from "@/lib/meaning";
+import { NO_NEW_WORK, type NetPace } from "@/lib/meaning";
+import { ForecastVerdict } from "./ForecastVerdict";
 import { ChartCard, ChartEmpty } from "./ChartCard";
 import { FINISH_HELP, FinishDates } from "./FinishDates";
 import { QuerySection } from "./QuerySection";
-
-const WONT_CLEAR_RANGED = "Won't clear at the selected range's pace";
 
 /** Why confidence is low; `evaluated` counts the past forecasts checked so far. */
 function reasonText(reason: ForecastConfidenceReason, evaluated: number): string {
@@ -222,27 +221,6 @@ function Explore({ children }: { children: ReactNode }) {
   );
 }
 
-function WontClear({ ranged }: { ranged?: boolean }) {
-  return (
-    <p className="text-sm font-medium">
-      {ranged ? WONT_CLEAR_RANGED : WONT_CLEAR}. The dates below assume nothing new arrives.
-    </p>
-  );
-}
-
-/**
- * One answer before the two dates: the net pace shows only when arrivals make the
- * no-new-work P85 a stretch, so that is when the page says which date to plan on.
- */
-function PlanOn({ pace, p85 }: { pace: NetPace; p85: string }) {
-  return (
-    <p className="text-sm font-medium">
-      Work keeps arriving, so plan on {pace.date}. The P85 date, {formatDay(p85)}, holds only if
-      nothing new arrives.
-    </p>
-  );
-}
-
 /** Every open item on the history's last day (the CFD's To do plus In progress). */
 function openToday(days: { todo: number; in_progress: number }[] | undefined) {
   const last = days?.at(-1);
@@ -309,8 +287,12 @@ function Body({
   });
   return (
     <>
-      {clears === false && forecast.remaining > 0 ? <WontClear ranged={ranged} /> : null}
-      {pace ? <PlanOn pace={pace} p85={completion.p85_date} /> : null}
+      <ForecastVerdict
+        wontClear={clears === false && forecast.remaining > 0}
+        ranged={ranged}
+        pace={pace}
+        p85={completion.p85_date}
+      />
       <AssumedNote real={real} draft={draft} onDraft={onDraft} assumed={assumed} busy={busy} />
       <FinishDates
         remaining={forecast.remaining}
