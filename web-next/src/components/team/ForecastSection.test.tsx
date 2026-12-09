@@ -86,7 +86,11 @@ function show(
       return jsonResponse({
         window_start: "2026-09-06T00:00:00Z",
         window_end: "2026-12-05T00:00:00Z",
-        days: [],
+        days: [
+          { day: "2026-12-03", todo: 0, in_progress: 5, done: 40 },
+          { day: "2026-12-04", todo: 0, in_progress: 5, done: 42 },
+          { day: "2026-12-05", todo: 0, in_progress: 5, done: 45 },
+        ],
         buckets: [
           { start: "a", end: "2026-10-01T00:00:00Z", completed: 30 },
           { start: "b", end: "2026-11-01T00:00:00Z", completed: 12 },
@@ -104,6 +108,8 @@ function show(
 }
 
 const PACE: NetPace = { weeks: 35, date: "~Aug 2027" };
+const FAN_LABEL =
+  "Completion forecast: items finished so far, then the remaining items' finish dates as P15–P85 and P5–P95 bands around the median path";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -189,6 +195,12 @@ describe("ForecastSection", () => {
     expect(screen.getByText("At net pace").closest("dl")).toContainElement(month);
     expect(screen.getByText("At this period's net pace, about 35 weeks")).toBeInTheDocument();
     expect(screen.getByText("if nothing new arrives")).toBeInTheDocument();
+  });
+
+  it("draws the forecast as a fan beside its dates, not folded away", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    const fan = await screen.findByRole("img", { name: FAN_LABEL });
+    expect(fan.closest("details")).toBeNull();
   });
 
   it("keeps the percentile dates together and the net-pace month after them", async () => {

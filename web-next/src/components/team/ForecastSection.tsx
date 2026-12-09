@@ -6,6 +6,8 @@ import { useForecast, type Forecast } from "@/api/forecasts";
 import { useFlowHistory, type MetricsFilters, type MetricsScope } from "@/api/metrics";
 import { useForecastAccuracy, type ForecastAccuracy } from "@/api/snapshots";
 import { Distribution } from "@/components/charts/Distribution";
+import { ForecastFan } from "@/components/charts/ForecastFan";
+import { forecastFan } from "@/lib/fan";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -126,7 +128,23 @@ function TargetOdds({
   );
 }
 
+/** The forecast fan, from the basis history and the simulations; null without either. */
+function fanOf(
+  history: { days: { day: string; done: number }[] } | undefined,
+  forecast: Forecast,
+  outcomes: Parameters<typeof forecastFan>[0]["outcomes"],
+) {
+  return forecastFan({
+    history: history?.days ?? [],
+    outcomes,
+    windowEnd: forecast.window_end,
+    remaining: forecast.remaining,
+  });
+}
+
 const REMAINING_DEBOUNCE_MS = 400;
+const FAN_LABEL =
+  "Completion forecast: items finished so far, then the remaining items' finish dates as P15–P85 and P5–P95 bands around the median path";
 
 /** A what-if backlog size: only a non-negative whole number counts; anything else is "no override". */
 function parseRemaining(draft: string): number | undefined {
@@ -256,6 +274,7 @@ function Body({
   const completions = history.data
     ? history.data.buckets.reduce((sum, b) => sum + b.completed, 0)
     : null;
+  const fan = fanOf(history.data, forecast, completion.outcomes);
   const { rows, marks } = forecastDistribution(completion.outcomes, forecast.window_end, {
     p50Date: completion.p50_date,
     p85Date: completion.p85_date,
@@ -269,6 +288,7 @@ function Body({
         </p>
       ) : null}
       <FinishDates remaining={forecast.remaining} completion={completion} pace={pace} />
+      <ForecastFan fan={fan} label={FAN_LABEL} />
       <AssumedNote real={real} draft={draft} onDraft={onDraft} assumed={assumed} busy={busy} />
       {netNote && forecast.remaining > 0 ? (
         <p className="text-sm text-muted-foreground">
