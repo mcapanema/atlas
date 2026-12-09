@@ -254,11 +254,10 @@ describe("TeamSystemDiagram", () => {
     expect(screen.getByText(/^Not available\./)).toBeInTheDocument();
   });
 
-  it("notes reopened work only on arrivals, with an honest note on negative completions", () => {
+  it("notes reopened work on negative rates, with an honest note on negative completions", () => {
     render(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: -3, completionsPerWeek: -2 }} />);
     expect(items()[0]?.textContent).toContain("net of reopened work");
     const done = items().find((li) => li.textContent?.includes("Completions"));
-    expect(done?.textContent).not.toContain("reopened");
     expect(done?.textContent).toContain("more items left Done than entered it");
   });
 
@@ -284,7 +283,9 @@ describe("TeamSystemDiagram", () => {
     expect(text[1]).toContain("of in-progress time · typical wait here 1d 2h · 3 here now");
     expect(text[2]).toContain("of in-progress time · typical time here 1d 2h · 3 here now");
     expect(text[3]).toContain("72 a week");
-    expect(text[3]).toContain("Work finished, average week in this period.");
+    expect(text[3]).toContain(
+      "Work finished, average week in this period, net of reopened items. Throughput counts each completion once.",
+    );
   });
 
   it("counts stage items at the range end under a custom range", () => {

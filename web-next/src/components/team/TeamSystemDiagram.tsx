@@ -381,7 +381,8 @@ export function TeamSystemDiagram({
           <Rate
             value={system.completionsPerWeek}
             why="Too few days of history in this window."
-            meaning="Work finished, average week in this period."
+            // Said on the page, not only in the popover: this and Throughput can differ by a few.
+            meaning="Work finished, average week in this period, net of reopened items. Throughput counts each completion once."
             note="more items left Done than entered it"
           />
         </Node>
