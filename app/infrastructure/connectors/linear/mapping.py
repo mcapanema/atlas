@@ -11,6 +11,7 @@ from typing import Any
 
 from app.domain.events.entities import EventType
 from app.domain.sync.source import (
+    SPAN_MOVE_MARKER,
     SourceEvent,
     SourcePerson,
     SourceProject,
@@ -26,6 +27,9 @@ logger = logging.getLogger(__name__)
 # interpolates it). A history of exactly this length has likely been
 # truncated by the cap — older events are silently missing.
 HISTORY_PAGE_SIZE = 250
+# State spans per page: an issue has few, and a smaller page keeps the
+# issues query under Linear's complexity limit; longer ones are paged.
+STATE_HISTORY_PAGE_SIZE = 50
 
 
 def map_team(node: dict[str, Any]) -> SourceTeam:
@@ -49,12 +53,30 @@ def history_incomplete(node: dict[str, Any]) -> bool:
     return bool(page_info.get("hasNextPage"))
 
 
-def _initial_state_type(node: dict[str, Any]) -> str | None:
-    """The Linear state type the issue was created in.
+def _spans(node: dict[str, Any]) -> list[dict[str, Any]]:
+    """The issue's state spans, oldest first; a deleted workflow state has state null."""
+    spans = (node.get("stateHistory") or {}).get("nodes") or []
+    return sorted(spans, key=lambda s: datetime.fromisoformat(s["startedAt"]))
 
-    History has no creation entry: the earliest transition's fromState is
-    the initial state; with no transitions the issue never left its current
-    one. Sorted by createdAt — Linear's history order isn't relied on.
+
+def state_history_incomplete(node: dict[str, Any]) -> bool:
+    """Whether the issue's state spans are missing, unfetched, or name no state.
+
+    Linear always has the current stay, so a history with no known state is
+    not a full answer: its moves must not replace stored ones.
+    """
+    spans = node.get("stateHistory")
+    if not isinstance(spans, dict):
+        return True
+    page_info = spans.get("pageInfo") or {}
+    known = any(span.get("state") is not None for span in _spans(node))
+    return bool(page_info.get("hasNextPage")) or not known
+
+
+def _history_initial_state_type(node: dict[str, Any]) -> str | None:
+    """The creation state type from history entries, for an issue without spans.
+
+    The earliest transition's fromState; with none, the current state.
     """
     transitions = [e for e in node["history"]["nodes"] if e.get("toState") is not None]
     if not transitions:
@@ -62,6 +84,56 @@ def _initial_state_type(node: dict[str, Any]) -> str | None:
     earliest = min(transitions, key=lambda e: datetime.fromisoformat(e["createdAt"]))
     from_state = earliest.get("fromState")
     return str(from_state["type"]) if from_state else None
+
+
+def _initial_state_type(node: dict[str, Any]) -> str | None:
+    """The Linear state type the issue was created in: its first span's.
+
+    None when that state was deleted. Without spans, the history decides.
+    """
+    spans = _spans(node)
+    if not spans:
+        return _history_initial_state_type(node)
+    first = spans[0].get("state")
+    return str(first["type"]) if first is not None else None
+
+
+def _moves(node: dict[str, Any]) -> list[SourceEvent]:
+    """The issue's state moves: from its spans, or from its history entries
+    when Linear sent no span with a known state (the pre-ADR-0035 source)."""
+    if any(span.get("state") is not None for span in _spans(node)):
+        return _span_moves(node)
+    return [
+        event
+        for entry in node["history"]["nodes"]
+        if entry.get("toState") is not None
+        for event in _move_events(
+            entry["id"],
+            datetime.fromisoformat(entry["createdAt"]),
+            entry.get("fromState"),
+            entry["toState"],
+        )
+    ]
+
+
+def _span_moves(node: dict[str, Any]) -> list[SourceEvent]:
+    """One move per span after the first whose state still exists (ADR-0035).
+
+    The move comes from the last earlier known state (None when the only
+    earlier spans were of deleted states). Keyed by content, not the span id.
+    """
+    events: list[SourceEvent] = []
+    before: dict[str, Any] | None = None
+    for index, span in enumerate(_spans(node)):
+        state = span.get("state")
+        if state is None:
+            continue
+        if index > 0:
+            external_id = f"{node['id']}{SPAN_MOVE_MARKER}{span['startedAt']}"
+            occurred_at = datetime.fromisoformat(span["startedAt"])
+            events.extend(_move_events(external_id, occurred_at, before, state))
+        before = state
+    return events
 
 
 # Events implied by the state type an issue was created in. Linear's history
@@ -129,6 +201,7 @@ def map_issue(node: dict[str, Any], label_names: Mapping[str, str] | None = None
         *_initial_events(node, created_at),
         *_born_label_events(node, created_at, names),
         *_born_parent_events(node, created_at),
+        *_moves(node),
     ]
     aliases = _blocker_aliases(node)
     for entry in history_nodes:
@@ -173,6 +246,7 @@ def map_issue(node: dict[str, Any], label_names: Mapping[str, str] | None = None
         url=node.get("url"),
         priority=_priority(node.get("priority")),
         iteration=_iteration(node),
+        replaces_moves=not state_history_incomplete(node),
     )
 
 
@@ -396,14 +470,17 @@ def _born_label_events(
     ]
 
 
-def _transition_events(entry: dict[str, Any], occurred_at: datetime) -> list[SourceEvent]:
-    to_state = entry.get("toState")
-    if to_state is None:
-        return []
-    from_state = entry.get("fromState")
+def _move_events(
+    external_id: str,
+    occurred_at: datetime,
+    from_state: dict[str, Any] | None,
+    to_state: dict[str, Any],
+) -> list[SourceEvent]:
+    """A state move with its state types; leaving a started state for a
+    non-started, non-completed one also emits a derived STOPPED."""
     events = [
         SourceEvent(
-            external_id=entry["id"],
+            external_id=external_id,
             type=_event_type(from_state, to_state),
             occurred_at=occurred_at,
             from_state=from_state["name"] if from_state else None,
@@ -420,7 +497,7 @@ def _transition_events(entry: dict[str, Any], occurred_at: datetime) -> list[Sou
         # Left progress without completing (moved back or canceled).
         events.append(
             SourceEvent(
-                external_id=f"{entry['id']}:stopped",
+                external_id=f"{external_id}:stopped",
                 type=EventType.STOPPED,
                 occurred_at=occurred_at,
             )
@@ -435,14 +512,13 @@ def map_history_entry(
 ) -> list[SourceEvent]:
     """One issue-history entry → 0..n SourceEvents.
 
-    State transitions (with their state types; leaving a started state for a
-    non-started, non-completed one also emits a derived STOPPED), raw label
-    changes, and blocked-side relation changes. Blocked is decided at read
-    time from these (ADR-0011).
+    Raw label changes, blocked-side relation changes and parent changes.
+    Blocked is decided at read time from these (ADR-0011). State moves come
+    from the state spans, not from here: Linear rewrites an entry in place
+    when changes come quickly, and a rewritten move is lost (ADR-0035).
     """
     occurred_at = datetime.fromisoformat(entry["createdAt"])
     return [
-        *_transition_events(entry, occurred_at),
         *_label_events(entry, occurred_at, label_names or {}),
         *_relation_events(entry, occurred_at, blocker_aliases or {}),
         *_parent_events(entry, occurred_at),

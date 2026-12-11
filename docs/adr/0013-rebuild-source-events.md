@@ -5,7 +5,8 @@ Date: 2026-10-05
 ## Status
 
 Accepted. Amends ADR-0004 (events are insert-only) and complements
-ADR-0009 (pruning).
+ADR-0009 (pruning). ADR-0035 adds a narrower automatic step: a plain sync
+replaces a Linear item's stale state moves and recomputes history.
 
 ## Context
 

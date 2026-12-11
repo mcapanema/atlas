@@ -9,6 +9,7 @@ from app.infrastructure.connectors.graphql import map_tolerantly
 from app.infrastructure.connectors.linear.client import LinearAPIError, LinearGraphQLClient
 from app.infrastructure.connectors.linear.mapping import (
     HISTORY_PAGE_SIZE,
+    STATE_HISTORY_PAGE_SIZE,
     map_issue,
     map_project,
     map_team,
@@ -74,6 +75,9 @@ _HISTORY_FIELDS = (
     "addedLabelIds removedLabelIds relationChanges { identifier type } "
     "fromParentId toParentId"
 )
+# State moves come from the state spans (ADR-0035): Linear rewrites a
+# history entry in place when changes come quickly, spans keep every stay.
+_STATE_SPAN_FIELDS = "startedAt state { name type }"
 _ISSUES_QUERY = f"""
 query Issues($after: String, $filter: IssueFilter) {{
   issues(first: 50, after: $after, filter: $filter, includeArchived: true) {{
@@ -102,8 +106,23 @@ query Issues($after: String, $filter: IssueFilter) {{
         nodes {{ {_HISTORY_FIELDS} }}
         pageInfo {{ hasNextPage endCursor }}
       }}
+      stateHistory(first: {STATE_HISTORY_PAGE_SIZE}) {{
+        nodes {{ {_STATE_SPAN_FIELDS} }}
+        pageInfo {{ hasNextPage endCursor }}
+      }}
     }}
     pageInfo {{ hasNextPage endCursor }}
+  }}
+}}
+"""
+
+_ISSUE_STATE_HISTORY_QUERY = f"""
+query IssueStateHistory($id: String!, $after: String) {{
+  issue(id: $id) {{
+    stateHistory(first: {STATE_HISTORY_PAGE_SIZE}, after: $after) {{
+      nodes {{ {_STATE_SPAN_FIELDS} }}
+      pageInfo {{ hasNextPage endCursor }}
+    }}
   }}
 }}
 """
@@ -118,6 +137,14 @@ query IssueHistory($id: String!, $after: String) {{
   }}
 }}
 """
+
+
+# Per-issue connections the issues query embeds a first page of, each with
+# the query that fetches the rest.
+_PAGED_CONNECTIONS = (
+    ("history", _ISSUE_HISTORY_QUERY),
+    ("stateHistory", _ISSUE_STATE_HISTORY_QUERY),
+)
 
 
 class LinearDataSource:
@@ -169,42 +196,45 @@ class LinearDataSource:
         )
 
     async def _complete_histories(self, issues: list[dict[str, Any]]) -> None:
-        """Fetch the rest of every history that has another page, in place."""
+        """Fetch the rest of every history and state history with another page, in place."""
         for node in issues:
-            history = node.get("history")
-            if isinstance(history, dict) and _has_next_page(history):
-                await self._complete_history(str(node.get("id")), history)
+            for field, query in _PAGED_CONNECTIONS:
+                connection = node.get(field)
+                if isinstance(connection, dict) and _has_next_page(connection):
+                    await self._complete_history(str(node.get("id")), connection, query, field)
 
-    async def _complete_history(self, issue_id: str, history: dict[str, Any]) -> None:
+    async def _complete_history(
+        self, issue_id: str, history: dict[str, Any], query: str, field: str
+    ) -> None:
         cursor: str | None = None
         for _ in range(_MAX_PAGES):
             # Checked before each request, so the first page (embedded in
             # the issues query) is checked too.
-            cursor = _next_cursor(history["pageInfo"], cursor, f"issue {issue_id} history")
-            page = await self._history_page(issue_id, cursor)
+            cursor = _next_cursor(history["pageInfo"], cursor, f"issue {issue_id} {field}")
+            page = await self._history_page(issue_id, cursor, query, field)
             if page is None:
                 # Left with hasNextPage true: the mapping reads the history
-                # as incomplete and stores no creation parent from it.
+                # as incomplete (no creation parent, no move replacement).
                 return
             history["nodes"].extend(page["nodes"])
             history["pageInfo"] = page["pageInfo"]
             if not _has_next_page(history):
                 return
         raise LinearAPIError(
-            f"Linear issue {issue_id} history pagination exceeded {_MAX_PAGES} pages; aborting"
+            f"Linear issue {issue_id} {field} pagination exceeded {_MAX_PAGES} pages; aborting"
         )
 
-    async def _history_page(self, issue_id: str, cursor: str | None) -> dict[str, Any] | None:
-        """One page of an issue's history; None when the issue vanished mid-sync.
+    async def _history_page(
+        self, issue_id: str, cursor: str | None, query: str, field: str
+    ) -> dict[str, Any] | None:
+        """One page of an issue's `field` connection; None when the issue vanished mid-sync.
 
         Linear answers an unknown (deleted) id with an "Entity not found"
         GraphQL error, or with a null issue. Any other failure still fails
         the sync: a swallowed error would cut a live issue's history.
         """
         try:
-            data = await self._client.execute(
-                _ISSUE_HISTORY_QUERY, {"id": issue_id, "after": cursor}
-            )
+            data = await self._client.execute(query, {"id": issue_id, "after": cursor})
         except LinearAPIError as exc:
             if _NOT_FOUND not in str(exc):
                 raise
@@ -215,7 +245,7 @@ class LinearDataSource:
                 "Linear issue %s vanished during history paging: issue is null", issue_id
             )
             return None
-        page: dict[str, Any] = data["issue"]["history"]
+        page: dict[str, Any] = data["issue"][field]
         return page
 
     async def _nodes(

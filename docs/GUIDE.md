@@ -412,6 +412,18 @@ does not make numbers that Atlas did not give.
 
 ## After upgrading Atlas
 
+### Linear state moves read again
+
+In this release, Atlas reads each Linear issue's state moves from its state
+history (ADR-0035). Before, Atlas could miss a move when someone changed the
+state twice in a short time.
+
+1. Start one Linear sync, or wait for the next automatic sync. You do not
+   need a rebuild.
+2. The sync replaces the stored moves of each Linear issue, then calculates
+   the history again. WIP, aging and cycle time can change for issues that
+   had quick state changes.
+
 ### Rebuild synced events
 
 A normal sync does not change events that it already synced. Some releases

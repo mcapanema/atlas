@@ -1,4 +1,5 @@
 import asyncio
+import dataclasses
 from datetime import UTC, datetime, time
 from uuid import UUID, uuid4
 
@@ -364,6 +365,42 @@ async def test_a_plain_job_does_not_recompute_history(
         view = await metric_rules_service_for(session).organization_view(org_id)
     assert view is not None
     assert view.recompute.finished_at is None
+
+
+def _with_move(source: FakeDataSource, external_id: str, *, replaces: bool) -> FakeDataSource:
+    (item,) = source.work_items
+    move = SourceEvent(
+        external_id=external_id,
+        type=EventType.STARTED,
+        occurred_at=OCCURRED,
+        to_state="In Progress",
+    )
+    source.work_items = [
+        dataclasses.replace(item, events=(*item.events, move), replaces_moves=replaces)
+    ]
+    return source
+
+
+async def test_a_job_that_replaces_moves_recomputes_history(
+    sessionmaker: async_sessionmaker[AsyncSession],
+) -> None:
+    org_id = await _seed_org(sessionmaker)
+    recompute = RecomputeRunner(sessionmaker)
+    runner = _runner(sessionmaker, recompute)
+    request = SyncJobRequest(org_id, "organization", "manual", source=TrackerSource.LINEAR)
+    runner.start(request, _with_move(_source(), "lh1", replaces=False))
+    await runner.wait_idle()
+
+    job = runner.start(request, _with_move(_source(), "li1:span:T1", replaces=True))
+    await runner.wait_idle()
+    await recompute.wait_idle()
+
+    assert job.summary is not None
+    assert job.summary.moves_replaced == 1  # type: ignore[union-attr]
+    async with sessionmaker() as session:
+        view = await metric_rules_service_for(session).organization_view(org_id)
+    assert view is not None
+    assert view.recompute.finished_at is not None  # history was rewritten
 
 
 async def test_job_runs_with_the_recompute_runner_paused(
