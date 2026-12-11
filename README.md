@@ -65,5 +65,10 @@ connect GitHub or Datadog, turn on the AI, schedule syncs, and connect a chat cl
 - [Vision](docs/VISION.md): the product vision and principles.
 - [Architecture](docs/architecture/overview.md) and [ADRs](docs/adr/): how
   the code is organized, and why.
+- [Agent skills](skills/): skills that teach an AI agent to use the Atlas
+  MCP server. Start with [`atlas-mcp`](skills/atlas-mcp/SKILL.md); the
+  others cover meeting prep, stuck work, metric rules and explaining a
+  number. To use them in Claude Code, copy or link each folder into
+  `.claude/skills/` (this project) or `~/.claude/skills/` (every project).
 - [Contributing](CONTRIBUTING.md): CI, git hooks and Dependabot.
 - [Product brief](PRODUCT.md): the design brief for the UI.
