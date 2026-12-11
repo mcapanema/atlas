@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   backlogShrinks,
-  forecastMeaning,
-  forecastMeaningCaptioned,
   netFlowDetail,
   netPace,
   netPaceCaption,
@@ -62,52 +60,21 @@ describe("rateMeaning", () => {
 describe("stageMeaning", () => {
   const stage = { state: "In Review", wip: 8, medianSeconds: 74_880, share: 0.38, items: 40 };
 
-  it("leads a stage with its typical time and count, the share being the figure", () => {
+  it("names the typical time (the figure), then the share and the count", () => {
     expect(stageMeaning({ ...stage, isWait: false, isBottleneck: false })).toBe(
-      "of in-progress time · typical time here 20h 48m · 8 here now",
+      "typical time here · 38% of in-progress time · 8 here now",
     );
   });
 
   it("says wait for a waiting state", () => {
     expect(stageMeaning({ ...stage, isWait: true, isBottleneck: false })).toBe(
-      "of in-progress time · typical wait here 20h 48m · 8 here now",
+      "typical wait here · 38% of in-progress time · 8 here now",
     );
   });
 
   it("counts at the range end under a custom range", () => {
     expect(stageMeaning({ ...stage, isWait: false, isBottleneck: false }, true)).toBe(
-      "of in-progress time · typical time here 20h 48m · 8 here at range end",
-    );
-  });
-});
-
-describe("forecastMeaningCaptioned", () => {
-  it("names the date it qualifies and drops the clause its caption already says", () => {
-    expect(forecastMeaningCaptioned(227, 90, "2 Feb 2027")).toBe(
-      "85% chance the 227 remaining items are done by 2 Feb 2027, based on the last 90 days.",
-    );
-    expect(forecastMeaningCaptioned(1, 1, "2 Feb 2027")).toBe(
-      "85% chance the 1 remaining item is done by 2 Feb 2027, based on the last 1 day.",
-    );
-  });
-});
-
-describe("forecastMeaning", () => {
-  it("names the forecast's own basis", () => {
-    expect(forecastMeaning(227, 90)).toBe(
-      "85% chance the 227 remaining items are done by then if nothing new arrives, based on the last 90 days.",
-    );
-  });
-
-  it("is singular for one day of basis", () => {
-    expect(forecastMeaning(5, 1)).toBe(
-      "85% chance the 5 remaining items are done by then if nothing new arrives, based on the last 1 day.",
-    );
-  });
-
-  it("is singular for one item", () => {
-    expect(forecastMeaning(1, 90)).toBe(
-      "85% chance the 1 remaining item is done by then if nothing new arrives, based on the last 90 days.",
+      "typical time here · 38% of in-progress time · 8 here at range end",
     );
   });
 });

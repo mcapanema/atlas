@@ -1,4 +1,5 @@
 import type { Delta } from "@/lib/deltas";
+import { FigureValue } from "./FigureValue";
 
 const TONE = {
   better: "text-status-healthy",
@@ -15,7 +16,7 @@ export interface Percentile {
 }
 
 // Static class names, so Tailwind sees them; the same tokens as the two-line sparkline.
-const SWATCH = { P50: "bg-chart-1", P85: "bg-chart-3" } as Record<string, string>;
+const SWATCH = { P50: "bg-chart-1", P85: "bg-chart-2" } as Record<string, string>;
 
 /** "↓ 36%" from "↓ 36% vs previous 30 days": the section heading names the period once. */
 function short(delta: Delta) {
@@ -34,10 +35,28 @@ function Figure({ p, swatch }: { p: Percentile; swatch: boolean }) {
         {swatch && <span aria-hidden className={`size-2 rounded-xs ${SWATCH[p.name]}`} />}
         {p.name}
       </span>
-      <span className="figure-lg">{p.value}</span>
+      <span className="figure-lg">
+        <FigureValue text={p.value} />
+      </span>
       {d && <span className={`text-xs font-medium ${d.tone}`}>{`${d.text}${d.verdict}`}</span>}
     </div>
   );
+}
+
+const toneOf = (p: Percentile) => (p.delta?.kind === "change" ? p.delta.tone : null);
+
+/**
+ * One reading when the typical item and the slow tail moved in opposite directions:
+ * "↑52% worse" beside "↓54% better" in two colours otherwise leaves the reader to add them up.
+ * Every pair is a duration, so worse is slower.
+ */
+function mixedReading([p50, p85]: [Percentile, Percentile]): string | null {
+  const [a, b] = [toneOf(p50), toneOf(p85)];
+  if (a === "better" && b === "worse")
+    return "Mixed: typical items got faster, the slowest slower.";
+  if (a === "worse" && b === "better")
+    return "Mixed: typical items got slower, the slowest faster.";
+  return null;
 }
 
 /**
@@ -53,6 +72,7 @@ export function PercentilePair({
 }) {
   // A previous period with nothing to compare reads once, under both.
   const none = pair.every((p) => p.delta?.kind === "none");
+  const mixed = mixedReading(pair);
   return (
     <div className="flex flex-col gap-1">
       <div className="grid grid-cols-2 gap-3">
@@ -60,6 +80,7 @@ export function PercentilePair({
         <Figure p={pair[1]} swatch={swatch} />
       </div>
       {none && <p className="text-xs text-muted-foreground">No earlier data to compare</p>}
+      {mixed && <p className="text-xs text-pretty text-muted-foreground">{mixed}</p>}
     </div>
   );
 }

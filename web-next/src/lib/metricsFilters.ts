@@ -100,8 +100,15 @@ export function periodText(
     return `${formatRange(filters.start, filters.end)} · ${n} ${n === 1 ? "day" : "days"}`;
   }
   if (!window) return null;
-  const days = filters.windowDays ?? STATS_WINDOW_DAYS;
-  return `Last ${days} days · ${formatRange(window.window_start, window.window_end)}`;
+  // From the window itself, not the filters: while a new period loads, the old
+  // reading stays on screen and its label must name it.
+  const days = Math.round(
+    (Date.parse(window.window_end) - Date.parse(window.window_start)) / 86_400_000,
+  );
+  // A rolling window (now minus N days) touches N+1 calendar days; name the N ending today,
+  // as the daily throughput chart draws them: "Last 7 days · 3 – 9 Dec", not "2 – 9 Dec".
+  const first = new Date(Date.parse(window.window_end) - (days - 1) * 86_400_000).toISOString();
+  return `Last ${days} days · ${formatRange(first, window.window_end)}`;
 }
 
 /** Local-calendar `YYYY-MM-DD` (never toISOString, which is UTC and shifts the day). */

@@ -16,6 +16,7 @@ import {
   type FlowHistory,
   type FlowMetrics,
   type MetricsFilters,
+  type MetricsScope,
   type StateTimes,
 } from "@/api/metrics";
 import { useTeams, type Team } from "@/api/teams";
@@ -28,6 +29,7 @@ import { TeamHealthSection, TeamMetricSections } from "@/components/team/TeamMet
 import { TeamRiskSections } from "@/components/team/TeamRiskSections";
 import { TeamSystemDiagram } from "@/components/team/TeamSystemDiagram";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DiagramSkeleton } from "@/components/team/DiagramSkeleton";
 import { bugSpike } from "@/lib/bugs";
 import { teamHeadline, worstRegression } from "@/lib/headline";
 import { useLastTeam } from "@/lib/lastTeam";
@@ -159,6 +161,7 @@ function headlineOf(
   view: MetricsFilters,
   q: {
     health: Q<DeliveryHealth>;
+    previousHealth: Q<DeliveryHealth>;
     metrics: Q<FlowMetrics>;
     previous: Q<FlowMetrics>;
     bugs: Q<BugMetrics>;
@@ -167,16 +170,28 @@ function headlineOf(
   const ready =
     system &&
     !q.health.isPending &&
+    !q.previousHealth.isPending &&
     !q.previous.isPending &&
     !q.bugs.isPending &&
     q.bugs.isPlaceholderData === q.metrics.isPlaceholderData &&
     q.previous.isPlaceholderData === q.metrics.isPlaceholderData;
   if (!ready) return null;
-  return teamHeadline(
-    system,
-    q.health.data,
-    signalsOf(view, q.metrics.data, q.previous.data, q.bugs.data),
-  );
+  return teamHeadline(system, q.health.data, {
+    ...signalsOf(view, q.metrics.data, q.previous.data, q.bugs.data),
+    healthBefore: q.previousHealth.data?.score ?? null,
+  });
+}
+
+/**
+ * The previous period's flow and health, for the deltas and the headline. The health
+ * query is the one the health strip makes, so it is fetched once.
+ */
+function usePreviousPeriod(scope: MetricsScope, view: MetricsFilters, today: Date) {
+  const period = previousPeriod(view, today);
+  return {
+    previous: useFlowMetrics(scope, period),
+    previousHealth: useDeliveryHealth(scope, period),
+  };
 }
 
 /** Whether the backlog is shrinking; null without a system, and null when nothing remains (nothing to clear). */
@@ -210,6 +225,56 @@ function summaryOf(i: {
   });
 }
 
+/** When the backlog clears at net pace (arrivals minus completions), if the system has loaded. */
+function systemPace(system: ReturnType<typeof readSystem>["system"], today: Date) {
+  return system
+    ? netPaceOf(system.forecastRemaining, system.arrivalsPerWeek, system.completionsPerWeek, today)
+    : null;
+}
+
+/** A failed query as the diagram's in-place error: why, and how to try again. */
+function failureOf(q: { isError: boolean; error: unknown; refetch: () => unknown }) {
+  return q.isError ? { error: q.error, retry: () => void q.refetch() } : undefined;
+}
+
+/** The forecast what-if in the URL (?assume=, set by the forecast section), if any. */
+function assumedOf(params: URLSearchParams): number | null {
+  const raw = params.get("assume");
+  return raw !== null && /^\d+$/.test(raw) ? Number(raw) : null;
+}
+
+/** The page's search after a filter or team change. */
+function nextSearch(
+  current: URLSearchParams,
+  currentTeam: string,
+  next: MetricsFilters,
+  teamId: string,
+): URLSearchParams {
+  const params = new URLSearchParams(current);
+  params.set("team", teamId);
+  // A what-if is about one team's backlog: it does not follow a team switch.
+  if (teamId !== currentTeam) params.delete("assume");
+  applyFiltersToSearchParams(params, next);
+  return params;
+}
+
+/**
+ * A new period or filter keeps the last reading on screen, dimmed, until the new one
+ * lands; the charts then move to it instead of blinking through skeletons. `shown` is
+ * the period of the reading on screen, so section labels name the data they sit over.
+ */
+function useShownView(
+  view: MetricsFilters,
+  // ponytail: watches the view's own queries; the sections' extra ones (distribution,
+  // aging) usually land with them. Lift their flags up if they visibly lag.
+  queries: { isPlaceholderData: boolean }[],
+): { refreshing: boolean; shown: MetricsFilters } {
+  const refreshing = queries.some((q) => q.isPlaceholderData);
+  const [shown, setShown] = useState(view);
+  if (!refreshing && JSON.stringify(shown) !== JSON.stringify(view)) setShown(view);
+  return { refreshing, shown };
+}
+
 function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [last, setLast] = useLastTeam();
@@ -218,12 +283,8 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
     if (last !== team.id) setLast(team.id);
   }, [last, team.id, setLast]);
 
-  const update = (next: MetricsFilters, teamId = team.id) => {
-    const params = new URLSearchParams(searchParams);
-    params.set("team", teamId);
-    applyFiltersToSearchParams(params, next);
-    setSearchParams(params);
-  };
+  const update = (next: MetricsFilters, teamId = team.id) =>
+    setSearchParams(nextSearch(searchParams, team.id, next, teamId));
 
   const scope = { teamId: team.id };
   // One period for the whole page, named explicitly: the API's own defaults differ per endpoint.
@@ -235,25 +296,19 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
   const health = useDeliveryHealth(scope, view);
   // One "today" per mount, so the previous period's query key stays stable across renders.
   const [today] = useState(() => new Date());
-  const previousFlow = useFlowMetrics(scope, previousPeriod(view, today));
+  const before = usePreviousPeriod(scope, view, today);
   const stateOrder = states.data ?? [];
   const bugs = useBugMetrics(team.id, view);
   const forecast = useForecast(scope, { filters: itemFilters(filters) });
   const accuracy = useForecastAccuracy(scope);
 
   const { system, failed } = readSystem({ history, metrics, stateTimes, states, bugs, forecast });
-  // A new period or filter keeps the last reading on screen, dimmed, until the new one
-  // lands; the charts then move to it instead of blinking through skeletons.
-  // ponytail: watches this view's own queries; the sections' extra ones (distribution,
-  // aging) usually land with them. Lift their flags up if they visibly lag.
-  const refreshing = [history, metrics, stateTimes, health, bugs].some((q) => q.isPlaceholderData);
+  const { refreshing, shown } = useShownView(view, [history, metrics, stateTimes, health, bugs]);
 
-  const headline = headlineOf(system, view, { health, metrics, previous: previousFlow, bugs });
+  const headline = headlineOf(system, view, { health, metrics, bugs, ...before });
   const clears = clearsOf(system, forecast);
   const confidence = confidenceOf(forecast, accuracy);
-  const netPace = system
-    ? netPaceOf(system.forecastRemaining, system.arrivalsPerWeek, system.completionsPerWeek, today)
-    : null;
+  const netPace = systemPace(system, today);
   const summary = summaryOf({
     team: team.name,
     filters,
@@ -273,10 +328,11 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
         team={team}
         filters={filters}
         states={stateOrder}
-        headline={headline}
+        headline={headline ?? (failed.length > 0 ? null : "loading")}
         period={periodText(filters, metrics.data)}
         fresh={freshness(history.data?.data_as_of ?? null, new Date())}
         summary={summary}
+        refreshing={refreshing}
         // State options belong to the team, so its excluded states don't carry over.
         onTeamChange={(id) => update({ ...filters, excludeStates: undefined }, id)}
         onFiltersChange={update}
@@ -303,23 +359,19 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
                 rangeEnd={rangeEnd(filters)}
                 confidence={confidence}
                 netPace={netPace}
-                bugsFailure={
-                  bugs.isError ? { error: bugs.error, retry: () => void bugs.refetch() } : undefined
-                }
-                forecastFailure={
-                  forecast.isError
-                    ? { error: forecast.error, retry: () => void forecast.refetch() }
-                    : undefined
-                }
+                whatIf={assumedOf(searchParams)}
+                bugsFailure={failureOf(bugs)}
+                forecastFailure={failureOf(forecast)}
               />
             </section>
           ) : (
-            <Skeleton className="h-52 w-full" />
+            <DiagramSkeleton />
           )}
         </div>
         <TeamHealthSection
           scope={scope}
           view={view}
+          labels={shown}
           health={health}
           today={today}
           clears={clears}
@@ -334,8 +386,14 @@ function TeamView({ team, teams }: { team: Team; teams: Team[] }) {
           netPace={netPace}
           clears={clears}
         />
-        <TeamMetricSections scope={scope} view={view} previous={previousFlow} />
-        <TeamChartSections scope={scope} view={view} order={stateOrder} today={today} />
+        <TeamMetricSections scope={scope} view={view} labels={shown} previous={before.previous} />
+        <TeamChartSections
+          scope={scope}
+          view={view}
+          labels={shown}
+          order={stateOrder}
+          today={today}
+        />
       </div>
     </div>
   );

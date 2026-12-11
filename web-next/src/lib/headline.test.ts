@@ -7,6 +7,7 @@ import type { StageReading, TeamSystem } from "./teamSystem";
 const sys = (o: Partial<TeamSystem>): TeamSystem => ({
   arrivalsPerWeek: 3,
   completionsPerWeek: 5,
+  finishedPerWeek: 5,
   bugShare: null,
   bugSpike: null,
   stages: [],
@@ -70,6 +71,7 @@ describe("teamHeadline", () => {
     expect(teamHeadline(flat, healthy, worse)).toEqual({
       risk: "The backlog isn't shrinking: arrivals keep pace with completions.",
       rest: `Health scores 97 but doesn't score the backlog trend; ${CLAUSE}`,
+      target: "forecast",
     });
   });
   it("no qualifying stage leaves the clause out", () => {
@@ -93,6 +95,7 @@ describe("teamHeadline", () => {
     expect(teamHeadline(grow, undefined, worse)).toEqual({
       risk: "The backlog is growing: arrivals outpace completions.",
       rest: "",
+      target: "forecast",
     });
   });
   it("adds a bug spike after the backlog", () => {
@@ -110,9 +113,42 @@ describe("teamHeadline", () => {
     const unknown = sys({ arrivalsPerWeek: null, completionsPerWeek: 5, forecastRemaining: 40 });
     expect(teamHeadline(unknown, healthy, regression).risk).toBe(expected);
   });
+  it("points the risk at the figure it names", () => {
+    const shrink = sys({ arrivalsPerWeek: 3, completionsPerWeek: 5, forecastRemaining: 40 });
+    const at = (regression: string) =>
+      teamHeadline(shrink, healthy, { ...calm, regression }).target;
+    expect(at("Blocked time up 72× (1h → 3d)")).toBe("blocked-time");
+    expect(at("Lead time P85 up 100% (7d → 14d)")).toBe("lead-time");
+    expect(at("Throughput down 40% (20 → 12)")).toBe("throughput");
+    const grow = sys({ arrivalsPerWeek: 8, completionsPerWeek: 5, forecastRemaining: 40 });
+    expect(teamHeadline(grow, healthy, calm).target).toBe("forecast");
+    expect(teamHeadline(shrink, healthy, calm).target).toBeUndefined();
+  });
   it("a shrinking backlog doesn't lead", () => {
     const shrink = sys({ arrivalsPerWeek: 3, completionsPerWeek: 5, forecastRemaining: 40 });
     expect(teamHeadline(shrink, healthy, calm).risk).toBeNull();
+  });
+  it("a team with nothing finished and nothing in progress does not read as steady", () => {
+    expect(
+      teamHeadline(sys({ completionsPerWeek: 0, arrivalsPerWeek: 0, wip: 0 }), undefined, calm),
+    ).toEqual({
+      risk: "No work finished or in progress in this period.",
+      rest: "Check the team's connector, or pick a longer period.",
+    });
+    expect(
+      teamHeadline(
+        sys({ arrivalsPerWeek: null, completionsPerWeek: null, wip: 0 }),
+        undefined,
+        calm,
+      ).risk,
+    ).toBe("No work finished or in progress in this period.");
+  });
+  it("work in progress or arriving with nothing finished yet is still activity", () => {
+    const silent = "No work finished or in progress in this period.";
+    const started = sys({ arrivalsPerWeek: 0, completionsPerWeek: 0, wip: 3 });
+    expect(teamHeadline(started, undefined, calm).risk).not.toBe(silent);
+    const arriving = sys({ arrivalsPerWeek: 4, completionsPerWeek: 0, wip: 0 });
+    expect(teamHeadline(arriving, undefined, calm).risk).not.toBe(silent);
   });
   it("without a stage says flow is steady", () => {
     expect(teamHeadline(sys({}), undefined, calm)).toEqual({ risk: null, rest: "Flow is steady." });
@@ -121,6 +157,7 @@ describe("teamHeadline", () => {
     expect(teamHeadline(sys({ stages: slow }), healthy, worse)).toEqual({
       risk: "Lead time P50 up 80% vs the previous 30 days.",
       rest: `Health still scores 97; ${CLAUSE}`,
+      target: "lead-time",
     });
   });
   it("never says Healthy while something got worse", () => {
@@ -160,10 +197,12 @@ const metrics = (o: {
   cycle85?: number;
   completed?: number;
   queue50?: number | null;
+  blocked?: number;
   noLead?: boolean;
 }) =>
   ({
     completed: o.completed ?? 100,
+    blocked_seconds: o.blocked ?? 0,
     lead_time: o.noLead ? null : stats(o.lead50 ?? 100, o.lead85 ?? 200),
     cycle_time: stats(50, o.cycle85 ?? 100),
     queue_time: o.queue50 === null ? null : stats(o.queue50 ?? 100, 100),
@@ -176,7 +215,7 @@ describe("worstRegression", () => {
     ).toBeNull();
     expect(
       worstRegression(metrics({ completed: 10, lead85: 800 }), metrics({ completed: 10 })),
-    ).toBe("Lead time P85 up 300% (3m → 13m)");
+    ).toBe("Lead time P85 up 4× (3m → 13m)");
     expect(
       worstRegression(metrics({ completed: 9, lead85: 800 }), metrics({ completed: 10 })),
     ).toBeNull();
@@ -192,7 +231,7 @@ describe("worstRegression", () => {
   });
   it("ranks queue time with lead and cycle time", () => {
     expect(worstRegression(metrics({ queue50: 551, cycle85: 193 }), metrics({}))).toBe(
-      "Queue time P50 up 451% (1m → 9m)",
+      "Queue time P50 up 5.5× (1m → 9m)",
     );
   });
   it("ranks queue time only when both periods have it", () => {
@@ -215,7 +254,7 @@ describe("worstRegression", () => {
   });
   it("gives the before and after values with the change", () => {
     expect(worstRegression(metrics({ queue50: 82_800 }), metrics({ queue50: 14_400 }))).toBe(
-      "Queue time P50 up 475% (4h → 23h)",
+      "Queue time P50 up 5.8× (4h → 23h)",
     );
   });
   it("a small queue-time rise doesn't outrank lead time", () => {
@@ -236,6 +275,52 @@ describe("worstRegression", () => {
   it("no lead time skips the floor", () => {
     const prev = metrics({ noLead: true, queue50: 4 * HOUR });
     const now = metrics({ noLead: true, queue50: DAY });
-    expect(worstRegression(now, prev)).toBe("Queue time P50 up 500% (4h → 1d)");
+    expect(worstRegression(now, prev)).toBe("Queue time P50 up 6× (4h → 1d)");
+  });
+  it("ranks blocked time, with the same floor as the durations", () => {
+    const prev = metrics({ lead85: 2 * DAY, blocked: HOUR });
+    expect(worstRegression(metrics({ lead85: 2 * DAY, blocked: 3 * DAY }), prev)).toBe(
+      "Blocked time rose from 1h to 3d",
+    );
+    // Under a quarter of the lead-time P85 added: noise, however large the multiple.
+    expect(worstRegression(metrics({ lead85: 2 * DAY, blocked: 6 * HOUR }), prev)).toBeNull();
+  });
+  it("says a rise from a tiny base in absolute terms: 72× from 13m reads as an alarm", () => {
+    const prev = metrics({ lead85: 2 * DAY, blocked: 13 * 60 });
+    expect(worstRegression(metrics({ lead85: 2 * DAY, blocked: 3 * DAY }), prev)).toBe(
+      "Blocked time rose from 13m to 3d",
+    );
+    // Under 10× the multiple still reads.
+    expect(worstRegression(metrics({ queue50: 9 * 60 }), metrics({ queue50: 60 }))).toBe(
+      "Queue time P50 up 9× (1m → 9m)",
+    );
+  });
+  it("says a multiple from 3× up, like the tiles", () => {
+    expect(worstRegression(metrics({ cycle85: 250 }), metrics({}))).toBe(
+      "Cycle time P85 up 150% (1m → 4m)",
+    );
+  });
+});
+
+describe("teamHeadline with a health drop", () => {
+  const was = (healthBefore: number | null) => ({ ...calm, healthBefore });
+  const fell = { band: "healthy", score: 82 } as DeliveryHealth;
+  it("never calls a team Healthy when its health fell 10 points or more", () => {
+    expect(teamHeadline(sys({ stages: slow }), fell, was(100))).toEqual({
+      risk: "Health fell 18 points (100 → 82) vs the previous 30 days.",
+      rest: CLAUSE,
+      target: "health",
+    });
+  });
+  it("a smaller drop stays calm", () => {
+    expect(teamHeadline(sys({}), fell, was(90)).rest).toBe("Healthy (82).");
+    expect(teamHeadline(sys({}), fell, was(null)).rest).toBe("Healthy (82).");
+  });
+  it("a regression leads, and the rest no longer says health still scores", () => {
+    expect(teamHeadline(sys({}), fell, { ...worse, healthBefore: 100 })).toEqual({
+      risk: "Lead time P50 up 80% vs the previous 30 days.",
+      rest: "Health fell to 82 from 100.",
+      target: "lead-time",
+    });
   });
 });

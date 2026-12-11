@@ -53,4 +53,18 @@ describe("ChartCard", () => {
     expect(screen.getByRole("button", { name: "About Bugs" })).toBeVisible();
     expect(screen.getByText("30d")).toBeVisible();
   });
+
+  it("drops the info button when its help is only the line already under the title", () => {
+    render(
+      <ChartCard
+        title="Throughput"
+        help={["Items finished each week."]}
+        description="Items finished each week."
+      >
+        body
+      </ChartCard>,
+    );
+    expect(screen.getByText("Items finished each week.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "About Throughput" })).toBeNull();
+  });
 });

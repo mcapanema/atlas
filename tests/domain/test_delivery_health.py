@@ -157,6 +157,21 @@ def test_a_scope_tracked_for_part_of_the_window_has_no_flow_trend() -> None:
     assert "flow" not in {c.name for c in health.components}
 
 
+def test_a_window_too_short_to_halve_has_no_flow_trend() -> None:
+    # Halves of a 7-day window are 3.5 days: one holds a weekend, the other may not,
+    # so "12 vs 20" is the calendar, not the team. The 14-day window keeps it.
+    streams = [
+        _stream((EventType.CREATED, 60), (EventType.STARTED, 59), (EventType.COMPLETED, days))
+        for days in (13, 11, 9, 6, 5, 4, 3, 2, 1)
+    ]
+
+    short = compute_delivery_health(streams, now=NOW, window_days=7, rules=ANY_SAMPLE)
+    fortnight = compute_delivery_health(streams, now=NOW, window_days=14, rules=ANY_SAMPLE)
+
+    assert "flow" not in {c.name for c in short.components}
+    assert "flow" in {c.name for c in fortnight.components}
+
+
 def test_an_old_moved_in_item_does_not_unlock_the_flow_trend() -> None:
     # Audit 2026-10-13: one issue created long before the team existed
     # made a 49-day-old scope look tracked for a whole 90-day window, so flow
@@ -338,3 +353,19 @@ def test_a_service_level_that_rounds_to_a_day_reads_in_days() -> None:
 
     assert component is not None
     assert "within 1d" in component.reason
+
+
+def test_risk_skips_an_item_the_tracker_no_longer_shows_started() -> None:
+    # The Aging WIP list drops it, so the risk count must too: one answer on the page.
+    streams = [
+        _stream((EventType.CREATED, 20), (EventType.STARTED, 19), (EventType.COMPLETED, 17)),
+        _stream((EventType.CREATED, 15), (EventType.STARTED, 14), (EventType.BLOCKED, 13)),
+        _stream((EventType.CREATED, 4), (EventType.STARTED, 1)),
+    ]
+
+    health = compute_delivery_health(
+        streams, now=NOW, rules=ANY_SAMPLE, tracker_open=[True, False, True]
+    )
+
+    risk = next(c for c in health.components if c.name == "risk")
+    assert "0 of 1" in risk.reason

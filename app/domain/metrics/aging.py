@@ -15,7 +15,7 @@ from uuid import UUID
 
 from app.domain.metric_rules.entities import DEFAULT_RULES, MetricRules
 from app.domain.metrics.cycle_time import cycle_times
-from app.domain.metrics.samples import FlowSample, in_progress
+from app.domain.metrics.samples import FlowSample, in_progress, tracker_open
 from app.domain.metrics.stats import percentile
 from app.domain.work_items.entities import WorkItem, WorkItemType
 
@@ -104,6 +104,8 @@ def compute_aging_wip(
     aging: list[AgingItem] = []
     for index, (item, sample) in enumerate(items_with_samples):
         if not in_progress(sample, now) or sample.started_at is None:
+            continue
+        if not tracker_open(item.state_type):
             continue
         age = sample.elapsed(sample.started_at, now)
         aging.append(

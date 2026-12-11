@@ -81,7 +81,12 @@ class MetricsService:
         window_end = now if now is not None else datetime.now(UTC)
         if scope is None:
             scope = await self._scope.load(team_id=team_id, project_id=project_id)
-        return compute_flow_metrics(scope.samples, now=window_end, window_days=window_days)
+        return compute_flow_metrics(
+            scope.samples,
+            now=window_end,
+            window_days=window_days,
+            tracker_open=scope.tracker_open,
+        )
 
     async def get_state_times(
         self,
@@ -244,4 +249,5 @@ class MetricsService:
             rules=scope.rules,
             now=window_end,
             window_days=window_days,
+            tracker_open=scope.tracker_open,
         )

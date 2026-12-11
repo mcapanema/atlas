@@ -15,7 +15,7 @@ export interface SparkPoint {
 const ONE: ChartConfig = { value: { color: "var(--chart-4)" } };
 const TWO: ChartConfig = {
   value: { color: "var(--chart-1)" },
-  value2: { color: "var(--chart-3)" },
+  value2: { color: "var(--chart-2)" },
 };
 
 function lastDot(lastIndex: number, fill: string) {
@@ -49,7 +49,11 @@ export function Sparkline<P extends SparkPoint>({
       aria-label={label}
       className="aspect-auto h-10 w-full"
     >
-      <LineChart data={points} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
+      <LineChart
+        data={points}
+        margin={{ top: 4, right: 4, bottom: 4, left: 4 }}
+        accessibilityLayer={false}
+      >
         <Line
           type="linear"
           dataKey="value"
@@ -64,7 +68,7 @@ export function Sparkline<P extends SparkPoint>({
             dataKey="value2"
             stroke={colorOf("value2")}
             strokeWidth={2}
-            dot={lastDot(lastIndex, "var(--chart-3)")}
+            dot={lastDot(lastIndex, "var(--chart-2)")}
             isAnimationActive={false}
           />
         )}

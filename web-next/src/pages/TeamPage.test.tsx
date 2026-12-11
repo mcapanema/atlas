@@ -13,6 +13,7 @@ import {
   requestUrl,
 } from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
+import { whole } from "@/test/whole";
 
 const team = (id: string, name: string, source: Team["source"] = null): Team => ({
   id,
@@ -173,6 +174,12 @@ const search = () => screen.getByLabelText("location").textContent ?? "";
 beforeEach(() => window.localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
+/** The item filters live in a sheet behind the Filters button. */
+async function openFilters(name: string | RegExp = /^Filters/) {
+  fireEvent.click(await screen.findByRole("button", { name }));
+  await screen.findByRole("button", { name: /^Work item types/ });
+}
+
 describe("TeamPage", () => {
   it("defaults to the last viewed team", async () => {
     window.localStorage.setItem("atlas-last-team", "t2");
@@ -199,6 +206,7 @@ describe("TeamPage", () => {
     expect(screen.getByRole("combobox", { name: "Analysis period" })).toHaveTextContent(
       "Last 90 days",
     );
+    await openFilters("Filters (3 on)");
     expect(screen.getByRole("button", { name: /^Work item types/ })).toHaveTextContent("2 types");
     expect(screen.getByRole("button", { name: /^Excluded states/ })).toHaveTextContent(
       "Excluding 1",
@@ -208,7 +216,8 @@ describe("TeamPage", () => {
   it("keeps filters in the URL", async () => {
     stubApi({});
     show("/teams?team=t1");
-    fireEvent.click(await screen.findByRole("button", { name: /^Work item types/ }));
+    await openFilters();
+    fireEvent.click(screen.getByRole("button", { name: /^Work item types/ }));
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Bug" }));
     await waitFor(() => expect(search()).toContain("types=bug"));
     expect(search()).toContain("team=t1");
@@ -220,35 +229,39 @@ describe("TeamPage", () => {
     expect(await screen.findByRole("region", { name: "Flow" })).toBeInTheDocument();
     const body = container.querySelector("[aria-busy]");
     expect(body).toHaveAttribute("aria-busy", "false");
+    await openFilters();
     fireEvent.click(screen.getByRole("button", { name: /^Work item types/ }));
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Bug" }));
     await waitFor(() => expect(body).toHaveAttribute("aria-busy", "true"));
-    expect(screen.getByRole("region", { name: "Flow" })).toBeInTheDocument();
+    // The open sheet hides the page from the accessibility tree; it is still on screen.
+    expect(screen.getByRole("region", { name: "Flow", hidden: true })).toBeInTheDocument();
   });
 
   it("labels the type and state filters with their name and current choice", async () => {
     stubApi({});
     show("/teams?team=t1&types=bug");
+    await openFilters("Filters (1 on)");
     expect(await screen.findByRole("button", { name: "Work item types: 1 type" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Excluded states: Exclude states" })).toBeVisible();
   });
 
-  it("offers Reset only when a filter differs from the default, and keeps the team", async () => {
+  it("Reset clears the item filters and keeps the period and the team", async () => {
     stubApi({});
     show("/teams?team=t2&window=90&types=bug&xstates=Done");
-    fireEvent.click(await screen.findByRole("button", { name: "Reset" }));
+    await openFilters("Filters (2 on)");
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
     await waitFor(() => expect(search()).not.toContain("types="));
     expect(search()).not.toContain("xstates=");
-    expect(search()).not.toContain("window=90");
+    expect(search()).toContain("window=90");
     expect(search()).toContain("team=t2");
-    expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
   });
 
   it("has no Reset on the defaults", async () => {
     stubApi({});
     show("/teams?team=t1");
-    await screen.findByRole("combobox", { name: "Team" });
-    expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
+    await openFilters();
+    expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
   });
 
   it("keeps a custom range and the team in the URL", async () => {
@@ -273,7 +286,7 @@ describe("TeamPage", () => {
     stubApi({ teams: [team("t1", "Alpha", "linear")] });
     show("/teams?team=t1");
     const sync = await screen.findByRole("button", { name: "Sync" });
-    const last = screen.getByRole("button", { name: /^Excluded states/ });
+    const last = screen.getByRole("button", { name: /^Filters/ });
     expect(last.compareDocumentPosition(sync) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(sync).toHaveClass("border-border");
     expect(sync).not.toHaveClass("bg-primary");
@@ -311,7 +324,7 @@ describe("TeamPage", () => {
     ).toBeInTheDocument();
     const diagram = screen.getByRole("list", { name: /how work moves/i });
     expect(within(diagram).getByText("Bottleneck")).toBeInTheDocument();
-    expect(screen.getByText("Last 30 days · 5 Nov – 5 Dec 2026")).toBeInTheDocument();
+    expect(screen.getByText("Last 30 days · 6 Nov – 5 Dec 2026")).toBeInTheDocument();
   });
 
   it("names a custom range's comparison in the headline", async () => {
@@ -419,9 +432,11 @@ describe("TeamPage", () => {
     });
     show("/teams?team=t1");
     const diagram = await screen.findByRole("list", { name: "How work moves through the team" });
-    const pace = /^~[A-Z][a-z]{2} \d{4}$/;
-    expect(await within(diagram).findByText(pace)).toBeInTheDocument();
-    const card = (await screen.findByText("At net pace")).closest("dl");
+    const pace = whole(/^~[A-Z][a-z]{2} \d{4}$/);
+    const card = (await screen.findByText("Plan on (net pace)")).closest("dl");
+    // The diagram and the card both lead with the date to plan on; P85 sits under it.
+    expect(within(diagram).getByText(pace)).toBeInTheDocument();
+    expect(within(diagram).getByText(/^P85 .* if nothing new arrives$/)).toBeInTheDocument();
     expect(card).not.toBeNull();
     expect(within(card as HTMLElement).getByText(pace)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Copy summary" }));
@@ -434,7 +449,7 @@ describe("TeamPage", () => {
     stubApi({});
     show("/teams?team=t1");
     // History defaults to 90 days server-side; the label and range must still agree (30 days).
-    expect(await screen.findByText("Last 30 days · 5 Nov – 5 Dec 2026")).toBeInTheDocument();
+    expect(await screen.findByText("Last 30 days · 6 Nov – 5 Dec 2026")).toBeInTheDocument();
   });
 
   it("keeps the header when the diagram's data fails, and retries", async () => {
@@ -626,13 +641,13 @@ describe("TeamPage", () => {
     await screen.findByRole("region", { name: "Completion forecast" });
     const cfd = await screen.findByRole("region", { name: "Cumulative flow" });
     expect(within(cfd).getByText(label)).toBeVisible();
-    expect(within(cfd).queryByText("30d")).toBeNull();
+    expect(within(cfd).queryByText(whole("30d"))).toBeNull();
     const bugs = screen.getByRole("region", { name: "Bugs" });
     expect(within(bugs).getByText(label)).toBeVisible();
     // Time in state follows the period too, matching the diagram.
     const state = screen.getByRole("region", { name: "Time in state" });
     expect(within(state).getByText(label)).toBeVisible();
-    expect(within(state).queryByText("90d")).toBeNull();
+    expect(within(state).queryByText(whole("90d"))).toBeNull();
   });
 
   it("TeamPage keeps other sections when bug metrics fail", async () => {
@@ -677,7 +692,7 @@ describe("TeamPage", () => {
     const diagram = await screen.findByRole("list", { name: /how work moves/i });
     expect(within(diagram).getByText(/done by 10 Jan 2027/)).toBeInTheDocument();
     const section = screen.getByRole("region", { name: "Completion forecast" });
-    expect(await within(section).findByText("10 Jan 2027")).toBeInTheDocument();
+    expect(await within(section).findByText(whole("10 Jan 2027"))).toBeInTheDocument();
     const forecastCalls = fetchSpy.mock.calls.filter(([input]) => {
       const url = requestUrl(input);
       return url.startsWith("/api/forecasts") && !url.startsWith("/api/forecasts/accuracy");
@@ -715,8 +730,8 @@ describe("TeamPage", () => {
       await within(section).findByText("64% of simulations finish by 15 Jan 2027"),
     ).toBeInTheDocument();
     // The second run answers only the odds; every date stays the one run the diagram shows.
-    expect(within(section).getByText("10 Jan 2027")).toBeInTheDocument();
-    expect(within(section).queryByText("11 Jan 2027")).not.toBeInTheDocument();
+    expect(within(section).getByText(whole("10 Jan 2027"))).toBeInTheDocument();
+    expect(within(section).queryByText(whole("11 Jan 2027"))).not.toBeInTheDocument();
     const diagram = screen.getByRole("list", { name: /how work moves/i });
     expect(within(diagram).getByText(/done by 10 Jan 2027/)).toBeInTheDocument();
   });
@@ -899,15 +914,14 @@ describe("TeamPage", () => {
     expect(await screen.findByText(/holds items longest/)).toBeInTheDocument();
   });
 
-  it("rejects a range whose start passes its end", async () => {
+  it("never writes a backwards range: a start past the end moves the end along", async () => {
     stubApi({});
     show("/teams?team=t1&start=2026-11-05&end=2026-12-05");
     fireEvent.change(await screen.findByLabelText("Range start"), {
       target: { value: "2026-12-20" },
     });
-    fireEvent.change(screen.getByLabelText("Range end"), { target: { value: "2026-11-01" } });
-    expect(search()).toContain("start=2026-11-05");
-    expect(search()).toContain("end=2026-12-05");
+    await waitFor(() => expect(search()).toContain("start=2026-12-20"));
+    expect(search()).toContain("end=2026-12-20");
   });
 
   it("drops excluded states when the team changes", async () => {
@@ -921,6 +935,18 @@ describe("TeamPage", () => {
     await waitFor(() => expect(search()).toContain("team=t2"));
     expect(search()).toContain("window=14");
     expect(search()).not.toContain("xstates");
+  });
+
+  it("drops the forecast what-if when the team changes", async () => {
+    stubApi({});
+    show("/teams?team=t1&window=14&assume=60");
+    fireEvent.click(await screen.findByRole("combobox", { name: "Team" }));
+    const option = await screen.findByRole("option", { name: "Beta" });
+    fireEvent.pointerDown(option);
+    fireEvent.mouseUp(option);
+    fireEvent.click(option);
+    await waitFor(() => expect(search()).toContain("team=t2"));
+    expect(search()).not.toContain("assume");
   });
 });
 
@@ -978,9 +1004,7 @@ describe("TeamPage window", () => {
       }
     }
     expect(
-      screen.getByText(
-        /^Based on \d+ completions in the last 90 days, whatever period is selected above/,
-      ),
+      screen.getByText(/^Based on \d+ completions in the last 90 days, not the period above/),
     ).toBeVisible();
     expect(screen.getByText(/^Started and not yet finished, as of today\./)).toBeVisible();
   }

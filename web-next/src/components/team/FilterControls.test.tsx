@@ -38,3 +38,22 @@ describe("PeriodControl custom seed", () => {
     );
   });
 });
+
+describe("PeriodControl custom range bounds", () => {
+  afterEach(cleanup);
+  const range = { start: "2026-11-05", end: "2026-12-05" };
+
+  it("moves the end with a start typed past it, instead of dropping the change", () => {
+    const onChange = vi.fn();
+    render(<PeriodControl filters={range} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("Range start"), { target: { value: "2026-12-09" } });
+    expect(onChange).toHaveBeenCalledWith({ start: "2026-12-09", end: "2026-12-09" });
+  });
+
+  it("moves the start with an end typed before it", () => {
+    const onChange = vi.fn();
+    render(<PeriodControl filters={range} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("Range end"), { target: { value: "2026-11-01" } });
+    expect(onChange).toHaveBeenCalledWith({ start: "2026-11-01", end: "2026-11-01" });
+  });
+});

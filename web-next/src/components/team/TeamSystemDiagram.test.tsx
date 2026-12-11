@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -6,6 +6,7 @@ import { ApiError } from "@/api/client";
 import { REMAINING_SHORT } from "../../lib/meaning";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
 import { TeamSystemDiagram } from "./TeamSystemDiagram";
+import { whole } from "@/test/whole";
 
 const stage = (state: string, over: Partial<StageReading> = {}): StageReading => ({
   state,
@@ -21,6 +22,7 @@ const stage = (state: string, over: Partial<StageReading> = {}): StageReading =>
 const base: TeamSystem = {
   arrivalsPerWeek: 70,
   completionsPerWeek: 72,
+  finishedPerWeek: 72,
   bugShare: 0.19,
   bugSpike: null,
   stages: [stage("To do", { isWait: true }), stage("In Review", { isBottleneck: true })],
@@ -104,6 +106,33 @@ describe("TeamSystemDiagram", () => {
     expect(items()[2]).not.toHaveTextContent("Too few items");
   });
 
+  it("a stage with too few items keeps only its count, not a share or typical time", () => {
+    render(
+      <TeamSystemDiagram
+        system={{ ...base, stages: [stage("Waiting", { items: 1, wip: 2 }), stage("In Review")] }}
+      />,
+    );
+    const thin = items()[1];
+    expect(thin).toHaveTextContent("2 here now");
+    expect(thin).toHaveTextContent("Too few items (1 of 5)");
+    expect(thin).not.toHaveTextContent("%");
+    expect(thin).not.toHaveTextContent("typical");
+    // A dash holds the figure slot, so the row keeps one shape; it is not read out.
+    const dash = within(thin).getByText("—");
+    expect(dash).toHaveAttribute("aria-hidden");
+    expect(dash.closest(".figure")).not.toBeNull();
+    expect(items()[2]).toHaveTextContent("25%");
+  });
+
+  it("a bottleneck keeps its share even on few items", () => {
+    render(
+      <TeamSystemDiagram
+        system={{ ...base, stages: [stage("Review", { items: 2, isBottleneck: true })] }}
+      />,
+    );
+    expect(items()[1]).toHaveTextContent("25%");
+  });
+
   it("has a heading and an unplaced-items sentence a reader can parse", () => {
     render(<TeamSystemDiagram system={{ ...base, wip: 17, stages: [stage("A", { wip: 13 })] }} />);
     expect(screen.getByRole("heading", { name: "How work moves" })).toBeInTheDocument();
@@ -151,9 +180,13 @@ describe("TeamSystemDiagram", () => {
     expect(screen.queryByText("Bottleneck")).not.toBeInTheDocument();
   });
 
-  it("labels the forecast with the history it replays", () => {
+  it("leaves the forecast's basis to the card the node links to: it is said once", () => {
     render(<TeamSystemDiagram system={base} />);
-    expect(items()[4]?.textContent).toContain("based on the last 90 days");
+    expect(items()[4]?.textContent).not.toContain("based on the last 90 days");
+    expect(within(items()[4]).getByRole("link", { name: "Forecast details" })).toHaveAttribute(
+      "href",
+      "#forecast",
+    );
   });
 
   it("says why stage counts add up to less than the work in progress", () => {
@@ -231,12 +264,24 @@ describe("TeamSystemDiagram", () => {
     expect(screen.getByText(/^Not available\./)).toBeInTheDocument();
   });
 
-  it("notes reopened work only on arrivals, with an honest note on negative completions", () => {
+  it("notes reopened work on negative rates, with an honest note on negative completions", () => {
     render(<TeamSystemDiagram system={{ ...base, arrivalsPerWeek: -3, completionsPerWeek: -2 }} />);
     expect(items()[0]?.textContent).toContain("net of reopened work");
     const done = items().find((li) => li.textContent?.includes("Completions"));
-    expect(done?.textContent).not.toContain("reopened");
     expect(done?.textContent).toContain("more items left Done than entered it");
+  });
+
+  it("leads Completions with Throughput's count, and gives the net-of-reopened rate only when it differs", () => {
+    render(<TeamSystemDiagram system={{ ...base, finishedPerWeek: 33, completionsPerWeek: 32 }} />);
+    const done = items().find((li) => li.textContent?.includes("Completions"));
+    expect(done?.textContent).toContain("33 a week");
+    expect(done?.textContent).toContain("32 a week net of reopened work");
+    cleanup();
+    render(
+      <TeamSystemDiagram system={{ ...base, finishedPerWeek: 72, completionsPerWeek: 72.2 }} />,
+    );
+    const same = items().find((li) => li.textContent?.includes("Completions"));
+    expect(same?.textContent).not.toContain("net of reopened");
   });
 
   it("marks the list explicitly for assistive tech", () => {
@@ -244,13 +289,11 @@ describe("TeamSystemDiagram", () => {
     expect(screen.getByRole("list", { name: /how work moves/i })).toHaveAttribute("role", "list");
   });
 
-  it("shows how many items the forecast counts", () => {
+  it("shows how many items the forecast counts, and leaves the odds to the forecast card", () => {
     render(<TeamSystemDiagram system={base} />);
-    expect(
-      screen.getByText(
-        "85% chance the 227 remaining items are done by then if nothing new arrives, based on the last 90 days.",
-      ),
-    ).toBeInTheDocument();
+    const node = items().at(-1)!;
+    expect(within(node).getByText("227 remaining items")).toBeInTheDocument();
+    expect(node.textContent).not.toContain("85% chance");
   });
 
   it("says what each node's figure means", () => {
@@ -258,17 +301,17 @@ describe("TeamSystemDiagram", () => {
     const text = items().map((li) => li.textContent ?? "");
     expect(text[0]).toContain("70 a week");
     expect(text[0]).toContain("New work coming in, average week in this period.");
-    expect(text[1]).toContain("of in-progress time · typical wait here 1d 2h · 3 here now");
-    expect(text[2]).toContain("of in-progress time · typical time here 1d 2h · 3 here now");
+    expect(text[1]).toContain("1d 2htypical wait here · 25% of in-progress time · 3 here now");
+    expect(text[2]).toContain("1d 2htypical time here · 25% of in-progress time · 3 here now");
     expect(text[3]).toContain("72 a week");
-    expect(text[3]).toContain("Work finished, average week in this period.");
+    expect(text[3]).toContain("Work finished, average week in this period: Throughput's count.");
   });
 
   it("counts stage items at the range end under a custom range", () => {
     render(<TeamSystemDiagram system={base} rangeEnd="2026-12-01" />);
     const text = items().map((li) => li.textContent ?? "");
     expect(text[2]).toContain(
-      "of in-progress time · typical time here 1d 2h · 3 here at range end",
+      "1d 2htypical time here · 25% of in-progress time · 3 here at range end",
     );
     expect(text[2]).not.toContain("here now");
   });
@@ -300,6 +343,18 @@ describe("TeamSystemDiagram", () => {
     expect(within(items()[4]).getByText("Low confidence")).toBeInTheDocument();
   });
 
+  it("puts no confidence badge on a forecast that is not available", () => {
+    const noDate = { ...base, forecastP85: null, forecastRemaining: 4 };
+    render(
+      <TeamSystemDiagram
+        system={noDate}
+        confidence={{ level: "low", reasons: ["few-evaluated"] }}
+      />,
+    );
+    expect(screen.getByText(/^Not available\./)).toBeInTheDocument();
+    expect(screen.queryByText("Low confidence")).not.toBeInTheDocument();
+  });
+
   it("shows no badge when confidence is ok or unknown", () => {
     const { rerender } = render(<TeamSystemDiagram system={base} confidence={{ level: "ok" }} />);
     expect(screen.queryByText("Low confidence")).not.toBeInTheDocument();
@@ -310,20 +365,16 @@ describe("TeamSystemDiagram", () => {
 
 const PACE = { weeks: 35, date: "~Aug 2027" };
 
-it("a near-tie shows both answers as figures", () => {
+it("a near-tie leads with the date to plan on, P85 under it with its condition", () => {
   const sys = { ...base, forecastRemaining: 225, arrivalsPerWeek: 64, completionsPerWeek: 70.5 };
   render(<TeamSystemDiagram system={sys} netPace={PACE} />);
   const node = items()[4];
-  expect(within(node).getByText("P85 finish")).toBeInTheDocument();
-  expect(within(node).getByText("~Aug 2027")).toBeInTheDocument();
-  expect(within(node).getByText("2 Feb 2027")).toBeInTheDocument();
-  expect(within(node).getByText("if nothing new arrives")).toBeInTheDocument();
-  expect(within(node).getByText("at this period's net pace, about 35 weeks")).toBeInTheDocument();
-  expect(node.textContent).not.toContain("Forecast P85");
+  // The largest date is the one to repeat in an update, not the no-new-work P85.
+  expect(within(node).getByText("Plan on")).toBeInTheDocument();
+  expect(within(node).getByText(whole("~Aug 2027"))).toHaveClass("figure");
+  expect(within(node).getByText("P85 2 Feb 2027 if nothing new arrives")).toBeInTheDocument();
   expect(node.textContent?.match(/if nothing new arrives/g)).toHaveLength(1);
-  expect(node.textContent).toContain(
-    "85% chance the 225 remaining items are done by 2 Feb 2027, based on the last 90 days.",
-  );
+  expect(within(node).getByText("225 remaining items")).toBeInTheDocument();
 });
 
 it("won't clear, nothing remaining or failed: no net-pace figure", () => {
@@ -346,12 +397,19 @@ it("won't clear, nothing remaining or failed: no net-pace figure", () => {
   expect(items()[4].textContent).not.toContain("~Aug 2027");
 });
 
+it("says its date is for the actual backlog while the details show a what-if", () => {
+  const { rerender } = render(<TeamSystemDiagram system={base} whatIf={60} />);
+  expect(items()[4]).toHaveTextContent("For the actual 227 items. Forecast details assumes 60.");
+  rerender(<TeamSystemDiagram system={base} />);
+  expect(items()[4]).not.toHaveTextContent("Forecast details assumes");
+});
+
 it("the diagram's forecast links to its details", () => {
   const sys = { ...base, arrivalsPerWeek: 63, completionsPerWeek: 69 };
   render(<TeamSystemDiagram system={sys} />);
   const node = items()[4];
   const details = within(node).getByRole("link", { name: "Forecast details" });
-  expect(details).toHaveAttribute("href", "#now");
+  expect(details).toHaveAttribute("href", "#forecast");
   expect(details).toHaveClass("link");
   expect(within(node).queryByText("Assumes no new work")).not.toBeInTheDocument();
   expect(node.textContent).not.toContain("shrinks by about");
@@ -430,7 +488,7 @@ it("shows the date when the pace is unknown", () => {
     <TeamSystemDiagram system={{ ...base, arrivalsPerWeek: null, forecastP85: "2027-01-12" }} />,
   );
   const node = items()[4];
-  expect(within(node).getByText("12 Jan 2027")).toBeInTheDocument();
+  expect(within(node).getByText(whole("12 Jan 2027"))).toBeInTheDocument();
   expect(within(node).queryByText("Won't clear at this pace")).not.toBeInTheDocument();
 });
 
@@ -456,17 +514,21 @@ it("lets each diagram card keep its own height", () => {
   expect(list.querySelector(".h-full")).toBeNull();
 });
 
-it("the forecast is the last step, on its own row", () => {
+it("the forecast is the chain's last step, in the row with a chevron like the others", () => {
   render(<TeamSystemDiagram system={base} />);
   const last = items().at(-1)!;
   expect(last).toHaveTextContent("P85 finish");
-  expect(last).toHaveClass("sm:basis-full");
-  expect(last.querySelector("svg.hidden")).toBeNull();
+  expect(last).not.toHaveClass("sm:basis-full");
+  expect(last.querySelector("svg.hidden")).not.toBeNull();
 });
 
-it("a stage's figure sits in its header", () => {
-  render(<TeamSystemDiagram system={{ ...base, stages: [stage("In Review", { share: 0.42 })] }} />);
-  const header = screen.getByText("42%").closest(".flex-wrap");
+it("a stage's figure, its typical time, sits in its header", () => {
+  render(
+    <TeamSystemDiagram
+      system={{ ...base, stages: [stage("In Review", { share: 0.42, medianSeconds: 15 * 3600 })] }}
+    />,
+  );
+  const header = screen.getByText(whole("15h")).closest(".flex-wrap");
   expect(header).not.toBeNull();
   expect(header).toContainElement(screen.getByText("In Review"));
 });
@@ -481,14 +543,21 @@ describe("the stage that holds items longest", () => {
 
   it("is badged once, inside the slowest stage's card", () => {
     render(<TeamSystemDiagram system={{ ...base, stages: slow }} />);
-    expect(screen.getAllByText("Holds items longest")).toHaveLength(1);
-    expect(within(card("In Review")).getByText("Holds items longest")).toBeInTheDocument();
+    expect(screen.getAllByText("Longest typical stay")).toHaveLength(1);
+    expect(within(card("In Review")).getByText("Longest typical stay")).toBeInTheDocument();
+  });
+
+  it("is a filled pill like the Bottleneck badge, not an outlined box that reads as a field", () => {
+    render(<TeamSystemDiagram system={{ ...base, stages: slow }} />);
+    const badge = screen.getByText("Longest typical stay");
+    expect(badge).toHaveClass("bg-secondary");
+    expect(badge).not.toHaveClass("border-border");
   });
 
   it("is not badged when every stage is below the floor", () => {
     const thin = slow.map((s) => ({ ...s, items: 1 }));
     render(<TeamSystemDiagram system={{ ...base, stages: thin }} />);
-    expect(screen.queryByText("Holds items longest")).not.toBeInTheDocument();
+    expect(screen.queryByText("Longest typical stay")).not.toBeInTheDocument();
   });
 
   it("sits beside the Bottleneck badge on a stage that is both", () => {
@@ -496,6 +565,6 @@ describe("the stage that holds items longest", () => {
     render(<TeamSystemDiagram system={{ ...base, stages: both }} />);
     const li = card("In Review");
     expect(within(li).getByText("Bottleneck")).toBeInTheDocument();
-    expect(within(li).getByText("Holds items longest")).toBeInTheDocument();
+    expect(within(li).getByText("Longest typical stay")).toBeInTheDocument();
   });
 });

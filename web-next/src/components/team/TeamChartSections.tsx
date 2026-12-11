@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import {
   useBugMetrics,
@@ -24,9 +24,22 @@ import { periodDays, previousPeriod, windowLabel, windowPhrase } from "@/lib/met
  */
 function PhoneFold({ children }: { children: ReactNode }) {
   const phone = useIsMobile();
+  const fold = useRef<HTMLDetailsElement>(null);
+  // The section nav's Evidence link opens the fold, so it lands on the charts, not a closed line.
+  useEffect(() => {
+    const open = () => {
+      if (window.location.hash !== "#evidence" || !fold.current) return;
+      fold.current.open = true;
+      // The browser scrolled while the fold was closed; scroll again now that it has height.
+      document.getElementById("evidence")?.scrollIntoView?.();
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, [phone]);
   if (!phone) return children;
   return (
-    <details>
+    <details ref={fold}>
       <summary className="w-fit cursor-pointer max-sm:py-3 rounded-xs text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         Show the evidence charts
       </summary>
@@ -43,12 +56,15 @@ function PhoneFold({ children }: { children: ReactNode }) {
 export function TeamChartSections({
   scope,
   view,
+  labels = view,
   order,
   today,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
   /** The page's period, named explicitly (see effectiveFilters). */
   view: MetricsFilters;
+  /** The period whose reading is on screen: the old one while a new period loads. */
+  labels?: MetricsFilters;
   /** The team's workflow order, for badging states by kind. */
   order: string[];
   /** The page's one "today", so the previous period's query key stays stable. */
@@ -61,7 +77,7 @@ export function TeamChartSections({
   const previousBugs = useBugMetrics(scope.teamId, previousPeriod(view, today));
   // The diagram reads this same query (same key), so its numbers and the table's agree.
   const stateTimes = useStateTimes(scope, view);
-  const chartLabel = windowLabel(view);
+  const chartLabel = windowLabel(labels);
   return (
     <ChartGroup title="Evidence" id="evidence">
       <PhoneFold>
@@ -81,10 +97,10 @@ export function TeamChartSections({
               data={b}
               teamId={scope.teamId}
               windowText={chartLabel}
-              phrase={windowPhrase(view)}
+              phrase={windowPhrase(labels)}
               typeFiltered={(view.types?.length ?? 0) > 0}
               previous={previousBugs.data}
-              days={periodDays(view)}
+              days={periodDays(labels)}
             />
           )}
         </QuerySection>

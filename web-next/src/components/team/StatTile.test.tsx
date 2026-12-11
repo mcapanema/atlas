@@ -8,7 +8,6 @@ function show(delta?: Delta) {
   return render(
     <StatTile
       label="Throughput"
-      help={["Items finished."]}
       value="12"
       delta={delta}
       meaning="How much finishes."
@@ -26,9 +25,16 @@ describe("StatTile", () => {
     expect(screen.getByText("trend slot")).toBeInTheDocument();
   });
 
-  it("has an info button named for its label", () => {
+  it("has no info button of its own: its question's popover defines it", () => {
     show();
-    expect(screen.getByRole("button", { name: "About Throughput" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^About / })).toBeNull();
+  });
+
+  it("is the anchor the headline links to", () => {
+    show();
+    const tile = screen.getByRole("article", { name: "Throughput" });
+    expect(tile).toHaveAttribute("id", "throughput");
+    expect(tile).toHaveClass("scroll-mt-16");
   });
 
   it.each([
@@ -37,7 +43,7 @@ describe("StatTile", () => {
     ["neutral", "text-muted-foreground"],
   ] as const)("tints a %s change", (tone, cls) => {
     show({ kind: "change", text: "+2 vs previous", tone });
-    const word = tone === "neutral" ? "" : ` · ${tone}`;
+    const word = tone === "neutral" ? " · neither better nor worse" : ` · ${tone}`;
     expect(screen.getByText(`+2 vs previous${word}`)).toHaveClass(cls);
   });
 
@@ -52,9 +58,9 @@ describe("StatTile", () => {
     expect(screen.getByText("+2 vs previous · better")).toBeInTheDocument();
   });
 
-  it("adds no verdict to a neutral change", () => {
+  it("says a neutral change is neither better nor worse, like every other change", () => {
     show({ kind: "change", text: "+2 vs previous", tone: "neutral" });
-    expect(screen.getByText("+2 vs previous")).not.toHaveTextContent(/better|worse/);
+    expect(screen.getByText("+2 vs previous · neither better nor worse")).toBeInTheDocument();
   });
 
   it("mutes a same delta", () => {
@@ -68,7 +74,7 @@ describe("StatTile", () => {
   });
 
   it("shows figures in place of the value", () => {
-    render(<StatTile label="Lead time" help={[]} figures={<div>pair slot</div>} meaning="m" />);
+    render(<StatTile label="Lead time" figures={<div>pair slot</div>} meaning="m" />);
     expect(screen.getByRole("article", { name: "Lead time" })).toHaveTextContent("pair slot");
   });
 

@@ -1,11 +1,12 @@
 import type { DeliveryHealth, HealthComponent } from "@/api/metrics";
 import { Card, CardContent } from "@/components/ui/card";
 import { compareToPrevious } from "@/lib/deltas";
+import { HEALTH_DROP_POINTS } from "@/lib/headline";
 import { componentHelp, componentLabel, plainReason } from "@/lib/health";
 import { SectionHeading } from "./ChartCard";
 import { BandWord, ScoreBar, type Tone } from "./BandWord";
 import { DeltaRow } from "./DeltaRow";
-import { InfoButton } from "./InfoButton";
+import { InfoButton, type Help } from "./InfoButton";
 
 type Band = HealthComponent["band"];
 
@@ -24,19 +25,44 @@ const COLUMNS: Record<number, string> = {
   5: "sm:grid-cols-2 xl:grid-cols-5",
 };
 
+/**
+ * The overall band word. A healthy score that fell by the headline's drop rule reads
+ * "Healthy · falling" in the watch tone: green beside an alarm is two answers.
+ */
+function OverallWord({
+  band,
+  score,
+  before,
+}: {
+  band: Band;
+  score: number;
+  before: number | null;
+}) {
+  const falling = band === "healthy" && before !== null && before - score >= HEALTH_DROP_POINTS;
+  return falling ? (
+    <BandWord tone="watch">Healthy · falling</BandWord>
+  ) : (
+    <BandWord tone={TONE[band]}>{WORD[band]}</BandWord>
+  );
+}
+
+/** The overall rule, then each scored component by name: one popover, not one icon per bar. */
+function healthHelp(components: HealthComponent[]): Help[] {
+  const named = components.flatMap((c) => {
+    const text = componentHelp(c.name);
+    return text ? [[componentLabel(c.name), text] as const] : [];
+  });
+  return [OVERALL_HELP, ...named];
+}
+
 function Component({ c }: { c: HealthComponent }) {
-  const help = componentHelp(c.name);
-  const label = componentLabel(c.name);
   return (
     <li className="flex min-w-0 flex-col gap-1">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="flex items-center gap-1 text-sm">
-          {label}
-          {help ? <InfoButton label={label} help={[help]} /> : null}
-        </span>
+        <span className="text-sm">{componentLabel(c.name)}</span>
         <span className="font-mono text-sm tabular-nums">
           {c.score}
-          <span className="text-xs text-muted-foreground">/100</span>
+          <span className="font-sans text-xs text-muted-foreground">/100</span>
         </span>
       </div>
       <ScoreBar score={c.score} tone={TONE[c.band]} />
@@ -80,7 +106,7 @@ export function HealthStrip({
     <section aria-label="Health" className="flex flex-col gap-4">
       <div className="flex items-center gap-1">
         <SectionHeading>Health</SectionHeading>
-        <InfoButton label="Health" help={[OVERALL_HELP]} />
+        <InfoButton label="Health" help={healthHelp(health.components)} />
       </div>
       <Card>
         <CardContent className="flex flex-col gap-4">
@@ -93,8 +119,8 @@ export function HealthStrip({
             <>
               <div role="group" aria-label="Overall health" className="flex items-baseline gap-2">
                 <span className="figure-lg">{score}</span>
-                <span className="text-xs text-muted-foreground">/100</span>
-                <BandWord tone={TONE[band]}>{WORD[band]}</BandWord>
+                <span className="font-sans text-xs text-muted-foreground">/100</span>
+                <OverallWord band={band} score={score} before={before} />
               </div>
               {delta && <DeltaRow delta={delta} />}
               {clears === false && band !== "healthy" && (
