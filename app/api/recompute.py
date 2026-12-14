@@ -1,11 +1,14 @@
 """Background rewrite of snapshot history after a metric-rule change.
 
-One in-process asyncio task (ADR-0002: no queue). A new schedule cancels
+One in-process asyncio task (ADR-0002: no queue). A new schedule stops
 the running task and restarts with the union of pending scopes, so the
 latest rules always win. Each scope is rewritten in its own session and
-transaction: a cancel or failure never leaves a scope half old, half new.
-A cancelled run never writes a finish status (CancelledError is not an
-Exception), so it can't clobber the restarted run's "running" status.
+transaction: a stop or failure never leaves a scope half old, half new.
+A stop never cancels the task: a cancel does not stop a statement already
+running in aiosqlite's worker thread, and can leak the connection with its
+write transaction open, so every later commit fails with "database is
+locked". The task stops at the next scope boundary instead, and a stopped
+run never writes a finish status, so it can't clobber the restarted run's.
 The organization row's recompute status is the durable record — the
 lifespan resumes any organization a restart left "running".
 
@@ -40,6 +43,7 @@ class RecomputeRunner:
         self._sessionmaker = sessionmaker
         self._pending: dict[UUID, set[ScopeRef]] = {}
         self._task: asyncio.Task[None] | None = None
+        self._stop = asyncio.Event()  # the running task's; each run gets its own
         self._lock = asyncio.Lock()
 
     async def schedule(self, organization_id: UUID, scopes: Iterable[ScopeRef]) -> None:
@@ -52,21 +56,19 @@ class RecomputeRunner:
         """Stop the running task (keeping its pending scopes) while the caller saves.
 
         SQLite allows one writer and a scope rewrite holds the write lock until
-        it commits, so a save must cancel the run BEFORE it writes. The body
+        it commits, so a save must stop the run BEFORE it writes: it waits for
+        the running scope (or finish) to commit, never cancels it. The body
         calls the yielded `queue(organization_id, scopes)` after committing;
         on exit — even if the body raised — the run restarts with every
         pending scope.
         """
         async with self._lock:
             try:
-                await self._cancel()
+                await self._halt()
                 yield self._queue
-            finally:  # also when the caller is cancelled while _cancel() still waits
-                # The restart may briefly overlap the old task while it unwinds;
-                # that is safe: a cancelled task only rolls back (CancelledError
-                # skips commit and finish) and touches _pending on normal returns only.
+            finally:  # also when the caller is cancelled while _halt() still waits
                 if self._pending:
-                    self._task = asyncio.create_task(self._run())
+                    self._start()
 
     def _queue(self, organization_id: UUID, scopes: Iterable[ScopeRef]) -> None:
         self._pending.setdefault(organization_id, set()).update(scopes)
@@ -94,31 +96,52 @@ class RecomputeRunner:
             await asyncio.gather(task, return_exceptions=True)
 
     async def close(self) -> None:
-        async with self._lock:
-            await self._cancel()
+        """Cancel the run at shutdown, so a hung scope can't block it.
 
-    async def _cancel(self) -> None:
+        The one safe cancel: the engine is disposed right after, so a
+        connection the cancel leaks dies with it.
+        """
+        async with self._lock:
+            task = self._task
+            if task is not None and not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+    async def _halt(self) -> None:
+        """Ask the running task to stop at its next scope boundary; wait until it has."""
         task = self._task
         if task is not None and not task.done():
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+            self._stop.set()
+            # wait, not gather: a cancelled caller must not cancel the task.
+            await asyncio.wait([task])
 
-    async def _run(self) -> None:
+    def _start(self) -> None:
+        """Start a run; after the previous one, if a cancelled caller left it stopping."""
+        self._stop = asyncio.Event()
+        self._task = asyncio.create_task(self._run(self._stop, self._task))
+
+    async def _run(self, stop: asyncio.Event, previous: asyncio.Task[None] | None) -> None:
+        if previous is not None:
+            await asyncio.wait([previous])
         for organization_id in list(self._pending):
-            error = await self._rewrite(organization_id)
+            error = await self._rewrite(organization_id, stop)
+            if self._pending[organization_id] and error is None:
+                return  # stopped mid-organization: the restarted run finishes it
             try:
                 await self._finish(organization_id, error=error)
             except Exception:
                 logger.exception("Could not record the recompute result for %s", organization_id)
-            # Reached only if _finish returned or raised: a cancel inside it
-            # leaves the organization pending so the restarted run finishes it.
             del self._pending[organization_id]
+            if stop.is_set():
+                return
 
-    async def _rewrite(self, organization_id: UUID) -> str | None:
-        """Rewrite the organization's pending scopes; the error message, if one failed."""
+    async def _rewrite(self, organization_id: UUID, stop: asyncio.Event) -> str | None:
+        """Rewrite the pending scopes until asked to stop; the error message, if one failed."""
         scopes = self._pending[organization_id]
         try:
             for scope in sorted(scopes, key=_scope_key):
+                if stop.is_set():
+                    return None
                 await self._recompute(scope)
                 scopes.discard(scope)
         except Exception as exc:

@@ -215,8 +215,9 @@ workspace rules when they span several, and its home team's when it has none
 `MetricRulesService` serves `GET/PATCH /api/organizations/{id}/metric-rules`
 and `/api/teams/{id}/metric-rules`; a change rewrites the affected scopes'
 snapshot history through the background `RecomputeRunner` in
-`app/api/recompute.py` (it cancels the running task before a save writes,
-then restarts with the pending scopes; status on the organization row,
+`app/api/recompute.py` (before a save writes, it stops the running task at
+its next scope boundary, never cancels it mid-statement, then restarts
+with the pending scopes; status on the organization row,
 resumed by the lifespan). Edited on the Metric rules page (`/metric-rules`).
 An organization's layers travel between installs as a JSON file (ADR-0019):
 `GET …/metric-rules/export` and `POST …/metric-rules/import` under

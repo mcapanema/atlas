@@ -121,33 +121,38 @@ async def test_a_new_schedule_restarts_the_run_with_every_pending_scope(
 
     await runner.schedule(team.organization_id, [first])
     await mid_scope.wait()  # the first run is mid-scope
-    await runner.schedule(team.organization_id, [second])
+    rescheduled = asyncio.create_task(runner.schedule(team.organization_id, [second]))
     gate.set()
+    await rescheduled
     await runner.wait_idle()
 
     assert sorted(finished, key=str) == sorted([first, second], key=str)
 
 
-async def test_a_cancelled_run_does_not_overwrite_the_new_runs_status(
+async def test_a_stopped_run_does_not_overwrite_the_new_runs_status(
     file_sessionmaker: Sessions, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     team = await _seed(file_sessionmaker)
     async with file_sessionmaker() as session:
         await metric_rules_service_for(session).start_recompute(team.organization_id)
         await session.commit()
-    gate = asyncio.Event()
+    first_gate, gate = asyncio.Event(), asyncio.Event()
+    gates = iter([first_gate, gate])
 
     async def slow(self: SnapshotService, **_: object) -> int:
-        await gate.wait()
+        await next(gates).wait()
         return 0
 
     monkeypatch.setattr(SnapshotService, "recompute_scope", slow)
     runner = RecomputeRunner(file_sessionmaker)
+    team_scope, project_scope = ScopeRef(team_id=team.id), ScopeRef(project_id=uuid4())
 
-    await runner.schedule(team.organization_id, [ScopeRef(team_id=team.id)])
-    await asyncio.sleep(0.05)  # the first run is parked at the gate
-    await runner.schedule(team.organization_id, [ScopeRef(team_id=team.id)])
-    await asyncio.sleep(0.05)  # the cancelled run is gone; the new one is parked
+    await runner.schedule(team.organization_id, [team_scope, project_scope])
+    await asyncio.sleep(0.05)  # the first run is parked in its first scope
+    rescheduled = asyncio.create_task(runner.schedule(team.organization_id, [team_scope]))
+    first_gate.set()  # the first run ends its scope and stops before the next
+    await rescheduled
+    await asyncio.sleep(0.05)  # the new run is parked
 
     _, row = await _state(file_sessionmaker, team)
     assert row is not None
@@ -188,12 +193,12 @@ async def _recompute_state(sessionmaker: Sessions, organization_id: UUID) -> str
     return view.recompute.state
 
 
-async def test_a_run_cancelled_inside_finish_is_finished_by_the_restart(
+async def test_a_schedule_during_finish_waits_for_it(
     file_sessionmaker: Sessions, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     first = await _running_org(file_sessionmaker, "A")
     second = await _running_org(file_sessionmaker, "B")
-    entered = asyncio.Event()
+    entered, release = asyncio.Event(), asyncio.Event()
     original = MetricRulesService.finish_recompute
     calls = 0
 
@@ -202,7 +207,7 @@ async def test_a_run_cancelled_inside_finish_is_finished_by_the_restart(
         calls += 1
         if calls == 1:
             entered.set()
-            await asyncio.Event().wait()  # parked until the next schedule cancels it
+            await release.wait()
         await original(self, organization_id, error=error)
 
     monkeypatch.setattr(MetricRulesService, "finish_recompute", finish)
@@ -210,7 +215,11 @@ async def test_a_run_cancelled_inside_finish_is_finished_by_the_restart(
 
     await runner.schedule(first, [])
     await entered.wait()
-    await runner.schedule(second, [])
+    rescheduled = asyncio.create_task(runner.schedule(second, []))
+    await asyncio.sleep(0.05)
+    assert not rescheduled.done()  # never cancelled mid-write: it waits
+    release.set()
+    await rescheduled
     await runner.wait_idle()
 
     assert await _recompute_state(file_sessionmaker, first) == "idle"
@@ -266,26 +275,18 @@ async def test_a_caller_cancelled_while_the_run_is_stopping_still_restarts_the_p
         await metric_rules_service_for(session).start_recompute(team.organization_id)
         await session.commit()
     parked = asyncio.Event()
-    stopping = asyncio.Event()
     release = asyncio.Event()
-    calls = 0
 
     async def slow_to_stop(self: SnapshotService, **_: object) -> int:
-        nonlocal calls
-        calls += 1
-        if calls > 1:
-            return 0
         parked.set()
-        try:
-            await asyncio.Event().wait()
-        finally:  # the cancel is slow to land: _cancel() stays awaiting
-            stopping.set()
-            await release.wait()
+        await release.wait()
         return 0
 
     monkeypatch.setattr(SnapshotService, "recompute_scope", slow_to_stop)
     runner = RecomputeRunner(file_sessionmaker)
-    await runner.schedule(team.organization_id, [ScopeRef(team_id=team.id)])
+    await runner.schedule(
+        team.organization_id, [ScopeRef(team_id=team.id), ScopeRef(project_id=uuid4())]
+    )
     await parked.wait()
 
     async def save() -> None:
@@ -293,7 +294,7 @@ async def test_a_caller_cancelled_while_the_run_is_stopping_still_restarts_the_p
             pass
 
     caller = asyncio.create_task(save())
-    await stopping.wait()
+    await asyncio.sleep(0.05)  # the caller waits for the running scope
     caller.cancel()
     release.set()
     with pytest.raises(asyncio.CancelledError):
@@ -301,6 +302,48 @@ async def test_a_caller_cancelled_while_the_run_is_stopping_still_restarts_the_p
     await runner.wait_idle()
 
     assert await _recompute_state(file_sessionmaker, team.organization_id) == "idle"
+
+
+async def test_paused_lets_the_running_scope_commit_instead_of_cancelling_it(
+    file_sessionmaker: Sessions, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A cancel does not stop a statement already running in aiosqlite's worker
+    # thread, and can leak the connection with its write transaction open:
+    # every later commit then fails with "database is locked".
+    team = await _seed(file_sessionmaker)
+    mid_scope, gate = asyncio.Event(), asyncio.Event()
+    outcomes: list[str] = []
+
+    async def slow(self: SnapshotService, **_: object) -> int:
+        mid_scope.set()
+        try:
+            await gate.wait()
+        except asyncio.CancelledError:
+            outcomes.append("cancelled")
+            raise
+        outcomes.append("committed")
+        return 0
+
+    monkeypatch.setattr(SnapshotService, "recompute_scope", slow)
+    runner = RecomputeRunner(file_sessionmaker)
+    await runner.schedule(
+        team.organization_id, [ScopeRef(team_id=team.id), ScopeRef(project_id=uuid4())]
+    )
+    await mid_scope.wait()
+
+    async def save() -> None:
+        async with runner.paused():
+            outcomes.append("saved")
+
+    saver = asyncio.create_task(save())
+    await asyncio.sleep(0.05)
+    assert outcomes == []  # the save waits for the running scope
+    gate.set()
+    await saver
+    await runner.wait_idle()
+
+    assert outcomes[:2] == ["committed", "saved"]
+    assert "cancelled" not in outcomes
 
 
 async def test_wait_idle_waits_for_a_paused_body_and_the_run_it_restarts(

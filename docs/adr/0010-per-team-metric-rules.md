@@ -33,10 +33,13 @@ default) and one per team. Effective rules = built-in ⊕ workspace ⊕ team.
   truncated there). Forecast snapshots are re-run too, so forecast
   accuracy becomes a backtest of the current rules.
 - The rewrite is an in-process asyncio task (no queue, ADR-0002) run by
-  `RecomputeRunner` (`app/api/recompute.py`). A save cancels the running
+  `RecomputeRunner` (`app/api/recompute.py`). A save stops the running
   task before it writes (the runner's async `paused()` context; SQLite
   allows one writer), then the runner restarts with the union of pending
-  scopes. Each scope is rewritten in its own transaction.
+  scopes. Each scope is rewritten in its own transaction. Amended
+  2026-12-11: the stop waits for the running scope to commit and never
+  cancels it, because a cancel does not stop a statement in aiosqlite's
+  worker thread and can leak the connection with its write lock held.
 - Recompute status lives on the organization's override row and is written
   only through `save_recompute`, separately from the override columns, so a
   PATCH and the runner's finish cannot overwrite each other. The lifespan

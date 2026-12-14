@@ -140,7 +140,7 @@ async def test_recompute_endpoint_runs_and_settles(
     assert body["recompute"]["finished_at"] is not None
 
 
-async def test_a_save_during_a_long_scope_rewrite_is_not_blocked_by_its_write_lock(
+async def test_a_save_during_a_long_scope_rewrite_waits_for_it_to_commit(
     rules_app: FastAPI,
     rules_client: AsyncClient,
     file_sessionmaker: async_sessionmaker[AsyncSession],
@@ -168,18 +168,20 @@ async def test_a_save_during_a_long_scope_rewrite_is_not_blocked_by_its_write_lo
     await rules_client.post(f"/api/organizations/{org}/metric-rules/recompute")
     await in_scope.wait()
 
-    response = await asyncio.wait_for(
+    save = asyncio.create_task(
         rules_client.patch(
             f"/api/teams/{team}/metric-rules", json={"restart_clock_after_move_back": True}
-        ),
-        timeout=3,
+        )
     )
+    await asyncio.sleep(0.1)
+    assert not save.done()  # never cancels the scope: it waits for its commit
     release.set()
+    response = await asyncio.wait_for(save, timeout=3)
     await settle(rules_app)
     final = (await rules_client.get(f"/api/teams/{team}/metric-rules")).json()
 
     assert response.status_code == 200
-    assert len(scopes) == 3  # the held run was cancelled mid-scope...
+    assert len(scopes) == 3  # the held scope committed, the run stopped...
     assert set(scopes[1:]) == {  # ...then restarted with both of the organization's scopes
         ScopeRef(team_id=UUID(team)),
         ScopeRef(project_id=UUID(project)),
@@ -194,6 +196,7 @@ async def test_a_save_while_the_old_run_is_finishing_keeps_the_status_running(
 ) -> None:
     org, team = await create_org_and_team(rules_client)
     finishing = asyncio.Event()
+    release = asyncio.Event()
     gate = asyncio.Event()
     original_finish = MetricRulesService.finish_recompute
     original_scope = SnapshotService.recompute_scope
@@ -201,7 +204,7 @@ async def test_a_save_while_the_old_run_is_finishing_keeps_the_status_running(
     async def finish(self: MetricRulesService, organization_id: UUID, *, error: str | None) -> None:
         await original_finish(self, organization_id, error=error)  # idle, not yet committed
         finishing.set()
-        await asyncio.Event().wait()  # parked before the runner's commit
+        await release.wait()  # parked before the runner's commit
 
     async def scope(self: SnapshotService, **kwargs: UUID | None) -> int:
         if finishing.is_set():
@@ -213,12 +216,15 @@ async def test_a_save_while_the_old_run_is_finishing_keeps_the_status_running(
     await rules_client.post(f"/api/organizations/{org}/metric-rules/recompute")
     await finishing.wait()
 
-    response = await asyncio.wait_for(
+    save = asyncio.create_task(
         rules_client.patch(
             f"/api/teams/{team}/metric-rules", json={"restart_clock_after_move_back": True}
-        ),
-        timeout=3,
+        )
     )
+    await asyncio.sleep(0.1)
+    assert not save.done()  # it waits for the old run's finish to commit
+    release.set()
+    response = await asyncio.wait_for(save, timeout=3)
     state = (await rules_client.get(f"/api/teams/{team}/metric-rules")).json()["recompute"]["state"]
     monkeypatch.setattr(MetricRulesService, "finish_recompute", original_finish)
     gate.set()
@@ -241,7 +247,7 @@ async def test_a_save_that_changes_no_rule_commits_before_the_run_restarts(
         log.append("commit")
         await original_commit(self)
 
-    def run(self: RecomputeRunner) -> Coroutine[Any, Any, None]:
+    def run(self: RecomputeRunner, *_: object) -> Coroutine[Any, Any, None]:
         log.append("run")  # called at restart; leaves its scopes pending for the next one
         return asyncio.sleep(0)
 

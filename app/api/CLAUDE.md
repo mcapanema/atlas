@@ -51,11 +51,14 @@ entry point `app/cli.py` is the only other one).
   organization it schedules.
 - **Background recompute** (`recompute.py`): the in-process
   `RecomputeRunner` (one asyncio task, no queue) rewrites snapshot history
-  after a rule change. A new schedule cancels and restarts it with every
-  pending scope; each scope is one session and one commit; the lifespan
-  resumes organizations left "running". A route that changes rules does
-  its write inside `async with runner.paused()` (cancel first, write and
-  commit, then `queue`): a running scope holds SQLite's write lock.
+  after a rule change. A new schedule stops it at the next scope boundary
+  and restarts it with every pending scope; each scope is one session and
+  one commit; the lifespan resumes organizations left "running". A route
+  that changes rules does its write inside `async with runner.paused()`
+  (stop first, write and commit, then `queue`): a running scope holds
+  SQLite's write lock. Never `cancel()` a task inside a DB call: aiosqlite
+  keeps running the statement, and the connection can leak with its write
+  transaction open ("database is locked" until restart).
 - **Background advice** (`advice_runner.py`): the in-process
   `AdviceRunner` generates advice / meeting prep as one asyncio task per
   stored `AdviceRun`; a start for a key with a live run returns that run. `POST` starts (202,
