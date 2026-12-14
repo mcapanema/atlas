@@ -61,3 +61,17 @@ globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObse
 
 // jsdom has no scrollIntoView; cmdk scrolls the highlighted item into view.
 Object.defineProperty(Element.prototype, "scrollIntoView", { value: () => {}, configurable: true });
+
+// recharts >=3.11 sizes a chart from its container's clientWidth/clientHeight, which jsdom (no
+// layout) reports as 0 everywhere: give its container the same fixed box as the stub above.
+for (const [prop, size] of [
+  ["clientWidth", 800],
+  ["clientHeight", 256],
+] as const) {
+  Object.defineProperty(HTMLElement.prototype, prop, {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.classList.contains("recharts-responsive-container") ? size : 0;
+    },
+  });
+}
