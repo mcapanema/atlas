@@ -113,3 +113,9 @@ def test_flow_metrics_total_wait_time_adds_waiting_states_to_blocked_time() -> N
 
     assert metrics.blocked_time == timedelta(days=1)
     assert metrics.wait_time == timedelta(days=3)
+
+
+def test_compute_flow_metrics_wip_skips_items_the_tracker_shows_not_started() -> None:
+    samples = [_sample(10, 8, None), _sample(10, 8, None)]
+
+    assert compute_flow_metrics(samples, now=NOW, tracker_open=[False, True]).wip == 1

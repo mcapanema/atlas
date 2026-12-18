@@ -1,6 +1,7 @@
 import type { Forecast } from "../api/forecasts";
 import type { BugMetrics, FlowHistory, FlowMetrics, StateTimes } from "../api/metrics";
 import { bugSpike } from "./bugs";
+import { stateCategory } from "./stateCategory";
 
 export interface StageReading {
   state: string;
@@ -15,7 +16,10 @@ export interface StageReading {
 
 export interface TeamSystem {
   arrivalsPerWeek: number | null;
+  /** Net of reopened work, from the CFD: what the backlog balance compares with arrivals. */
   completionsPerWeek: number | null;
+  /** Flow's Throughput (each completion once) as a weekly rate: the count the page leads with. */
+  finishedPerWeek: number | null;
   bugShare: number | null;
   /** A sentence when the latest full bucket of new bugs is far above the period's usual. */
   bugSpike: string | null;
@@ -107,8 +111,13 @@ function orderedStages(
     const i = stateOrder.indexOf(state);
     return i === -1 ? stateOrder.length : i;
   };
+  // A waiting-to-start state only collects time when started work is moved back: with
+  // nothing in it now it is not a stage work moves through (unless it is the bottleneck).
+  const passedThrough = (s: StateTimes["states"][number]) =>
+    s.queue > 0 || s.state === bottleneck || stateCategory(s.state, stateOrder) !== "todo";
   // Array.prototype.sort is stable: unlisted states keep stateTimes order.
   return [...stateTimes.states]
+    .filter(passedThrough)
     .sort((a, b) => rank(a.state) - rank(b.state))
     .map((s) => ({
       state: s.state,
@@ -136,9 +145,11 @@ export function deriveTeamSystem(i: Input): TeamSystem {
     i.stateTimes.states,
     i.stateTimes.bottleneck,
   );
+  const periodDays = basisDays(i.metrics);
   return {
     arrivalsPerWeek,
     completionsPerWeek,
+    finishedPerWeek: periodDays > 0 ? (i.metrics.completed / periodDays) * 7 : null,
     bugShare: bugShare(i.bugs),
     bugSpike: bugSpike(i.bugs),
     stages: orderedStages(i.stateTimes, i.stateOrder, bottleneck),

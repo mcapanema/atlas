@@ -76,33 +76,48 @@ describe("AgingWorkSection", () => {
     // Each appears twice: the desktop cell and the phone line.
     expect(screen.getAllByText("Past P85")).toHaveLength(2);
     expect(screen.getAllByText("Past P50")).toHaveLength(2);
+    // Half of all items pass P50 by definition: a quiet word, the tone kept for P85 and Blocked.
+    expect(screen.getAllByText("Past P50")[0]).toHaveClass("text-muted-foreground");
+    expect(screen.getAllByText("Past P85")[0]).toHaveClass("text-status-breach");
     expect(screen.getAllByText("Blocked")).toHaveLength(2);
     expect(screen.getAllByText("Bug")).toHaveLength(2);
   });
 
-  it("shows only flagged rows first, and all after the toggle", () => {
+  it("leads with the rows past P85 or blocked, and all after the toggle", () => {
     const items = [
       item({ work_item_id: "a", title: "Flagged old", over_percentile: true }),
       item({ work_item_id: "b", title: "Fine one" }),
-      item({ work_item_id: "c", title: "Median one", over_median: true }),
+      item({ work_item_id: "c", title: "Stuck one", blocked: true }),
+      item({ work_item_id: "d", title: "Median one", over_median: true }),
+      item({ work_item_id: "e", title: "Fine two" }),
     ];
     inRouter(<AgingWorkSection data={aging(items)} order={order} />);
     expect(screen.getByText("Flagged old")).toBeInTheDocument();
-    expect(screen.getByText("Median one")).toBeInTheDocument();
+    expect(screen.getByText("Stuck one")).toBeInTheDocument();
+    // Half of all items pass P50 by definition: that alone doesn't earn a place up front.
+    expect(screen.queryByText("Median one")).not.toBeInTheDocument();
     expect(screen.queryByText("Fine one")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show all 3" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Show all 5" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
-    expect(screen.getByRole("button", { name: "Show all 3" })).toHaveClass("border-border");
-    fireEvent.click(screen.getByRole("button", { name: "Show all 3" }));
-    expect(screen.getByText("Fine one")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show flagged only" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Show flagged only" }));
+    expect(screen.getByRole("button", { name: "Show all 5" })).toHaveClass("border-border");
+    fireEvent.click(screen.getByRole("button", { name: "Show all 5" }));
+    expect(screen.getByText("Median one")).toBeInTheDocument();
+    const back = screen.getByRole("button", { name: "Show only past P85 or blocked" });
+    expect(back).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(back);
     expect(screen.queryByText("Fine one")).not.toBeInTheDocument();
+  });
+
+  it("shows every row when the toggle would reveal only one", () => {
+    const items = [
+      item({ work_item_id: "a", title: "Flagged old", over_percentile: true }),
+      item({ work_item_id: "b", title: "Fine one" }),
+    ];
+    inRouter(<AgingWorkSection data={aging(items)} order={order} />);
+    expect(screen.getByText("Fine one")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Show/ })).not.toBeInTheDocument();
   });
 
   it("shows the 5 oldest with a toggle when nothing is flagged", () => {
@@ -184,6 +199,15 @@ const times = (over: Partial<StateTimes> = {}): StateTimes => ({
 });
 
 describe("StateTimeSection", () => {
+  it("lists states in workflow order, as the diagram does, not by total time", () => {
+    render(<StateTimeSection data={times()} order={order} window="30d" />);
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining("In Progress"),
+      expect.stringContaining("In Review"),
+    ]);
+  });
+
   it("is an h3 group with nothing deeper", () => {
     render(<StateTimeSection data={times()} order={order} window="30d" />);
     expect(screen.getByRole("heading", { level: 3, name: "Time in state" })).toBeInTheDocument();
@@ -374,7 +398,10 @@ describe("BugsSection", () => {
   it("calls fixed bugs fixed everywhere", () => {
     showBugs(bugs(), true);
     const chart = screen.getByRole("img", { name: "Bugs created and fixed" });
-    expect(within(chart.parentElement as HTMLElement).getByText("Fixed")).toBeInTheDocument();
+    // The legend and the screen-reader table both say it.
+    expect(within(chart.parentElement as HTMLElement).getAllByText("Fixed").length).toBeGreaterThan(
+      0,
+    );
     expect(screen.queryByText("Completed")).not.toBeInTheDocument();
   });
 
@@ -398,9 +425,10 @@ describe("BugsSection", () => {
 
   it("words the inflow and outflow definitions with the period's phrase", async () => {
     showBugs(bugs());
-    await userEvent.click(screen.getByRole("button", { name: "About Bugs created" }));
-    expect(screen.getByRole("dialog", { name: "Bugs created" })).toHaveTextContent(
-      "Bugs created between 5 Nov and 5 Dec 2026, by creation date: the inflow.",
+    expect(screen.queryByRole("button", { name: "About Bugs created" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "About Bugs" }));
+    expect(screen.getByRole("dialog", { name: "Bugs" })).toHaveTextContent(
+      "Bugs created: Bugs created between 5 Nov and 5 Dec 2026, by creation date: the inflow.",
     );
   });
 

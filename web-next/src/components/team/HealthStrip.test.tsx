@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { healthFixture } from "@/test/fixtures";
@@ -11,13 +12,23 @@ describe("HealthStrip", () => {
     expect(h.closest('[data-slot="card"]')).toBeNull();
   });
 
+  it("defines every component in the section's one popover, each by name", async () => {
+    render(<HealthStrip health={healthFixture} days={30} />);
+    expect(screen.getAllByRole("button", { name: /^About / })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "About Health" }));
+    const help = screen.getByRole("dialog", { name: "Health" });
+    expect(help).toHaveTextContent(/^Weighted average of the scored components/);
+    expect(within(help).getByText("Work not stuck:")).toHaveClass("font-medium");
+    expect(within(help).getByText("Predictability:")).toBeInTheDocument();
+  });
+
   it("shows band word and each component reason", () => {
     render(<HealthStrip health={healthFixture} days={30} />);
     const overall = screen.getByRole("group", { name: "Overall health" });
     expect(within(overall).getByText("82")).toBeInTheDocument();
     expect(within(overall).getByText("Healthy")).toBeInTheDocument();
     expect(screen.queryByText("Last 30 days")).not.toBeInTheDocument();
-    const risk = screen.getByText("Risk").closest("li")!;
+    const risk = screen.getByText("Work not stuck").closest("li")!;
     expect(risk).toHaveTextContent("Warning");
     expect(risk).toHaveTextContent(
       "2 of 17 in-progress items are blocked or older than 85% of recent cycle times",
@@ -27,7 +38,7 @@ describe("HealthStrip", () => {
     expect(predictability).not.toHaveTextContent("Healthy");
     expect(predictability).toHaveTextContent("the P85 cycle time of the 90 days before");
     // The load reason reads like the diagram's, not as "WIP equals 1.4 weeks of throughput".
-    expect(screen.getByText("Stability").closest("li")).toHaveTextContent(
+    expect(screen.getByText("WIP not piling up").closest("li")).toHaveTextContent(
       "About 1.4 weeks of work in progress at this pace",
     );
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
@@ -63,6 +74,27 @@ describe("HealthStrip", () => {
     expect(screen.getByText("↓ 6 pts vs previous 30 days · worse")).toBeInTheDocument();
   });
 
+  it("calls a healthy score that fell by the headline's rule falling, in the watch tone", () => {
+    const { rerender } = render(
+      <HealthStrip
+        health={{ ...healthFixture, score: 83 }}
+        previous={{ ...healthFixture, score: 100 }}
+        days={7}
+      />,
+    );
+    const overall = screen.getByRole("group", { name: "Overall health" });
+    expect(within(overall).getByText("Healthy · falling")).toHaveClass("text-status-watch");
+    // A smaller fall keeps the plain band word.
+    rerender(
+      <HealthStrip
+        health={{ ...healthFixture, score: 88 }}
+        previous={{ ...healthFixture, score: 94 }}
+        days={7}
+      />,
+    );
+    expect(within(overall).getByText("Healthy")).toBeInTheDocument();
+  });
+
   it("shows no change when either period is unscored", () => {
     const { rerender } = render(
       <HealthStrip health={healthFixture} previous={{ ...healthFixture, score: null }} days={30} />,
@@ -73,9 +105,10 @@ describe("HealthStrip", () => {
     expect(screen.queryByText(/vs previous/)).not.toBeInTheDocument();
   });
 
-  it("names the flow component pace within the period", () => {
+  it("names the pace and load components by what they measure", () => {
     render(<HealthStrip health={healthFixture} days={30} />);
-    expect(screen.getByText("Pace within the period")).toBeInTheDocument();
+    expect(screen.getByText("Pace not slowing")).toBeInTheDocument();
+    expect(screen.getByText("WIP not piling up")).toBeInTheDocument();
   });
 
   it("lays components out in as many columns as there are", () => {

@@ -21,6 +21,8 @@ export interface Forecast {
   remaining: number;
   /** Names of the current iterations the forecast counted; empty when it counts any. */
   iterations: string[];
+  /** The open state types `remaining` counts: the team's remaining rule. */
+  counted_state_types: string[];
   completion: CompletionForecast | null;
   confidence: number | null;
   last_completed_at: string | null;

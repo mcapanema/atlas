@@ -125,3 +125,10 @@ def test_wip_excludes_items_moved_back_or_canceled_by_the_instant() -> None:
     doing = _sample(20, 15, None)
 
     assert wip([moved_back, canceled, stops_later, doing], at=NOW) == 2
+
+
+def test_wip_skips_an_item_the_tracker_no_longer_shows_started() -> None:
+    # A lagging event stream: the tracker already shows the second item done.
+    samples = [_sample(10, 8, None), _sample(10, 8, None)]
+
+    assert wip(samples, at=NOW, tracker_open=[True, False]) == 1

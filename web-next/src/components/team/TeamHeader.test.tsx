@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { MetricsFilters } from "@/api/metrics";
@@ -33,40 +33,102 @@ function show(
   return onFiltersChange;
 }
 
+/** The item filters live in a sheet behind the Filters button. */
+async function openFilters() {
+  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+  await screen.findByRole("button", { name: /^Work item types/ });
+}
+
 describe("TeamHeader actions", () => {
-  it("header actions are one button style", () => {
+  it("header actions are one button style", async () => {
     show([], vi.fn(), { types: ["bug"] }, "Alpha: 3 done");
     // Merged as Button merges them: border-border replaces the base border-transparent.
     const outline = cn(buttonVariants({ variant: "outline" })).split(/\s+/);
-    for (const name of ["Copy summary", "Reset"]) {
+    const expectOutline = (name: string) => {
       const classes = screen.getByRole("button", { name }).className.split(/\s+/);
       for (const c of outline) expect(classes).toContain(c);
-    }
+    };
+    expectOutline("Copy summary");
+    expectOutline("Filters (1 on)");
+    await openFilters();
+    expectOutline("Reset filters");
   });
 });
 
 describe("TeamHeader headline", () => {
-  it("reserves three lines so the page below does not shift when it arrives", () => {
+  it("reserves three lines on a phone and two from md up, so the page does not shift", () => {
     show([]);
     const headline = screen.getByRole("heading", { level: 1 }).nextElementSibling;
-    expect(headline).toHaveClass("min-h-21");
-    expect(headline).not.toHaveClass("min-h-14");
+    // At max-w-prose a desktop headline runs one or two lines: three left an empty band.
+    expect(headline).toHaveClass("min-h-21", "md:min-h-14");
   });
 
-  it("says what Reset clears", async () => {
-    show([], vi.fn(), { types: ["bug"] });
-    fireEvent.focus(screen.getByRole("button", { name: "Reset" }));
-    await waitFor(() =>
-      expect(
-        screen.getByText("Back to the last 30 days, all types and no excluded states."),
-      ).toBeInTheDocument(),
+  it("Reset clears the item filters only: the period has its own control", async () => {
+    const onChange = show([], vi.fn(), { windowDays: 7, types: ["bug"], excludeStates: ["Todo"] });
+    fireEvent.click(screen.getByRole("button", { name: "Filters (2 on)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reset filters" }));
+    expect(onChange).toHaveBeenCalledWith({ windowDays: 7 });
+  });
+
+  it("offers no Reset when no item filter is on, whatever the period", async () => {
+    show([], vi.fn(), { windowDays: 7 });
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    await screen.findByRole("button", { name: /^Work item types/ });
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
+  });
+
+  it("holds the headline's place with two text lines while it loads", () => {
+    renderWithClient(
+      <TeamHeader
+        teams={[team]}
+        team={team}
+        filters={{}}
+        states={[]}
+        headline="loading"
+        period={null}
+        fresh={null}
+        summary={null}
+        onTeamChange={vi.fn()}
+        onFiltersChange={vi.fn()}
+      />,
     );
+    const busy = screen.getByRole("status", { name: "Loading the headline" });
+    expect(busy.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2);
+  });
+
+  it("links the risk to the figure it names", () => {
+    renderWithClient(
+      <TeamHeader
+        teams={[team]}
+        team={team}
+        filters={{}}
+        states={[]}
+        headline={{ risk: "Blocked time up 72×.", rest: "", target: "blocked-time" }}
+        period={null}
+        fresh={null}
+        summary={null}
+        onTeamChange={vi.fn()}
+        onFiltersChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Blocked time up 72×." })).toHaveAttribute(
+      "href",
+      "#blocked-time",
+    );
+  });
+
+  it("is the team switcher, so the team name shows once", () => {
+    show([]);
+    const h1 = screen.getByRole("heading", { level: 1, name: "Alpha" });
+    expect(h1).toContainElement(screen.getByRole("combobox", { name: "Team" }));
+    expect(screen.getAllByText("Alpha")).toHaveLength(1);
   });
 });
 
 describe("TeamHeader filters", () => {
   it("shows work item types capitalised", async () => {
     const onChange = show([]);
+    await openFilters();
     fireEvent.click(screen.getByRole("button", { name: /^Work item types/ }));
     for (const name of ["Story", "Task", "Bug", "Spike", "Other"]) {
       expect(await screen.findByRole("menuitemcheckbox", { name })).toBeInTheDocument();
@@ -77,6 +139,7 @@ describe("TeamHeader filters", () => {
 
   it("offers no finished or canceled state to exclude", async () => {
     show(["To do", "In Progress", "Done", "Canceled"]);
+    await openFilters();
     fireEvent.click(screen.getByRole("button", { name: /^Excluded states/ }));
     expect(await screen.findByRole("menuitemcheckbox", { name: "To do" })).toBeInTheDocument();
     expect(screen.getByRole("menuitemcheckbox", { name: "In Progress" })).toBeInTheDocument();
@@ -129,5 +192,86 @@ describe("TeamHeader copy summary", () => {
   it("treats a missing clipboard as a failed copy", async () => {
     await copy(undefined);
     expect(screen.getByRole("status")).toHaveTextContent("Couldn't copy");
+  });
+});
+
+describe("TeamHeader refresh", () => {
+  const header = (refreshing: boolean) =>
+    renderWithClient(
+      <TeamHeader
+        teams={[team]}
+        team={team}
+        filters={{ windowDays: 90 }}
+        states={[]}
+        headline={null}
+        period="Last 30 days · 5 Nov – 5 Dec 2026"
+        fresh={null}
+        summary="Alpha: 3 done"
+        refreshing={refreshing}
+        onTeamChange={vi.fn()}
+        onFiltersChange={vi.fn()}
+      />,
+    );
+
+  it("says the new period is loading, next to the period still on screen", () => {
+    header(true);
+    expect(screen.getByText("Updating to the new period…")).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("hides Copy summary while the reading on screen is the old one", () => {
+    header(true);
+    expect(screen.queryByRole("button", { name: "Copy summary" })).toBeNull();
+  });
+
+  it("is quiet once the new reading lands", () => {
+    header(false);
+    expect(screen.queryByText(/Updating/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy summary" })).toBeInTheDocument();
+  });
+});
+
+describe("TeamHeader on a phone", () => {
+  afterEach(() => {
+    window.innerWidth = 1024;
+  });
+
+  it("puts the item filters behind one Filters button that counts what is on", async () => {
+    window.innerWidth = 390;
+    show(["Todo", "Doing"], vi.fn(), { types: ["bug"], excludeStates: ["Todo"] });
+    expect(screen.queryByRole("button", { name: /^Work item types/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Filters (2 on)" }));
+    expect(await screen.findByRole("button", { name: /^Work item types/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Excluded states/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset filters" })).toBeInTheDocument();
+  });
+
+  it("keeps the filters behind the same button on a wider screen", () => {
+    show([]);
+    expect(screen.queryByRole("button", { name: /^Work item types/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+  });
+});
+
+describe("TeamHeader team picker", () => {
+  it("lists teams alphabetically, so a name is where the eye expects it", async () => {
+    const teams = ["Support", "alpha ops", "Billing", "Zeta"].map(
+      (name, i) => ({ id: `t${i}`, name }) as Team,
+    );
+    renderWithClient(
+      <TeamHeader
+        teams={teams}
+        team={teams[0]}
+        filters={{}}
+        states={[]}
+        headline={null}
+        period={null}
+        fresh={null}
+        onTeamChange={vi.fn()}
+        onFiltersChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("combobox", { name: "Team" }));
+    const options = await screen.findAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual(["alpha ops", "Billing", "Support", "Zeta"]);
   });
 });

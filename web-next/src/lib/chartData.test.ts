@@ -10,6 +10,7 @@ import {
   leadTimeRows,
   leadTimeTooltip,
   percentileMarks,
+  periodDomain,
   throughputRows,
   throughputTitle,
   tickDay,
@@ -25,21 +26,29 @@ const days = [
 ];
 
 describe("chartData", () => {
-  it("cfd is rebased at window start", () => {
+  it("cfd is rebased on the day before the period, which it does not draw", () => {
+    // The first day is the baseline: the period label names the N days after it.
     const rows = cfdRows(days);
-    expect(rows.map((r) => r.done)).toEqual([0, 4]);
-    expect(rows[1]).toMatchObject({ inProgress: 3, todo: 9 });
+    expect(rows.map((r) => r.done)).toEqual([4]);
+    expect(rows[0]).toMatchObject({ t: Date.parse("2026-11-06"), inProgress: 3, todo: 9 });
+    expect(cfdRows([days[0]]).map((r) => r.done)).toEqual([0]);
     expect(cfdRows([])).toEqual([]);
   });
 
   it("never rebases below zero", () => {
-    expect(cfdRows([days[1], days[0]]).map((r) => r.done)).toEqual([0, 0]);
+    expect(cfdRows([days[1], days[0]]).map((r) => r.done)).toEqual([0]);
+  });
+
+  it("starts the daily charts on the period's first day, as its label does", () => {
+    const [from, to] = periodDomain("2026-11-05T00:00:00Z", "2026-12-05T00:00:00Z");
+    expect(to - from).toBe(29 * DAY);
+    expect(from).toBe(Date.parse("2026-11-06"));
+    expect(wipRows(days).map((r) => r.t)).toEqual([from]);
   });
 
   it("throughput and wip share the x domain", () => {
     const [from, to] = windowDomain("2026-11-05T00:00:00Z", "2026-12-05T00:00:00Z");
     expect(to - from).toBe(30 * DAY);
-    expect(wipRows(days)[0].t).toBe(from);
     expect(throughputRows([{ start: "2026-11-05", end: "2026-11-12", completed: 3 }], 7)[0].t).toBe(
       from + 7 * DAY,
     );
@@ -52,6 +61,14 @@ describe("chartData", () => {
     expect(ticks[4]).toBe(30 * DAY);
     expect(axisTicks([0, 2 * DAY], 5)).toEqual([0, DAY, 2 * DAY]);
     expect(axisTicks([0, 0])).toEqual([0, DAY]);
+  });
+
+  it("spaces a short window's ticks evenly: daily up to a week, every other day to two", () => {
+    const days = (ticks: number[]) => ticks.map((t) => t / DAY);
+    // Rounding 7 days into 5 ticks gave 0, 2, 4, 5, 7: uneven gaps on the axis.
+    expect(days(axisTicks([0, 7 * DAY]))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(days(axisTicks([0, 14 * DAY]))).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
+    expect(days(axisTicks([0, 13 * DAY]))).toEqual([0, 2, 4, 6, 8, 10, 12]);
   });
 
   it("formats tick days without a year", () => {

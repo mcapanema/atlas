@@ -134,6 +134,37 @@ async def test_list_states_returns_sorted_distinct_states(session: AsyncSession)
     assert await repo.list_states() == ["backlog", "done", "in_progress"]
 
 
+async def test_list_states_orders_by_workflow_category_before_name(
+    session: AsyncSession,
+) -> None:
+    repo = SqlAlchemyWorkItemRepository(session)
+    team_id = await _team_id(session)
+    for state, state_type in (
+        ("Waiting for Deploy", StateType.STARTED),
+        ("Done", StateType.COMPLETED),
+        ("Todo", StateType.UNSTARTED),
+        ("In Review", StateType.STARTED),
+        ("Triage", StateType.TRIAGE),
+        ("Canceled", StateType.CANCELED),
+        ("Backlog", StateType.BACKLOG),
+        ("In Progress", StateType.STARTED),
+        ("Imported", None),
+    ):
+        await repo.add(WorkItem(team_id=team_id, title=state, state=state, state_type=state_type))
+
+    assert await repo.list_states(team_id=team_id) == [
+        "Triage",
+        "Backlog",
+        "Todo",
+        "In Progress",
+        "In Review",
+        "Waiting for Deploy",
+        "Done",
+        "Canceled",
+        "Imported",
+    ]
+
+
 async def test_list_states_scopes_to_team_and_project(session: AsyncSession) -> None:
     repo = SqlAlchemyWorkItemRepository(session)
     team_id = await _team_id(session)

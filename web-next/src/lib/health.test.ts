@@ -47,16 +47,23 @@ describe("componentHelp", () => {
     }
   });
 
-  it("names risk's fallback limit when nothing completed in the aging history", () => {
-    // app/domain/metrics/health.py `_aging_limit`: no completions in the
-    // history means the history itself is the aging limit.
-    expect(componentHelp("risk")).toMatch(/aging percentile/);
-    expect(componentHelp("risk")).toMatch(/nothing completed/);
+  it("defines each in one short sentence that does not repeat its own name", () => {
+    for (const name of ["predictability", "efficiency", "flow", "stability", "risk"]) {
+      const text = componentHelp(name)!;
+      expect(text.split(/\.\s/)).toHaveLength(1);
+      expect(text.split(/\s+/).length).toBeLessThanOrEqual(30);
+      expect(text.startsWith(componentLabel(name))).toBe(false);
+    }
   });
 
-  it("defines predictability as a service-level hit rate, not a spread", () => {
-    expect(componentHelp("predictability")).toMatch(/service level/);
+  it("defines predictability as a hit rate against the usual cycle time, not a spread", () => {
+    expect(componentHelp("predictability")).toMatch(/usual cycle time/);
     expect(componentHelp("predictability")).not.toMatch(/P95/);
+  });
+
+  it("measures stability as time to finish, as its reason line does, not weeks of throughput", () => {
+    expect(componentHelp("stability")).toMatch(/time it takes to finish/);
+    expect(componentHelp("stability")).not.toMatch(/weeks of throughput/);
   });
 
   it("has no definition for a name it doesn't know", () => {
@@ -78,8 +85,14 @@ describe("plainReason", () => {
         "72% of 21 items finished within 4d of working time (cycle p85 of the 90 days before)",
       ),
     ).toBe(
-      "72% of 21 items finished within 4d of working time, the P85 cycle time of the 90 days before",
+      "Of the 21 items finished in this period with a start, 72% took 4d of working time or less, the P85 cycle time of the 90 days before",
     );
+  });
+
+  it("names its cohort and window, so its count can sit below Throughput's", () => {
+    expect(
+      plainReason("94% of 32 items finished within 3d (cycle p85 of the 90 days before)"),
+    ).toMatch(/^Of the 32 items finished in this period with a start, 94% took 3d or less/);
   });
 
   it("words the throughput trend as within this period", () => {
@@ -95,8 +108,9 @@ describe("plainReason", () => {
     expect(plainReason("throughput grew from 0 to 12 in the recent half-window")).toBe(
       "Finished 12 in this period's second half, none in its first",
     );
-    expect(componentLabel("flow")).toBe("Pace within the period");
-    expect(componentLabel("risk")).toBe("Risk");
+    expect(componentLabel("flow")).toBe("Pace not slowing");
+    expect(componentLabel("stability")).toBe("WIP not piling up");
+    expect(componentLabel("risk")).toBe("Work not stuck");
     expect(plainReason("no items blocked")).toBe("No items blocked");
   });
 

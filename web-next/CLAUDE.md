@@ -5,6 +5,8 @@ Base UI), served at `/next` beside the classic AntD app in `web/`.
 
 ## Design system
 
+- The visual decisions (world, signature move) are in `DESIGN.md` at the
+  repo root; read it before giving a new surface its look.
 - Components come only from `src/components/ui`. Add one with
   `npx shadcn@latest add <name>`; never hand-write it. The shadcn MCP server
   (`.mcp.json`) can search and preview components.

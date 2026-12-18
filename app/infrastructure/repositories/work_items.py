@@ -3,12 +3,13 @@ from datetime import datetime
 from typing import cast
 from uuid import UUID
 
-from sqlalchemy import JSON, ForeignKey, String, delete, func, select, text, update
+from sqlalchemy import JSON, ForeignKey, String, case, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, column_property, mapped_column
 from sqlalchemy.types import Uuid
 
 from app.domain.work_items.entities import (
+    STATE_TYPE_ORDER,
     Iteration,
     StateType,
     WorkItem,
@@ -170,7 +171,21 @@ class SqlAlchemyWorkItemRepository:
     async def list_states(
         self, *, team_id: UUID | None = None, project_id: UUID | None = None
     ) -> list[str]:
-        query = select(WorkItemModel.state).distinct().order_by(WorkItemModel.state)
+        # ponytail: category, then name, orders states inside one category
+        # alphabetically ("Code Review" before "In Progress"). Store the
+        # tracker's state position at sync if a team's order matters there.
+        rank = func.min(
+            case(
+                {kind.value: i for i, kind in enumerate(STATE_TYPE_ORDER)},
+                value=WorkItemModel.state_type,
+                else_=len(STATE_TYPE_ORDER),
+            )
+        )
+        query = (
+            select(WorkItemModel.state)
+            .group_by(WorkItemModel.state)
+            .order_by(rank, WorkItemModel.state)
+        )
         if team_id is not None:
             query = query.where(WorkItemModel.team_id == team_id)
         if project_id is not None:

@@ -1,10 +1,13 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { useForecast, type Forecast } from "@/api/forecasts";
 import { useFlowHistory, type MetricsFilters, type MetricsScope } from "@/api/metrics";
 import { useForecastAccuracy, type ForecastAccuracy } from "@/api/snapshots";
 import { Distribution } from "@/components/charts/Distribution";
+import { ForecastFan } from "@/components/charts/ForecastFan";
+import { forecastFan } from "@/lib/fan";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,12 +22,11 @@ import {
 } from "@/lib/readings";
 import { basisDays } from "@/lib/teamSystem";
 import { firstSentence } from "@/lib/firstSentence";
-import { NO_NEW_WORK, WONT_CLEAR, type NetPace } from "@/lib/meaning";
+import { NO_NEW_WORK, type NetPace } from "@/lib/meaning";
+import { ForecastVerdict } from "./ForecastVerdict";
 import { ChartCard, ChartEmpty } from "./ChartCard";
-import { FinishDates } from "./FinishDates";
+import { FINISH_HELP, FinishDates } from "./FinishDates";
 import { QuerySection } from "./QuerySection";
-
-const WONT_CLEAR_RANGED = "Won't clear at the selected range's pace";
 
 /** Why confidence is low; `evaluated` counts the past forecasts checked so far. */
 function reasonText(reason: ForecastConfidenceReason, evaluated: number): string {
@@ -44,14 +46,25 @@ function methodHelp(days: number, trials: number): string {
 }
 
 /** The hit rate shows only with trust; too few evaluated is said once, in the low-confidence note. */
+/**
+ * What a P85 hit rate says, against the 85% a calibrated forecast hits: well above
+ * means the ranges are wider than needed, well below that the dates came too early.
+ */
+function calibration(rate: number): string {
+  const off = rate * 100 - 85;
+  if (off >= 10) return ", against 85% expected: the ranges run wide, so the dates are cautious.";
+  if (off <= -10) return ", against 85% expected: past dates were too early, so allow more time.";
+  return ", close to the 85% expected.";
+}
+
 function Accuracy({ accuracy, trusted }: { accuracy: ForecastAccuracy; trusted: boolean }) {
   const n = accuracy.evaluated;
   if (!trusted || n < MIN_EVALUATED_FORECASTS || accuracy.p85_hit_rate === null) return null;
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="max-w-prose text-sm text-pretty text-muted-foreground">
       Past forecasts within P85:{" "}
       <span className="font-mono tabular-nums">{Math.round(accuracy.p85_hit_rate * 100)}%</span>{" "}
-      across {n} evaluated
+      across {n} evaluated{calibration(accuracy.p85_hit_rate)}
     </p>
   );
 }
@@ -76,7 +89,7 @@ function Evidence({
       : `${completions} ${completions === 1 ? "completion" : "completions"}`;
   return (
     <p className="text-xs text-muted-foreground">
-      Based on {counted} in the last {days} days, whatever period is selected above
+      Based on {counted} in the last {days} days, not the period above
       {synced ? ` · ${synced.charAt(0).toLowerCase()}${synced.slice(1)}` : ""}
     </p>
   );
@@ -125,7 +138,23 @@ function TargetOdds({
   );
 }
 
+/** The forecast fan, from the basis history and the simulations; null without either. */
+function fanOf(
+  history: { days: { day: string; done: number }[] } | undefined,
+  forecast: Forecast,
+  outcomes: Parameters<typeof forecastFan>[0]["outcomes"],
+) {
+  return forecastFan({
+    history: history?.days ?? [],
+    outcomes,
+    windowEnd: forecast.window_end,
+    remaining: forecast.remaining,
+  });
+}
+
 const REMAINING_DEBOUNCE_MS = 400;
+const FAN_LABEL =
+  "Completion forecast: items finished so far, then the remaining items' finish dates as P15–P85 and P5–P95 bands around the median path. The P50, P85 and P95 dates are listed above it.";
 
 /** A what-if backlog size: only a non-negative whole number counts; anything else is "no override". */
 function parseRemaining(draft: string): number | undefined {
@@ -183,7 +212,7 @@ function AssumedNote({
             : `Assuming ${assumed} remaining items instead of ${real}.`}
       </p>
       {draft !== "" ? (
-        <Button variant="ghost" size="sm" onClick={() => onDraft("")}>
+        <Button variant="outline" size="sm" onClick={() => onDraft("")}>
           Use actual
         </Button>
       ) : null}
@@ -203,9 +232,26 @@ function Explore({ children }: { children: ReactNode }) {
   );
 }
 
+/** Every open item on the history's last day (the CFD's To do plus In progress). */
+function openToday(days: { todo: number; in_progress: number }[] | undefined) {
+  const last = days?.at(-1);
+  return last ? last.todo + last.in_progress : undefined;
+}
+
 /** The net pace describes the real backlog, so a what-if or an empty backlog drops it. */
 function shownNetPace(netPace: NetPace | null | undefined, remaining: number, assumed?: number) {
   return assumed === undefined && remaining > 0 ? (netPace ?? null) : null;
+}
+
+/** The net pace under the fan. With a date to plan on, the verdict already says the dates assume no new work. */
+function NetNote({ note, planOn }: { note?: string | null; planOn: boolean }) {
+  if (!note) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      {planOn ? null : `${NO_NEW_WORK}. `}
+      {note}
+    </p>
+  );
 }
 
 function Body({
@@ -255,6 +301,7 @@ function Body({
   const completions = history.data
     ? history.data.buckets.reduce((sum, b) => sum + b.completed, 0)
     : null;
+  const fan = fanOf(history.data, forecast, completion.outcomes);
   const { rows, marks } = forecastDistribution(completion.outcomes, forecast.window_end, {
     p50Date: completion.p50_date,
     p85Date: completion.p85_date,
@@ -262,18 +309,23 @@ function Body({
   });
   return (
     <>
-      {clears === false && forecast.remaining > 0 ? (
-        <p className="text-sm font-medium">
-          {ranged ? WONT_CLEAR_RANGED : WONT_CLEAR}. The dates below assume nothing new arrives.
-        </p>
-      ) : null}
-      <FinishDates remaining={forecast.remaining} completion={completion} pace={pace} />
+      <ForecastVerdict
+        wontClear={clears === false && forecast.remaining > 0}
+        ranged={ranged}
+        pace={pace}
+        p85={completion.p85_date}
+      />
       <AssumedNote real={real} draft={draft} onDraft={onDraft} assumed={assumed} busy={busy} />
-      {netNote && forecast.remaining > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {NO_NEW_WORK}. {netNote}
-        </p>
-      ) : null}
+      <FinishDates
+        remaining={forecast.remaining}
+        completion={completion}
+        pace={pace}
+        actual={assumed === undefined ? undefined : real}
+        open={openToday(history.data?.days)}
+        counted={forecast.counted_state_types}
+      />
+      <ForecastFan fan={fan} label={FAN_LABEL} />
+      {forecast.remaining > 0 ? <NetNote note={netNote} planOn={pace !== null} /> : null}
       <Evidence completions={completions} days={days} dataAsOf={history.data?.data_as_of ?? null} />
       {confidence.level === "low" ? (
         <p role="note" className="text-sm font-medium">
@@ -329,12 +381,29 @@ export function ForecastSection({
   forecast: UseQueryResult<Forecast>;
 }) {
   const [target, setTarget] = useState<string>();
-  const [draft, setDraft] = useState("");
-  const [assumed, setAssumed] = useState<number>();
+  // The what-if lives in the URL (?assume=), so a reload or a shared link keeps it.
+  const [params, setParams] = useSearchParams();
+  const [draft, setDraft] = useState(() => params.get("assume") ?? "");
+  const [assumed, setAssumed] = useState(() => parseRemaining(draft));
   useEffect(() => {
     const timer = setTimeout(() => setAssumed(parseRemaining(draft)), REMAINING_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [draft]);
+  const wanted = assumed === undefined ? null : String(assumed);
+  const inUrl = params.get("assume");
+  useEffect(() => {
+    // Only on a real change: setParams navigates, even to the same URL.
+    if (inUrl === wanted) return;
+    setParams(
+      (now) => {
+        const next = new URLSearchParams(now);
+        if (wanted === null) next.delete("assume");
+        else next.set("assume", wanted);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [wanted, inUrl, setParams]);
   // The what-if runs its own query so the diagram, which shares `forecast`, stays on the real backlog.
   const whatIf = useForecast(scope, {
     filters,
@@ -349,7 +418,12 @@ export function ForecastSection({
           ? methodHelp(basisDays(f), f.completion.trials)
           : "Simulates the remaining work against past throughput.";
         return (
-          <ChartCard title="Completion forecast" help={[help]} description={firstSentence(help)}>
+          <ChartCard
+            id="forecast"
+            title="Completion forecast"
+            help={[help, ...FINISH_HELP]}
+            description={firstSentence(help)}
+          >
             <Body
               forecast={assumed !== undefined && whatIf.data ? whatIf.data : f}
               real={f.remaining}

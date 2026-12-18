@@ -371,6 +371,16 @@ def in_progress(sample: FlowSample, at: datetime) -> bool:
     return all(ended is None or ended > at for ended in (sample.completed_at, sample.stopped_at))
 
 
+def tracker_open(state_type: StateType | None) -> bool:
+    """Whether the tracker's current state lets an item count as in progress now.
+
+    The tracker beats a lagging event stream: an item it already shows as
+    done, canceled or not started is not in progress, whatever its events
+    say. Unknown (None) defers to the events.
+    """
+    return state_type is None or state_type is StateType.STARTED
+
+
 # Where a scope's tracked history starts, as a percentile of its items'
 # creation: a few old issues moved in from another team can't pull it back.
 _HISTORY_START_PERCENTILE = 10

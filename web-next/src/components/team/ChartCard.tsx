@@ -4,7 +4,7 @@ import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { InfoButton } from "./InfoButton";
+import { InfoButton, type Help } from "./InfoButton";
 
 /** One class per heading level, so the same level reads at the same size on every card. */
 // eslint-disable-next-line react-refresh/only-export-components -- a constant of class names shared with FlowFigures; it holds no state a hot reload could lose
@@ -37,7 +37,7 @@ export function ChartGroup({
   id?: string;
   description?: string;
   /** The title's definition, behind an info button like a card's. */
-  help?: string[];
+  help?: readonly Help[];
   /** The period the group covers, as a chip after the title. */
   window?: string;
   level?: 2 | 3;
@@ -54,7 +54,9 @@ export function ChartGroup({
         {help ? <InfoButton label={title} help={help} /> : null}
         {window ? <Badge variant="outline">{window}</Badge> : null}
       </div>
-      {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+      {description ? (
+        <p className="text-sm text-pretty text-muted-foreground">{description}</p>
+      ) : null}
       {children}
     </section>
   );
@@ -66,6 +68,7 @@ export function ChartGroup({
  */
 export function ChartCard({
   title,
+  id,
   help,
   description,
   window,
@@ -74,7 +77,9 @@ export function ChartCard({
   children,
 }: {
   title: string;
-  help: string[];
+  /** Makes the card a link target, clear of the sticky section nav. */
+  id?: string;
+  help: readonly Help[];
   description?: string;
   /** The period the card covers ("30d", a range, "Now"), as a chip after the title. */
   window?: string;
@@ -84,15 +89,20 @@ export function ChartCard({
 }) {
   const Heading = `h${level}` as const;
   return (
-    <section aria-label={title} className={cn("min-w-0", className)}>
+    <section id={id} aria-label={title} className={cn("min-w-0", id && "scroll-mt-16", className)}>
       <Card>
         <CardContent className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <Heading className={HEADING[level]}>{title}</Heading>
-            <InfoButton label={title} help={help} />
+            {/* No icon when the help is only the line already shown under the title. */}
+            {help.length === 1 && help[0] === description ? null : (
+              <InfoButton label={title} help={help} />
+            )}
             {window ? <Badge variant="outline">{window}</Badge> : null}
           </div>
-          {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+          {description ? (
+            <p className="text-sm text-pretty text-muted-foreground">{description}</p>
+          ) : null}
           {children}
         </CardContent>
       </Card>

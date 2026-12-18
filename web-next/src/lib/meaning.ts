@@ -37,11 +37,14 @@ export function loadPhrase(loadWeeks: number): string {
   return `About ${weeks} ${weeks === 1 ? "week" : "weeks"} of work in progress at this pace`;
 }
 
-/** `ranged`: a custom range, whose stage counts are taken at its end, not today. The share is the card's figure. */
+/**
+ * `ranged`: a custom range, whose stage counts are taken at its end, not today. The typical
+ * time is the card's figure: "how long does work sit here" is the question, the share second.
+ */
 export function stageMeaning(s: StageReading, ranged = false): string {
   const typical = s.isWait ? "typical wait here" : "typical time here";
   const when = ranged ? "at range end" : "now";
-  return `of in-progress time · ${typical} ${formatSeconds(s.medianSeconds)} · ${s.wip} here ${when}`;
+  return `${typical} · ${Math.round(s.share * 100)}% of in-progress time · ${s.wip} here ${when}`;
 }
 
 function remainingItems(remaining: number): string {
@@ -50,19 +53,6 @@ function remainingItems(remaining: number): string {
 
 function lastDays(basisDays: number): string {
   return `the last ${basisDays} ${basisDays === 1 ? "day" : "days"}`;
-}
-
-export function forecastMeaning(remaining: number, basisDays: number): string {
-  return `85% chance the ${remainingItems(remaining)} done by then if nothing new arrives, based on ${lastDays(basisDays)}.`;
-}
-
-/** forecastMeaning for beside a date already captioned "if nothing new arrives": names the date, since another date may sit between them. */
-export function forecastMeaningCaptioned(
-  remaining: number,
-  basisDays: number,
-  date: string,
-): string {
-  return `85% chance the ${remainingItems(remaining)} done by ${date}, based on ${lastDays(basisDays)}.`;
 }
 
 export const WONT_CLEAR = "Won't clear at this pace";

@@ -176,6 +176,37 @@ describe("deriveTeamSystem", () => {
     expect(s.bottleneck).toBe("Review");
   });
 
+  it("leaves out waiting-to-start states with nothing in them now", () => {
+    // Backlog time is only counted when started work is moved back: it is not a stage work moves through.
+    const row = (state: string, queue: number) => ({
+      state,
+      wait_state: false,
+      queue,
+      median_seconds: 100,
+      share: 0.1,
+      total_seconds: 1,
+      items: 9,
+      team: null,
+    });
+    const st = {
+      ...stateTimes([], "Doing"),
+      states: [row("Backlog", 0), row("Todo", 1), row("Doing", 2), row("Done", 0)],
+    } as StateTimes;
+    const order = ["Backlog", "Todo", "Doing", "Done"];
+    const s = deriveTeamSystem({ ...base, stateTimes: st, stateOrder: order });
+    expect(s.stages.map((x) => x.state)).toEqual(["Todo", "Doing", "Done"]);
+  });
+
+  it("keeps a waiting-to-start state the API names the bottleneck", () => {
+    const st = stateTimes([["Backlog", false]], "Backlog");
+    const s = deriveTeamSystem({
+      ...base,
+      stateTimes: { ...st, states: st.states.map((x) => ({ ...x, queue: 0 })) },
+      stateOrder: ["Backlog", "Doing"],
+    });
+    expect(s.stages.map((x) => x.state)).toEqual(["Backlog"]);
+  });
+
   it("keeps stateTimes order when the workflow order is unknown", () => {
     const st = stateTimes(
       [
@@ -194,6 +225,19 @@ describe("deriveTeamSystem", () => {
     expect(deriveTeamSystem(base).forecastRemaining).toBeNull();
     const forecast = { remaining: 227, completion: null } as Forecast;
     expect(deriveTeamSystem({ ...base, forecast }).forecastRemaining).toBe(227);
+  });
+
+  it("rates Flow's throughput per week over the period, null without a period", () => {
+    expect(deriveTeamSystem(base).finishedPerWeek).toBeNull();
+    const week = {
+      ...metrics,
+      completed: 33,
+      window_start: "2026-12-02T00:00:00Z",
+      window_end: "2026-12-09T00:00:00Z",
+    };
+    expect(deriveTeamSystem({ ...base, metrics: week }).finishedPerWeek).toBe(33);
+    const fortnight = { ...week, window_start: "2026-11-25T00:00:00Z" };
+    expect(deriveTeamSystem({ ...base, metrics: fortnight }).finishedPerWeek).toBe(16.5);
   });
 
   it("carries the WIP the diagram's stage counts are reconciled against", () => {

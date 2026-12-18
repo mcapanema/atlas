@@ -20,25 +20,23 @@ export function weakestComponents(health: DeliveryHealth, count: number): Health
 // How each component is scored. These mirror app/domain/metrics/health.py;
 // the scales and weights they name are the team's Metric rules.
 const COMPONENT_HELP = new Map<string, string>([
+  // One plain sentence each (F11): the scales behind them are in Metric rules.
   [
     "predictability",
-    "Share of the window's completed items that finished within the service level: the aging percentile of cycle times over the aging history before the window. Meeting it at that percentile's own rate scores 100; at the floor in Metric rules it scores 0.",
+    "Share of finished items that took no longer than the team's usual cycle time (its P85 by default, set in Metric rules).",
   ],
-  [
-    "efficiency",
-    "Flow efficiency of the items completed in the window: the share of their in-progress time that was not blocked and not in a waiting state.",
-  ],
+  ["efficiency", "Share of finished items' in-progress time that was not blocked and not waiting."],
   [
     "flow",
-    "Pace within the period: items completed in the recent half of the window against the half before it. Holding steady or growing scores 100.",
+    "Items finished in the period's second half against its first; steady or growing scores 100.",
   ],
   [
     "stability",
-    "Work in progress measured in weeks of throughput. At or under the best weeks in Metric rules scores 100; at or over the worst scores 0.",
+    "Work in progress as the time it takes to finish at the period's pace; less is steadier, with limits set in Metric rules.",
   ],
   [
     "risk",
-    "Share of in-progress items that are blocked, or in progress longer than the team's aging percentile of cycle times over its aging history (longer than the whole history, when nothing completed in it). None at risk scores 100.",
+    "Share of in-progress items that are blocked or older than the team's usual cycle time; none scores 100.",
   ],
 ]);
 
@@ -52,6 +50,12 @@ export function plainReason(reason: string): string {
       .replace(
         /(\d+ of \d+ in-progress items) blocked or aging past cycle p(\d+)/,
         "$1 are blocked or older than $2% of recent cycle times",
+      )
+      // Name the cohort and its window: items finished without a start have no cycle time,
+      // so 31 here otherwise reads as a third count beside Throughput's 33.
+      .replace(
+        /^(\d+%) of (\d+) items finished within (.+?) \(/,
+        "Of the $2 items finished in this period with a start, $1 took $3 or less (",
       )
       .replace(
         / \(cycle p(\d+) of the (\d+) days before\)/,
@@ -85,9 +89,18 @@ function throughputTrend(recent: number, prior: number): string {
   return `${percent}% ${recent > prior ? "more" : "fewer"} finished in this period's second half than its first (${recent} vs ${prior})`;
 }
 
-/** A component's display name: the flow component is pace within the period. */
+// Every component scores higher as it gets better, so each name says the good direction:
+// "Risk" with a green bar at 73 read backwards.
+// Each also says what it measures: "Stability" was explained as days of WIP.
+const LABEL: Record<string, string> = {
+  flow: "Pace not slowing",
+  stability: "WIP not piling up",
+  risk: "Work not stuck",
+};
+
+/** A component's display name. */
 export function componentLabel(name: string): string {
-  return name === "flow" ? "Pace within the period" : name.charAt(0).toUpperCase() + name.slice(1);
+  return LABEL[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /** A component's hover definition; undefined for a name this build doesn't know. */

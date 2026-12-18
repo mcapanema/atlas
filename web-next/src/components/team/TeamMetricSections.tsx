@@ -19,6 +19,7 @@ import { periodDays, previousPeriod, windowLabel, windowPhrase } from "@/lib/met
 export function TeamHealthSection({
   scope,
   view,
+  labels = view,
   health,
   today,
   clears,
@@ -26,6 +27,8 @@ export function TeamHealthSection({
   scope: Required<Pick<MetricsScope, "teamId">>;
   /** The page's period, named explicitly (see effectiveFilters). */
   view: MetricsFilters;
+  /** The period whose reading is on screen: the old one while a new period loads. */
+  labels?: MetricsFilters;
   health: UseQueryResult<DeliveryHealth>;
   /** The page's one "today", so the previous period's query key stays stable. */
   today: Date;
@@ -39,7 +42,7 @@ export function TeamHealthSection({
           <HealthStrip
             health={h}
             previous={previousHealth.data}
-            days={periodDays(view)}
+            days={periodDays(labels)}
             clears={clears}
           />
         )}
@@ -52,11 +55,14 @@ export function TeamHealthSection({
 export function TeamMetricSections({
   scope,
   view,
+  labels = view,
   previous,
 }: {
   scope: Required<Pick<MetricsScope, "teamId">>;
   /** The page's period, named explicitly (see effectiveFilters). */
   view: MetricsFilters;
+  /** The period whose reading is on screen: the old one while a new period loads. */
+  labels?: MetricsFilters;
   /** The previous period's flow metrics (the page's query); loading or failing only drops deltas. */
   previous: UseQueryResult<FlowMetrics>;
 }) {
@@ -66,8 +72,8 @@ export function TeamMetricSections({
   // Not through QuerySection: loading or failing only drops sparklines.
   const history = useFlowHistory(scope, view); // same key as TeamChartSections: no extra request
   const snapshots = useMetricSnapshots(scope); // likewise shared with the lead time trend
-  const windowText = windowLabel(view);
-  const phrase = windowPhrase(view);
+  const windowText = windowLabel(labels);
+  const phrase = windowPhrase(labels);
   return (
     <>
       {/* The nav target is a wrapper, like #health and #flow, so it exists while DORA loads or fails. */}
@@ -87,7 +93,7 @@ export function TeamMetricSections({
                   previous={previous.data}
                   history={history.data}
                   snapshots={snapshots.data}
-                  view={view}
+                  view={labels}
                   phrase={phrase}
                 />
               )}

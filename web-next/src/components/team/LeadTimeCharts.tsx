@@ -15,7 +15,8 @@ import { firstSentence } from "@/lib/firstSentence";
 import { STATS_WINDOW_DAYS } from "@/lib/windows";
 import { ChartCard, ChartEmpty, ChartGroup } from "./ChartCard";
 
-const TREND_HELP = "The P50 and P85 lead time on each day, from saved snapshots.";
+const TREND_HELP =
+  "Each day's P50 and P85 lead time over the 30 days before it, so it can differ from the Lead time figures, which cover only the selected period. From saved daily snapshots.";
 
 const DIST_HELP =
   "How many completed items fell into each lead-time bucket. A long right tail means a few items took far longer than typical. The dashed lines mark the exact P50 and P85 over this chart's window.";
@@ -71,7 +72,7 @@ export function LeadTimeCharts({
         <div className="grid gap-6 lg:grid-cols-2">
           {distributionCard}
           <ChartCard
-            title="Lead time trend"
+            title="Lead time trend (30-day rolling)"
             help={[TREND_HELP]}
             description={firstSentence(TREND_HELP)}
             level={4}
@@ -81,7 +82,7 @@ export function LeadTimeCharts({
               data={points}
               series={[
                 { key: "p50", label: "P50", token: 1 },
-                { key: "p85", label: "P85", token: 3 },
+                { key: "p85", label: "P85", token: 2 },
               ]}
               domain={windowDomain(
                 new Date(points[0].t).toISOString(),

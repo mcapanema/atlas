@@ -39,8 +39,18 @@ web/coverage/
 .tokensave
 graphify-out
 
-# Ignore impecable directory
-.impeccable
+# Impeccable: share the project's design settings, keep runtime files local
+# (hook cache, decision pages, mocks, critique snapshots, config.local.json).
+.impeccable/*
+!.impeccable/config.json
+!.impeccable/design.json
+!.impeccable/surfaces/
+!.impeccable/live/
+.impeccable/live/*
+!.impeccable/live/config.json
+!.impeccable/critique/
+.impeccable/critique/*
+!.impeccable/critique/ignore.md
 node_modules
 
 # Personal Claude Code memory (session tooling)

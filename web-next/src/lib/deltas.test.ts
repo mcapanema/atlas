@@ -3,6 +3,54 @@ import { describe, expect, it } from "vitest";
 import { compareToPrevious } from "./deltas";
 
 describe("compareToPrevious", () => {
+  it("a rise of 3x or more reads as a multiple, not a huge percent", () => {
+    expect(compareToPrevious(567, 100, "lower", 7)).toEqual({
+      kind: "change",
+      text: "↑ 5.7× vs previous 7 days",
+      tone: "worse",
+    });
+    expect(compareToPrevious(3_000, 100, "higher", 7)).toMatchObject({
+      text: "↑ 30× vs previous 7 days",
+    });
+  });
+
+  it("a rise from a near-zero base caps at over 100x", () => {
+    // 13m 33s -> 3d 15h was "↑ 38527%": the base is noise, the size is not the news.
+    expect(compareToPrevious(313_200, 813, "lower", 7)).toMatchObject({
+      text: "↑ over 100× vs previous 7 days",
+    });
+  });
+
+  it("just under 3x stays a percent", () => {
+    expect(compareToPrevious(290, 100, "lower", 7)).toMatchObject({
+      text: "↑ 190% vs previous 7 days",
+    });
+  });
+
+  it("a rise of 3x or more reads as a multiple, not a huge percent", () => {
+    expect(compareToPrevious(567, 100, "lower", 7)).toEqual({
+      kind: "change",
+      text: "↑ 5.7× vs previous 7 days",
+      tone: "worse",
+    });
+    expect(compareToPrevious(3_000, 100, "higher", 7)).toMatchObject({
+      text: "↑ 30× vs previous 7 days",
+    });
+  });
+
+  it("a rise from a near-zero base caps at over 100x", () => {
+    // 3m -> 3d 15h was "↑ 38527%": the base is noise, the size is not the news.
+    expect(compareToPrevious(313_200, 813, "lower", 7)).toMatchObject({
+      text: "↑ over 100× vs previous 7 days",
+    });
+  });
+
+  it("just under 3x stays a percent", () => {
+    expect(compareToPrevious(290, 100, "lower", 7)).toMatchObject({
+      text: "↑ 190% vs previous 7 days",
+    });
+  });
+
   it("lower-is-better duration that fell reads as better", () => {
     expect(compareToPrevious(82, 100, "lower", 30)).toEqual({
       kind: "change",

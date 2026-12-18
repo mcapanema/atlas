@@ -48,9 +48,6 @@ export function TeamRiskSections({
       id="now"
       description={ranged ? "As of today, not the selected range." : undefined}
     >
-      <QuerySection title="In progress now" query={aging}>
-        {(a) => (a.items.length > 0 ? <AgingWorkSection data={a} order={order} /> : null)}
-      </QuerySection>
       <ForecastSection
         scope={scope}
         filters={items}
@@ -60,6 +57,9 @@ export function TeamRiskSections({
         clears={clears}
         ranged={ranged}
       />
+      <QuerySection title="In progress now" query={aging}>
+        {(a) => (a.items.length > 0 ? <AgingWorkSection data={a} order={order} /> : null)}
+      </QuerySection>
     </ChartGroup>
   );
 }

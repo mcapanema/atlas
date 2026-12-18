@@ -52,6 +52,9 @@ async def test_forecast_end_to_end(client: AsyncClient) -> None:
     assert completion["trials"] == 2000
     assert len(completion["outcomes"]) >= 1
     assert completion["p50_date"] > body["window_end"]
+    # The open state types Remaining counts (the team's remaining rule), so the page
+    # can name what it leaves out.
+    assert body["counted_state_types"] == ["triage", "backlog", "unstarted", "started"]
 
 
 async def test_forecast_confidence_with_target_date(client: AsyncClient) -> None:

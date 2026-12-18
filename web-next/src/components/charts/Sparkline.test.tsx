@@ -55,6 +55,6 @@ describe("Sparkline", () => {
     expect(lines).toHaveLength(2);
     expect(lines[1]).toHaveAttribute("stroke", "var(--color-value2)");
     const fills = [...container.querySelectorAll("circle")].map((c) => c.getAttribute("fill"));
-    expect(fills).toEqual(["var(--chart-1)", "var(--chart-3)"]);
+    expect(fills).toEqual(["var(--chart-1)", "var(--chart-2)"]);
   });
 });

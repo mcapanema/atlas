@@ -6,6 +6,7 @@ trailing window; WIP is the instant `now`.
 """
 
 import statistics
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -65,9 +66,16 @@ def _duration_stats(durations: list[timedelta]) -> DurationStats | None:
 
 
 def compute_flow_metrics(
-    samples: list[FlowSample], *, now: datetime, window_days: int = STATS_WINDOW_DAYS
+    samples: list[FlowSample],
+    *,
+    now: datetime,
+    window_days: int = STATS_WINDOW_DAYS,
+    tracker_open: Sequence[bool] | None = None,
 ) -> FlowMetrics:
-    """Aggregate samples into FlowMetrics for the window (now - window_days, now]."""
+    """Aggregate samples into FlowMetrics for the window (now - window_days, now].
+
+    `tracker_open` is passed to `wip` (aligned with `samples`).
+    """
     window_start = now - timedelta(days=window_days)
     in_window = [
         s for s in samples if s.completed_at is not None and window_start < s.completed_at <= now
@@ -76,7 +84,7 @@ def compute_flow_metrics(
         window_start=window_start,
         window_end=now,
         completed=throughput(samples, start=window_start, end=now),
-        wip=wip(samples, at=now),
+        wip=wip(samples, at=now, tracker_open=tracker_open),
         lead_time=_duration_stats(lead_times(in_window)),
         cycle_time=_duration_stats(cycle_times(in_window)),
         blocked_time=total_blocked_time(in_window),

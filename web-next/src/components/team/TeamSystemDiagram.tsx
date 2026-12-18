@@ -6,12 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { errorCause } from "@/lib/errorCause";
 import { formatDay } from "../../lib/dates";
+import { formatSeconds } from "../../lib/duration";
 import {
   backlogShrinks,
-  forecastMeaning,
-  forecastMeaningCaptioned,
   NET_PACE_HELP,
-  netPaceCaption,
   type NetPace,
   onlyIfNothingArrives,
   rateMeaning,
@@ -24,7 +22,12 @@ import { slowestStage } from "../../lib/teamSystem";
 import type { StageReading, TeamSystem } from "../../lib/teamSystem";
 import { sampleNoteText, showsFloorNote } from "../../lib/sampleNote";
 import { SectionHeading } from "./ChartCard";
+import { FigureValue } from "./FigureValue";
 import { InfoButton } from "./InfoButton";
+
+/** Why this rate and Flow's Throughput can disagree: they count finished work two ways. */
+const COMPLETIONS_BASIS =
+  "The same count as Throughput, under Flow: each completion once, as a weekly rate. When items were moved back out of Done, the net rate (from the cumulative flow chart) shows below it; the backlog balance against arrivals uses that net rate.";
 
 function formatForecast(iso: string): string | null {
   return Number.isNaN(new Date(iso).getTime()) ? null : formatDay(iso);
@@ -56,9 +59,8 @@ function Figure({ children }: { children: ReactNode }) {
   return <p className="figure">{children}</p>;
 }
 
-function Sub({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
-  const width = wide ? "max-w-prose" : "max-w-xs";
-  return <p className={`${width} text-xs text-pretty text-muted-foreground`}>{children}</p>;
+function Sub({ children }: { children: ReactNode }) {
+  return <p className="max-w-xs text-xs text-pretty text-muted-foreground">{children}</p>;
 }
 
 function Node({
@@ -66,26 +68,21 @@ function Node({
   help,
   badges,
   arrow = false,
-  wide = false,
   figure,
   children,
 }: {
   label: string;
   help?: string[];
-  badges?: Array<{ text: string; variant: "watch" | "outline" }>;
+  badges?: Array<{ text: string; variant: "watch" | "secondary" }>;
   /** A chevron before the card, from `sm` up: work flows into this node from the one before. */
   arrow?: boolean;
-  /** Starts its own row from `sm` up, with no chevron: the node whose text needs the room. */
-  wide?: boolean;
   /** The node's number: beside the label on a phone, on its own line from `sm` up. */
   figure?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <li
-      className={`flex min-w-0 flex-1 items-center gap-1 ${wide ? "sm:basis-full" : "sm:basis-40"}`}
-    >
-      {arrow && !wide ? (
+    <li className="flex min-w-0 flex-1 items-center gap-1 sm:basis-40">
+      {arrow ? (
         <ChevronRight
           aria-hidden
           className="hidden size-4 shrink-0 text-muted-foreground sm:block"
@@ -111,7 +108,11 @@ function Node({
 }
 
 function rateFigure(value: number | null): ReactNode {
-  return value === null ? null : <Figure>{rateMeaning(value)}</Figure>;
+  return value === null ? null : (
+    <Figure>
+      <FigureValue text={rateMeaning(value)} />
+    </Figure>
+  );
 }
 
 function Rate({
@@ -134,6 +135,16 @@ function Rate({
   );
 }
 
+/**
+ * The CFD's net rate (what the backlog balance uses), said only when it reads
+ * differently from the Throughput rate the node leads with.
+ */
+function NetOfReopened({ finished, net }: { finished: number | null; net: number | null }) {
+  if (finished === null || net === null || rateMeaning(net) === rateMeaning(finished)) return null;
+  const why = net < 0 ? ": more items left Done than entered it" : "";
+  return <Sub>{`${rateMeaning(net)} net of reopened work${why}`}</Sub>;
+}
+
 function Stage({
   s,
   ranged,
@@ -146,15 +157,37 @@ function Stage({
   /** The stage the headline names as holding items longest. */
   longest: boolean;
 }) {
-  const badges: Array<{ text: string; variant: "watch" | "outline" }> = [];
+  const badges: Array<{ text: string; variant: "watch" | "secondary" }> = [];
   if (s.isBottleneck) badges.push({ text: "Bottleneck", variant: "watch" });
-  if (longest) badges.push({ text: "Holds items longest", variant: "outline" });
+  if (longest) badges.push({ text: "Longest typical stay", variant: "secondary" });
+  // Too few items: the share and median are noise, so only the count stays, with a dash in
+  // the figure slot so the row keeps one shape.
+  if (s.items < minSample && badges.length === 0) {
+    return (
+      <Node
+        arrow
+        label={s.state}
+        figure={
+          <Figure>
+            <span aria-hidden>—</span>
+          </Figure>
+        }
+      >
+        <Sub>{`${s.wip} here ${ranged ? "at range end" : "now"}`}</Sub>
+        <Sub>{sampleNoteText(s.items, minSample, "items")}</Sub>
+      </Node>
+    );
+  }
   return (
     <Node
       arrow
       label={s.state}
       badges={badges}
-      figure={<Figure>{Math.round(s.share * 100)}%</Figure>}
+      figure={
+        <Figure>
+          <FigureValue text={formatSeconds(s.medianSeconds)} />
+        </Figure>
+      }
     >
       <Sub>{stageMeaning(s, ranged)}</Sub>
       {showsFloorNote(s.items, minSample) ? (
@@ -164,34 +197,44 @@ function Stage({
   );
 }
 
-/** The net-pace estimate is stated only where a date is shown. */
-function shownOnlyWithDate(
-  pace: NetPace | null,
-  node: { date: string | null; remaining: number | null; failed: boolean },
-): NetPace | null {
-  return !node.failed && node.remaining !== 0 && node.date !== null ? pace : null;
+type ForecastNode = { date: string | null; remaining: number | null; failed: boolean };
+
+/** The node shows a date: loaded, something remaining, and a forecast to give. */
+function shownDate(node: ForecastNode): boolean {
+  return !node.failed && node.remaining !== 0 && node.date !== null;
 }
 
+/** The net-pace estimate is stated only where a date is shown. */
+function shownOnlyWithDate(pace: NetPace | null, node: ForecastNode): NetPace | null {
+  return shownDate(node) ? pace : null;
+}
+
+function lowBadge(confidence: ForecastConfidence | undefined) {
+  return confidence?.level === "low"
+    ? [{ text: "Low confidence", variant: "watch" as const }]
+    : undefined;
+}
+
+/**
+ * The node's one line under the date: the count it covers. The odds and basis are said once,
+ * in the forecast card the link opens (F7). A backlog that won't clear shows no date figure,
+ * so its line carries the date as a condition.
+ */
 function forecastSentence(f: {
   date: string;
   remaining: number | null;
   basisDays: number | null;
   wontClear: boolean;
-  captioned: boolean;
 }): ReactNode {
-  if (f.remaining !== null && f.basisDays !== null) {
-    const { remaining, basisDays } = f;
-    return (
-      <Sub wide>
-        {f.wontClear
-          ? onlyIfNothingArrives(remaining, basisDays, f.date)
-          : f.captioned
-            ? forecastMeaningCaptioned(remaining, basisDays, f.date)
-            : forecastMeaning(remaining, basisDays)}
-      </Sub>
+  if (!f.wontClear) {
+    return f.remaining === null ? null : (
+      <Sub>{`${f.remaining} remaining ${f.remaining === 1 ? "item" : "items"}`}</Sub>
     );
   }
-  return f.wontClear ? <Sub wide>Only if nothing new arrives: by {f.date}.</Sub> : null;
+  if (f.remaining !== null && f.basisDays !== null) {
+    return <Sub>{onlyIfNothingArrives(f.remaining, f.basisDays, f.date)}</Sub>;
+  }
+  return <Sub>Only if nothing new arrives: by {f.date}.</Sub>;
 }
 
 /** The date as a figure, or, when the backlog won't clear, the verdict first and the date as a condition. */
@@ -214,21 +257,17 @@ function ForecastDate({
       {wontClear ? (
         <p className="text-sm font-medium">{WONT_CLEAR}</p>
       ) : (
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <div className="flex flex-col gap-1">
-            <Figure>{date}</Figure>
-            {netPace ? <Sub>if nothing new arrives</Sub> : null}
-          </div>
-          {netPace ? (
-            <div className="flex flex-col gap-1">
-              <Figure>{netPace.date}</Figure>
-              <Sub>{netPaceCaption(netPace)}</Sub>
-            </div>
-          ) : null}
+        // One date leads: the net-pace month when work keeps arriving, since that is the one
+        // to repeat; P85 then sits under it with its condition. The range is in the card.
+        <div className="flex flex-col gap-1">
+          <Figure>
+            <FigureValue text={netPace ? netPace.date : date} />
+          </Figure>
+          {netPace ? <Sub>{`P85 ${date} if nothing new arrives`}</Sub> : null}
         </div>
       )}
-      {forecastSentence({ date, remaining, basisDays, wontClear, captioned: netPace !== null })}
-      <a href="#now" className="link inline-flex items-center text-xs max-sm:min-h-11">
+      {forecastSentence({ date, remaining, basisDays, wontClear })}
+      <a href="#forecast" className="link inline-flex items-center text-xs max-sm:min-h-11">
         Forecast details
       </a>
     </>
@@ -243,6 +282,7 @@ function Forecast({
   netPace: paceIfAny,
   clears,
   failure,
+  whatIf,
 }: {
   date: string | null;
   remaining: number | null;
@@ -251,6 +291,8 @@ function Forecast({
   netPace: NetPace | null;
   clears: boolean | null;
   failure?: Failure;
+  /** The what-if the forecast section is showing; this node stays on the actual backlog. */
+  whatIf?: number | null;
 }) {
   const shown = { date, remaining, failed: !!failure };
   const netPace = shownOnlyWithDate(paceIfAny, shown);
@@ -272,19 +314,22 @@ function Forecast({
     );
   }
   return (
+    // The chain's last step, in the row like the others: full width left its right half empty.
     <Node
-      wide
-      label="P85 finish"
-      help={[
-        "85% of simulations finished by then.",
-        REMAINING_SHORT,
-        ...(netPace ? [NET_PACE_HELP] : []),
-      ]}
-      badges={
-        confidence?.level === "low" ? [{ text: "Low confidence", variant: "watch" }] : undefined
+      arrow
+      label={netPace ? "Plan on" : "P85 finish"}
+      help={
+        netPace
+          ? [NET_PACE_HELP, "P85: 85% of simulations finished by then.", REMAINING_SHORT]
+          : ["85% of simulations finished by then.", REMAINING_SHORT]
       }
+      // Confidence qualifies a date: with no date on screen there is nothing to qualify.
+      badges={shownDate(shown) ? lowBadge(confidence) : undefined}
     >
       {body}
+      {whatIf != null && shownDate(shown) ? (
+        <Sub>{`For the actual ${remaining} items. Forecast details assumes ${whatIf}.`}</Sub>
+      ) : null}
     </Node>
   );
 }
@@ -300,10 +345,13 @@ export function TeamSystemDiagram({
   forecastFailure,
   confidence,
   netPace = null,
+  whatIf = null,
 }: {
   system: TeamSystem;
   rangeEnd?: string | null;
   netPace?: NetPace | null;
+  /** The remaining-items what-if in the URL (?assume=), if any. */
+  whatIf?: number | null;
   confidence?: ForecastConfidence;
   bugsFailure?: Failure;
   forecastFailure?: Failure;
@@ -344,13 +392,19 @@ export function TeamSystemDiagram({
             longest={s === longest}
           />
         ))}
-        <Node label="Completions" arrow figure={rateFigure(system.completionsPerWeek)}>
+        <Node
+          label="Completions"
+          arrow
+          figure={rateFigure(system.finishedPerWeek ?? system.completionsPerWeek)}
+          help={[COMPLETIONS_BASIS]}
+        >
           <Rate
-            value={system.completionsPerWeek}
+            value={system.finishedPerWeek ?? system.completionsPerWeek}
             why="Too few days of history in this window."
-            meaning="Work finished, average week in this period."
+            meaning="Work finished, average week in this period: Throughput's count."
             note="more items left Done than entered it"
           />
+          <NetOfReopened finished={system.finishedPerWeek} net={system.completionsPerWeek} />
         </Node>
         <Forecast
           date={forecastDate}
@@ -360,6 +414,7 @@ export function TeamSystemDiagram({
           netPace={netPace}
           clears={backlogShrinks(system.arrivalsPerWeek, system.completionsPerWeek)}
           failure={forecastFailure}
+          whatIf={whatIf}
         />
       </ol>
       {placed < wip && system.stages.length > 0 ? (

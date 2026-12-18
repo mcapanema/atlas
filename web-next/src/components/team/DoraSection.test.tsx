@@ -66,10 +66,10 @@ describe("DoraSection", () => {
     renderWithClient(<DoraSection data={doraFixture} window="30d" phrase="in the last 30 days" />);
     expect(screen.getByRole("heading", { level: 2, name: "DORA" })).toBeInTheDocument();
     expect(screen.getByText("30d")).toBeInTheDocument();
-    expect(screen.getByText("1.4 / week")).toBeInTheDocument();
-    expect(screen.getByText("18h")).toBeInTheDocument();
-    expect(screen.getByText("25%")).toBeInTheDocument();
-    expect(screen.getByText("2h")).toBeInTheDocument();
+    expect(screen.getByText("/ week").parentElement).toHaveTextContent("1.4 / week");
+    // A duration's unit letter sits in the text face, so "18h" spans two nodes.
+    const figures = [...document.querySelectorAll(".figure")].map((f) => f.textContent);
+    expect(figures).toEqual(["1.4 / week", "18h", "25%", "2h"]);
     expect(screen.getAllByText("High")).toHaveLength(2);
     expect(screen.getByText("Low")).toBeInTheDocument();
     expect(screen.getByText(/2 of 8 deployments failed/)).toBeInTheDocument();
@@ -113,9 +113,13 @@ describe("DoraSection", () => {
     renderWithClient(
       <DoraSection data={doraFixture} window="30d" phrase="between 5 Nov and 5 Dec 2026" />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "About Deploy frequency" }));
-    expect(screen.getByRole("dialog", { name: "Deploy frequency" })).toHaveTextContent(
-      "Successful deployments to production per week between 5 Nov and 5 Dec 2026.",
+    // One popover for the section: each key by name, no icon per key.
+    expect(screen.getAllByRole("button", { name: /^About / })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "About DORA" }));
+    const help = screen.getByRole("dialog", { name: "DORA" });
+    expect(help).toHaveTextContent(
+      "Deploy frequency: Successful deployments to production per week between 5 Nov and 5 Dec 2026.",
     );
+    expect(help).toHaveTextContent("Time to restore: Median time to recover");
   });
 });

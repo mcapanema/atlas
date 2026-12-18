@@ -17,6 +17,15 @@ import { StateBadge } from "./StateBadge";
 const HELP =
   "Working time that items completed in the period spent in each state, from start to done. The state with the most total time is the bottleneck, unless the top two are within 5 points. Wait marks the team's wait states. In a project that spans teams, each team's states get their own rows.";
 
+/** Rows in workflow order, as the diagram draws them; unlisted states keep their place at the end. */
+function inWorkflowOrder(rows: StateTime[], order: string[]): StateTime[] {
+  const rank = (state: string) => {
+    const i = order.indexOf(state);
+    return i === -1 ? order.length : i;
+  };
+  return [...rows].sort((a, b) => rank(a.state) - rank(b.state));
+}
+
 /** Why there is no bottleneck: too few items measured, or none held time in a state. */
 function noBottleneck(data: StateTimes): string {
   return data.measured < data.min_sample
@@ -81,7 +90,7 @@ export function StateTimeSection({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.states.map((row) => (
+              {inWorkflowOrder(data.states, order).map((row) => (
                 <Row
                   key={`${row.team ?? ""}\u0000${row.state}`}
                   row={row}

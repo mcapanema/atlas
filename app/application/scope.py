@@ -22,7 +22,7 @@ from app.domain.events.entities import Event, EventType
 from app.domain.events.repository import EventRepository
 from app.domain.events.timeline import creation_state
 from app.domain.metric_rules.entities import DEFAULT_RULES, MetricRules
-from app.domain.metrics.samples import FlowSample, derive_flow_sample, state_type_at
+from app.domain.metrics.samples import FlowSample, derive_flow_sample, state_type_at, tracker_open
 from app.domain.work_items.entities import OPEN_STATE_TYPES, Iteration, WorkItem, WorkItemType
 from app.domain.work_items.iterations import current_iteration
 from app.domain.work_items.repository import WorkItemRepository
@@ -53,6 +53,16 @@ class ScopeSamples:
     rules: MetricRules = DEFAULT_RULES
     remaining_count: int | None = None
     iterations: tuple[str, ...] = ()
+
+    @property
+    def tracker_open(self) -> list[bool] | None:
+        """Per stream, whether the tracker still shows its item started (samples.tracker_open).
+
+        None for a hand-built scope with no items, so the events decide.
+        """
+        if not self.items_with_samples:
+            return None
+        return [tracker_open(item.state_type) for item, _ in self.items_with_samples]
 
 
 def _filter_items(

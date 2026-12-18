@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { cloneElement, type ReactElement } from "react";
 
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import type { XDomain } from "@/lib/chartData";
@@ -19,7 +19,7 @@ export function Frame({
   config: ChartConfig;
   xKind: "time" | "category";
   domain?: XDomain;
-  children: ReactElement;
+  children: ReactElement<{ accessibilityLayer?: boolean }>;
 }) {
   return (
     <ChartContainer
@@ -30,7 +30,9 @@ export function Frame({
       data-x-domain={domain?.join(",")}
       className="aspect-auto h-72 w-full"
     >
-      {children}
+      {/* The frame is the labelled image; Recharts' own layer would add role="application"
+          inside it and switch screen readers into application mode on every chart. */}
+      {cloneElement(children, { accessibilityLayer: false })}
     </ChartContainer>
   );
 }

@@ -59,6 +59,7 @@ async def get_forecast(
         confidence=forecast.confidence,
         last_completed_at=forecast.last_completed_at,
         iterations=list(forecast.iterations),
+        counted_state_types=[t.value for t in samples.rules.remaining_state_types],
     )
 
 

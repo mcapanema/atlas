@@ -7,7 +7,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatSeconds } from "@/lib/duration";
 import { BandWord, type Tone } from "./BandWord";
 import { SectionHeading } from "./ChartCard";
-import { InfoButton } from "./InfoButton";
+import { FigureValue } from "./FigureValue";
+import { InfoButton, type Help } from "./InfoButton";
 
 const WORD: Record<DoraBand, string> = {
   elite: "Elite",
@@ -29,7 +30,6 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 
 function Key({
   label,
-  help,
   meaning,
   value,
   band,
@@ -39,7 +39,6 @@ function Key({
   children,
 }: {
   label: string;
-  help: string;
   meaning: string;
   value: string;
   band: DoraBand | null;
@@ -50,12 +49,12 @@ function Key({
 }) {
   return (
     <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
-      <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-        {label}
-        <InfoButton label={label} help={[help]} />
-      </dt>
+      {/* Defined in the section's one popover, not by an icon per key. */}
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="flex flex-col gap-1">
-        <span className="figure">{value}</span>
+        <span className="figure">
+          <FigureValue text={value} />
+        </span>
         <span className="max-w-xs text-xs text-pretty text-muted-foreground">{meaning}</span>
         <span className="text-xs text-muted-foreground">
           {band === null ? (
@@ -69,6 +68,22 @@ function Key({
       </dd>
     </div>
   );
+}
+
+/** Each key defined by name, in the section's one popover. */
+function keyHelp(phrase: string): Help[] {
+  return [
+    ["Deploy frequency", `Successful deployments to production per week ${phrase}.`],
+    ["Change lead time", "Median time from a change's first commit to its deployment."],
+    [
+      "Change failure rate",
+      "Share of finished deployments that failed or were followed by an incident.",
+    ],
+    [
+      "Time to restore",
+      "Median time to recover: from an incident opening to its resolution, or from a failed deployment to the next successful one.",
+    ],
+  ];
 }
 
 /** DORA: four keys, each a value, its band word and its sample. */
@@ -105,7 +120,7 @@ export function DoraSection({
     <section aria-label="DORA" className="flex flex-col gap-4">
       <div className="flex items-center gap-1">
         <SectionHeading>DORA</SectionHeading>
-        <InfoButton label="DORA" help={[SECTION_HELP]} />
+        <InfoButton label="DORA" help={[SECTION_HELP, ...keyHelp(phrase)]} />
         <Badge variant="outline">{window}</Badge>
       </div>
       <Card>
@@ -113,7 +128,6 @@ export function DoraSection({
           <dl className="flex flex-wrap gap-x-6 gap-y-4">
             <Key
               label="Deploy frequency"
-              help={`Successful deployments to production per week ${phrase}.`}
               meaning="Successful deployments to production, per week."
               value={`${data.deploys_per_week.toFixed(1)} / week`}
               band={data.deploy_frequency_band}
@@ -125,7 +139,6 @@ export function DoraSection({
             </Key>
             <Key
               label="Change lead time"
-              help="Median time from a change's first commit to its deployment."
               meaning="Typical time from a change's first commit to it being deployed."
               value={lead === null || data.lead_time_changes === 0 ? "—" : formatSeconds(lead)}
               band={data.lead_time_band}
@@ -137,7 +150,6 @@ export function DoraSection({
             </Key>
             <Key
               label="Change failure rate"
-              help="Share of finished deployments that failed or were followed by an incident."
               meaning="Share of deployments that failed or were followed by an incident."
               value={
                 rate === null || data.finished_deployments === 0
@@ -153,7 +165,6 @@ export function DoraSection({
             </Key>
             <Key
               label="Time to restore"
-              help="Median time to recover: from an incident opening to its resolution, or from a failed deployment to the next successful one."
               meaning="Typical time to recover from a failure or incident."
               value={restore === null || data.restores === 0 ? "—" : formatSeconds(restore)}
               band={data.restore_band}

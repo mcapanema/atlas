@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CartesianGrid, XAxis, YAxis } from "recharts";
 
+import { FigureValue } from "@/components/team/FigureValue";
 import { ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { axisTicks, tickDay, type XDomain } from "@/lib/chartData";
 import { formatDay } from "@/lib/dates";
@@ -11,6 +12,8 @@ export interface Series {
   key: string;
   label: string;
   token: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  /** A context band, filled lightly so the bands that carry the signal stay in front. */
+  quiet?: boolean;
 }
 
 export function configOf(series: Series[]): ChartConfig {
@@ -79,7 +82,7 @@ export function unitTooltip(
         <div className="flex flex-1 items-center justify-between gap-4 leading-none">
           <span className="text-muted-foreground">{s.label}</span>
           <span className="font-mono font-medium text-foreground tabular-nums">
-            {withUnit(Number(value), unit)}
+            <FigureValue text={withUnit(Number(value), unit)} />
           </span>
         </div>
       </>
@@ -116,6 +119,8 @@ export function sentenceTooltip<Row>(describe: (row: Row) => string, above?: num
         <ChartTooltipContent
           hideLabel
           hideIndicator
+          // A sentence wraps: one line ran past a phone's edge.
+          className="max-w-60 whitespace-normal"
           formatter={(_v, _n, item) => describe(item.payload as Row)}
         />
       }

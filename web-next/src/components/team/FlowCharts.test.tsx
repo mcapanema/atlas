@@ -108,6 +108,16 @@ describe("FlowCharts", () => {
     expect(within(container).getAllByText("8 Nov (2d)").length).toBeGreaterThan(0);
   });
 
+  it("gives screen readers the throughput values as a table, not only a picture", () => {
+    render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
+    const table = screen.getByRole("table", { name: "Daily throughput (90d)" });
+    expect(table.parentElement).toHaveClass("sr-only");
+    const rows = within(table).getAllByRole("row");
+    expect(rows[0]).toHaveTextContent("Completed");
+    expect(rows[1]).toHaveTextContent("5");
+    expect(rows[2]).toHaveTextContent("6");
+  });
+
   it("draws throughput on one band per bucket, not a time scale", () => {
     render(<FlowCharts history={history([bucket(5), bucket(6)])} chartLabel="90d" />);
     expect(screen.getByRole("img", { name: "Daily throughput (90d)" }).dataset.xKind).toBe(
@@ -179,7 +189,7 @@ describe("LeadTimeCharts", () => {
     render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={threeSnaps} chartLabel="30d" />);
     expect(screen.getByRole("heading", { level: 3, name: "Lead time" })).toBeVisible();
     const dh = screen.getByRole("heading", { level: 4, name: "Lead time distribution" });
-    const th = screen.getByRole("heading", { level: 4, name: "Lead time trend" });
+    const th = screen.getByRole("heading", { level: 4, name: "Lead time trend (30-day rolling)" });
     expect(dh.closest(".grid")).toHaveClass("gap-6", "lg:grid-cols-2");
     expect(dh.closest(".grid")).toBe(th.closest(".grid"));
     expect(
@@ -197,7 +207,9 @@ describe("LeadTimeCharts", () => {
     );
     expect(screen.getByText(/Not enough daily snapshots/)).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: "Lead time trend" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Lead time trend" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Lead time trend (30-day rolling)" }),
+    ).not.toBeInTheDocument();
     // The distribution spans the row, not half of a pair.
     const dh = screen.getByRole("heading", { level: 4, name: "Lead time distribution" });
     expect(dh.closest(".grid")).toBeNull();
@@ -262,9 +274,11 @@ describe("LeadTimeCharts", () => {
 
   it("describes the trend by its help's first sentence, with the filter note once beneath", () => {
     render(<LeadTimeCharts distribution={dist(1, 2)} snapshots={threeSnaps} chartLabel="30d" />);
-    const card = screen.getByRole("region", { name: "Lead time trend" });
+    const card = screen.getByRole("region", { name: "Lead time trend (30-day rolling)" });
     expect(
-      within(card).getByText("The P50 and P85 lead time on each day, from saved snapshots."),
+      within(card).getByText(
+        "Each day's P50 and P85 lead time over the 30 days before it, so it can differ from the Lead time figures, which cover only the selected period.",
+      ),
     ).toBeInTheDocument();
     expect(within(card).getAllByText(/filters do not apply|filters don't apply/i)).toHaveLength(1);
     expect(within(card).getByText(/^3 saved snapshots; .*don't apply\.$/)).toBeInTheDocument();

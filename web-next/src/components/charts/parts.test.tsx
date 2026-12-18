@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
+import { whole } from "@/test/whole";
 import { dayLabel, sentenceTooltip, unitTooltip, withUnit } from "./parts";
 
 type Formatter = (value: unknown, name: unknown, item: object) => ReactNode;
@@ -56,7 +57,9 @@ describe("tooltips", () => {
     const row = formatterOf(unitTooltip(series, "day"));
     render(<>{row(3.4, "p50", { dataKey: "p50" })}</>);
     expect(screen.getByText("P50")).toBeInTheDocument();
-    expect(screen.getByText("3.4 days")).toBeInTheDocument();
+    expect(screen.getByText(whole("3.4 days"))).toBeInTheDocument();
+    // The number in the figure face, its unit in the text face.
+    expect(screen.getByText("days")).toHaveClass("font-sans");
   });
 
   it("lists a stack's rows top band first, as the chart draws them", () => {

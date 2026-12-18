@@ -5,6 +5,7 @@ import type { XDomain } from "@/lib/chartData";
 import { Frame } from "./frame";
 import { bandAxes, colorOf, configOf, dayLabel, unitTooltip, type Series } from "./parts";
 import { useChangeMotion } from "./motion";
+import { ValuesTable } from "./ValuesTable";
 
 /**
  * One band per bucket (rows carry `label` and `t`), optionally with one line
@@ -31,7 +32,7 @@ export function BarSeries({
 }) {
   const motion = useChangeMotion();
   const series = line ? [bar, line] : [bar];
-  return (
+  const chart = (
     <Frame label={label} config={configOf(series)} xKind="category" domain={domain}>
       <ComposedChart
         data={data}
@@ -65,5 +66,11 @@ export function BarSeries({
         ) : null}
       </ComposedChart>
     </Frame>
+  );
+  return (
+    <>
+      {chart}
+      <ValuesTable label={label} rows={data} series={series} />
+    </>
   );
 }

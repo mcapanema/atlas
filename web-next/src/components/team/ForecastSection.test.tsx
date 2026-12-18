@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +7,7 @@ import { jsonResponse, requestUrl } from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
 import type { NetPace } from "@/lib/meaning";
 import { ForecastSection } from "./ForecastSection";
+import { whole } from "@/test/whole";
 
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
@@ -73,6 +74,7 @@ function show(
   clears?: boolean | null,
   ranged?: boolean,
   netPace?: NetPace | null,
+  route = "/",
 ) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = requestUrl(input);
@@ -85,7 +87,11 @@ function show(
       return jsonResponse({
         window_start: "2026-09-06T00:00:00Z",
         window_end: "2026-12-05T00:00:00Z",
-        days: [],
+        days: [
+          { day: "2026-12-03", todo: 0, in_progress: 5, done: 40 },
+          { day: "2026-12-04", todo: 0, in_progress: 5, done: 42 },
+          { day: "2026-12-05", ...today, done: 45 },
+        ],
         buckets: [
           { start: "a", end: "2026-10-01T00:00:00Z", completed: 30 },
           { start: "b", end: "2026-11-01T00:00:00Z", completed: 12 },
@@ -98,34 +104,68 @@ function show(
   });
   return renderWithClient(
     <Harness netNote={netNote} clears={clears} ranged={ranged} netPace={netPace} />,
+    route,
   );
 }
 
 const PACE: NetPace = { weeks: 35, date: "~Aug 2027" };
+const FAN_LABEL =
+  "Completion forecast: items finished so far, then the remaining items' finish dates as P15–P85 and P5–P95 bands around the median path. The P50, P85 and P95 dates are listed above it.";
 
-afterEach(() => vi.restoreAllMocks());
+// The CFD's last day: what is open today, before the remaining rules narrow it.
+let today = { todo: 0, in_progress: 5 };
+afterEach(() => {
+  vi.restoreAllMocks();
+  today = { todo: 0, in_progress: 5 };
+});
 
 describe("ForecastSection", () => {
+  it("says in a sentence which open items Remaining leaves out, and where that is set", async () => {
+    today = { todo: 120, in_progress: 10 };
+    show(
+      { ...forecast(ago(2)), remaining: 23, counted_state_types: ["unstarted", "started"] },
+      accuracy(12, 0.82),
+    );
+    const note = await screen.findByText(/^Counts 23 of 130 open items/);
+    expect(note).toHaveTextContent(
+      "Counts 23 of 130 open items. The team's Metric rules leave out the other 107: those in Triage and Backlog.",
+    );
+    expect(within(note).getByRole("link", { name: "Metric rules" })).toHaveAttribute(
+      "href",
+      "/metric-rules",
+    );
+  });
+
+  it("says nothing is left out when Remaining counts every open item", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    await screen.findByText(whole("20 Dec 2026"));
+    expect(screen.queryByText(/leave out/)).not.toBeInTheDocument();
+  });
+
   it("says its basis once: completions, its own 90 days whatever the period, and freshness", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
     expect(
       await screen.findByText(
-        /^Based on 42 completions in the last 90 days, whatever period is selected above · synced \d\d:\d\d$/,
+        /^Based on 42 completions in the last 90 days, not the period above · synced \d\d:\d\d$/,
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/90-day basis/)).not.toBeInTheDocument();
   });
 
-  it("defines Remaining and each finish date on click, not by title", async () => {
+  it("defines Remaining and each finish date in the card's one popover, each by name", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
-    await userEvent.click(await screen.findByRole("button", { name: "About Remaining" }));
-    expect(screen.getByRole("dialog", { name: "Remaining" })).toHaveTextContent(
-      /^Items not yet done or canceled that the forecast counts/,
+    await screen.findByText("P50 finish");
+    // One info button per card, not one per figure.
+    expect(screen.queryByRole("button", { name: "About Remaining" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "About Completion forecast" }));
+    const help = screen.getByRole("dialog", { name: "Completion forecast" });
+    expect(help).toHaveTextContent(
+      /Remaining: Items not yet done or canceled that the forecast counts/,
     );
-    await userEvent.click(screen.getByRole("button", { name: "About P50 finish" }));
-    expect(screen.getByRole("dialog", { name: "P50 finish" })).toHaveTextContent(
-      "Half the simulations finished by this date.",
+    expect(help).toHaveTextContent(
+      "P50 finish: Half the simulations finished by this date, if nothing new arrives.",
     );
+    expect(within(help).getByText("P85 finish:")).toHaveClass("font-medium");
     expect(document.querySelector("dt[title]")).toBeNull();
   });
 
@@ -180,28 +220,83 @@ describe("ForecastSection", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the net-pace month as its own figure beside the P85 date", async () => {
-    show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, PACE);
-    const month = await screen.findByText("~Aug 2027");
+  it("shows the net-pace month as its own figure, the caveat said once in the verdict", async () => {
+    show(
+      forecast(ago(2)),
+      accuracy(12, 0.82),
+      "The backlog grows by about 2.0 a week net in this period.",
+      true,
+      false,
+      PACE,
+    );
+    const month = await screen.findByText(whole("~Aug 2027"));
     expect(month.tagName).toBe("DD");
-    expect(screen.getByText("At net pace").closest("dl")).toContainElement(month);
+    expect(screen.getByText("Plan on (net pace)").closest("dl")).toContainElement(month);
     expect(screen.getByText("At this period's net pace, about 35 weeks")).toBeInTheDocument();
-    expect(screen.getByText("if nothing new arrives")).toBeInTheDocument();
+    // The verdict says the dates assume nothing new arrives; the dates and the net note don't repeat it.
+    expect(screen.queryByText("if nothing new arrives")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("The backlog grows by about 2.0 a week net in this period."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Assumes no new work/)).not.toBeInTheDocument();
+  });
+
+  it("leads with the date to plan on when work keeps arriving, before the dates", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, PACE);
+    const lead = await screen.findByText(
+      "Work keeps arriving, so plan on ~Aug 2027. The P85 date, 5 Jan 2027, holds only if nothing new arrives.",
+    );
+    const dl = screen.getByText("Plan on (net pace)").closest("dl")!;
+    expect(lead.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("names no plan-on date when arrivals don't threaten the P85 date", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    await screen.findByText(whole("5 Jan 2027"));
+    expect(screen.queryByText(/plan on/)).not.toBeInTheDocument();
+  });
+
+  it("is the #forecast link target", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    const card = await screen.findByRole("region", { name: "Completion forecast" });
+    expect(card).toHaveAttribute("id", "forecast");
+    expect(card).toHaveClass("scroll-mt-16");
+  });
+
+  it("draws the forecast as a fan beside its dates, not folded away", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82));
+    const fan = await screen.findByRole("img", { name: FAN_LABEL });
+    expect(fan.closest("details")).toBeNull();
+    // The fan is one labelled image; its values reach a screen reader as a hidden table.
+    expect(screen.getByRole("table", { name: FAN_LABEL }).parentElement).toHaveClass("sr-only");
+  });
+
+  it("leads the dates with the one to plan on, the percentiles together after it", async () => {
+    show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, PACE);
+    const dl = (await screen.findByText("Plan on (net pace)")).closest("dl") as HTMLElement;
+    const labels = [...dl.querySelectorAll("dt")].map((dt) => dt.textContent);
+    expect(labels).toEqual([
+      "Remaining",
+      "Plan on (net pace)",
+      "P50 finish",
+      "P85 finish",
+      "P95 finish",
+    ]);
   });
 
   it("drops the net-pace figure under a what-if or with nothing remaining", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82), null, true, false, PACE);
     const input = await screen.findByLabelText("Assume remaining items");
-    expect(screen.getByText("At net pace")).toBeInTheDocument();
+    expect(screen.getByText("Plan on (net pace)")).toBeInTheDocument();
     fireEvent.change(input, { target: { value: "100" } });
-    await waitFor(() => expect(screen.queryByText("At net pace")).not.toBeInTheDocument());
-    expect(screen.queryByText("~Aug 2027")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Plan on (net pace)")).not.toBeInTheDocument());
+    expect(screen.queryByText(whole("~Aug 2027"))).not.toBeInTheDocument();
   });
 
   it("shows no net-pace figure when nothing remains", async () => {
     show({ ...forecast(ago(2)), remaining: 0 }, accuracy(12, 0.82), null, true, false, PACE);
     await screen.findByText("Remaining");
-    expect(screen.queryByText("At net pace")).not.toBeInTheDocument();
+    expect(screen.queryByText("Plan on (net pace)")).not.toBeInTheDocument();
   });
 
   it("shows no net note when nothing remains", async () => {
@@ -216,18 +311,34 @@ describe("ForecastSection", () => {
 
   it("shows no net note when there is none", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82), null);
-    await screen.findByText("20 Dec 2026");
+    await screen.findByText(whole("20 Dec 2026"));
     expect(screen.queryByText(/Assumes no new work/)).not.toBeInTheDocument();
   });
 
   it("shows dates, remaining count and evidence", async () => {
     show(forecast(ago(2)), accuracy(12, 0.82));
-    expect(await screen.findByText("20 Dec 2026")).toBeInTheDocument();
-    expect(screen.getByText("5 Jan 2027")).toBeInTheDocument();
-    expect(screen.getByText("20 Jan 2027")).toBeInTheDocument();
+    expect(await screen.findByText(whole("20 Dec 2026"))).toBeInTheDocument();
+    expect(screen.getByText(whole("5 Jan 2027"))).toBeInTheDocument();
+    expect(screen.getByText(whole("20 Jan 2027"))).toBeInTheDocument();
     expect(screen.getByText("Remaining").closest("div")).toHaveTextContent("227");
     expect(screen.queryByText(/Low confidence/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Past forecasts within P85/)).toHaveTextContent("82%");
+    expect(screen.getByText(/Past forecasts within P85/)).toHaveTextContent(
+      "Past forecasts within P85: 82% across 12 evaluated, close to the 85% expected.",
+    );
+  });
+
+  it.each([
+    [
+      1,
+      "100% across 12 evaluated, against 85% expected: the ranges run wide, so the dates are cautious.",
+    ],
+    [
+      0.6,
+      "60% across 12 evaluated, against 85% expected: past dates were too early, so allow more time.",
+    ],
+  ])("reads a hit rate of %s against the 85% expected", async (rate, text) => {
+    show(forecast(ago(2)), accuracy(12, rate));
+    expect(await screen.findByText(/Past forecasts within P85/)).toHaveTextContent(text);
   });
 
   it("ForecastSection shows low confidence when no completions in 21 days", async () => {
@@ -306,6 +417,28 @@ describe("ForecastSection", () => {
       await act(() => new Promise((r) => setTimeout(r, 450)));
       expect(await screen.findByText("227")).toBeInTheDocument();
       expect(screen.queryByText("100")).not.toBeInTheDocument();
+    });
+
+    it("opens a shared link with its what-if applied", async () => {
+      show(forecast(ago(1)), accuracy(0, null), null, null, false, null, "/?assume=100");
+      expect(
+        await screen.findByText("Assuming 100 remaining items instead of 227."),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Assume remaining items")).toHaveValue(100);
+    });
+
+    it("marks Remaining as assumed and says so above the dates", async () => {
+      show(forecast(ago(1)), accuracy(0, null), null, null, false, null, "/?assume=100");
+      const note = await screen.findByText("Assuming 100 remaining items instead of 227.");
+      const label = screen.getByText("Remaining (assumed)");
+      expect(label.closest("dl")).toHaveTextContent("Actual: 227");
+      expect(note.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("Use actual looks like a button, not text", async () => {
+      show(forecast(ago(1)), accuracy(0, null), null, null, false, null, "/?assume=100");
+      const reset = await screen.findByRole("button", { name: "Use actual" });
+      expect(reset.className).toMatch(/border-border/);
     });
 
     it("shows a Use actual button that clears the what-if", async () => {

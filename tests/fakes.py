@@ -41,7 +41,7 @@ from app.domain.sync.source import (
 )
 from app.domain.sync_schedules.entities import SyncRun, SyncSchedule
 from app.domain.teams.entities import Team, TrackerSource
-from app.domain.work_items.entities import Iteration, StateType, WorkItem
+from app.domain.work_items.entities import STATE_TYPE_ORDER, Iteration, StateType, WorkItem
 
 # The default rules measuring on all seven days: for tests that assert
 # durations across a weekend and aren't about the working calendar.
@@ -277,7 +277,15 @@ class InMemoryWorkItemRepository:
         self, *, team_id: UUID | None = None, project_id: UUID | None = None
     ) -> list[str]:
         items = await self.list(team_id=team_id, project_id=project_id)
-        return sorted({item.state for item in items})
+        ranks: dict[str, int] = {}
+        for item in items:
+            rank = (
+                STATE_TYPE_ORDER.index(item.state_type)
+                if item.state_type
+                else len(STATE_TYPE_ORDER)
+            )
+            ranks[item.state] = min(rank, ranks.get(item.state, rank))
+        return sorted(ranks, key=lambda state: (ranks[state], state))
 
     async def list_labels(
         self, *, team_id: UUID | None = None, project_id: UUID | None = None
