@@ -11,7 +11,6 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from mcp.server.transport_security import TransportSecuritySettings
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.types import ASGIApp
@@ -301,7 +300,7 @@ def create_app() -> FastAPI:
             stateless_http=True,
             json_response=True,
             streamable_http_path="/",
-            transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+            transport_security=mcp_server.MCP_TRANSPORT_SECURITY,
         )
         for access, mcp in app.state.mcp_servers.items()
     }

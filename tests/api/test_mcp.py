@@ -108,11 +108,13 @@ async def seed_client(app: FastAPI, *, is_admin: bool = False) -> AsyncIterator[
         yield client
 
 
-async def raw_mcp_post(app: FastAPI, token: str) -> httpx.Response:
+async def raw_mcp_post(
+    app: FastAPI, token: str, headers: dict[str, str] | None = None
+) -> httpx.Response:
     """A bare POST to the MCP endpoint — enough to tell a served token from a refused one."""
     transport = ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
-        return await client.post(f"/mcp/{token}/", json={})
+        return await client.post(f"/mcp/{token}/", json={}, headers=headers)
 
 
 def tool_text(result: object) -> str:
@@ -120,6 +122,46 @@ def tool_text(result: object) -> str:
     content = result.content[0]  # type: ignore[attr-defined]
     assert isinstance(content, TextContent)
     return content.text
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "http://attacker.example:8000",  # DNS rebinding: the page's own origin
+        "https://attacker.example",
+        "http://localhost.attacker.example:8000",
+        "null",  # sandboxed iframe
+    ],
+)
+async def test_a_foreign_web_page_cannot_call_the_mcp_server(
+    sessionmaker: async_sessionmaker[AsyncSession], origin: str
+) -> None:
+    async with running_app(sessionmaker) as app:
+        token = await create_mcp_token(sessionmaker)
+        host = origin.partition("://")[2] or "localhost:8000"
+        response = await raw_mcp_post(app, token, {"host": host, "origin": origin})
+    assert (response.status_code, response.text) == (403, "Invalid Origin header")
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"host": "abc.trycloudflare.com", "x-forwarded-for": "203.0.113.1"},  # cloud connector
+        {"host": "localhost:8000"},  # Claude Code on this machine
+        {"host": "localhost:8000", "origin": "http://localhost:6274"},  # MCP Inspector
+        {"host": "127.0.0.1:8000", "origin": "http://127.0.0.1:6274"},
+        {"host": "[::1]:8000", "origin": "http://[::1]:6274"},
+        {"host": "localhost", "origin": "http://localhost"},
+    ],
+)
+async def test_connectors_and_local_pages_pass_the_origin_check(
+    sessionmaker: async_sessionmaker[AsyncSession], headers: dict[str, str]
+) -> None:
+    async with running_app(sessionmaker) as app:
+        token = await create_mcp_token(sessionmaker)
+        response = await raw_mcp_post(app, token, headers)
+    # Past the transport checks: the empty body is what gets refused.
+    assert response.status_code not in (403, 404, 421)
 
 
 async def test_a_valid_token_reaches_the_mcp_server(

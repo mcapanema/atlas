@@ -45,3 +45,10 @@ repeated Host is not local.
   `make run --host 127.0.0.1`): a LAN client that forges `Host: localhost`
   would otherwise pass.
 - The MCP tools' in-process REST calls use a loopback Host.
+- The MCP mount accepts any Host, because a tunnel's hostname is arbitrary.
+  Its DNS-rebinding guard is the `Origin` header instead
+  (`MCP_TRANSPORT_SECURITY` in `app/api/mcp_server.py`): a request from a
+  web page that is not on a loopback `http` origin gets `403`. Connectors
+  are not browsers and send no `Origin`, so they pass; the token stays the
+  credential. A browser-based MCP client hosted elsewhere is refused until
+  its origin is added there.

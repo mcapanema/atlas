@@ -20,6 +20,7 @@ from typing import Any
 from fastapi import FastAPI
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
 from app.api.deps import NO_TRACKER
@@ -272,6 +273,20 @@ def _add_config_tools(mcp: MCPServer, app: FastAPI, access: McpAccess) -> None:
         add_config_write_tools(mcp, app)
 
 
+# DNS-rebinding protection by Origin, not Host: a tunnel's hostname is
+# arbitrary, so Host can't be allowlisted, but a browser always sends its
+# page's Origin on a POST. Connectors (claude.ai, Claude Code) are not
+# browsers and send none; loopback pages are local tools like MCP Inspector.
+MCP_TRANSPORT_SECURITY = TransportSecuritySettings(
+    validate_host=False,
+    allowed_origins=[
+        f"http://{host}{port}"
+        for host in ("localhost", "127.0.0.1", "[::1]")
+        for port in ("", ":*")
+    ],
+)
+
+
 def build_mcp_server(app: FastAPI, access: McpAccess) -> MCPServer:
     """The MCP server for one access level, its tools closing over the FastAPI app they front."""
     # mcp 2.x: FastMCP was renamed to MCPServer, and the transport-mode
@@ -281,14 +296,7 @@ def build_mcp_server(app: FastAPI, access: McpAccess) -> MCPServer:
     # now live. stateless + json_response: every request self-contained,
     # plain JSON replies — the simplest mode for connector clients and
     # tests alike. streamable_http_path="/" so the endpoint is exactly the
-    # mount path. transport_security: MCPServer auto-enables Host/Origin
-    # allowlisting (DNS-rebinding protection) whenever host="127.0.0.1"
-    # (the default), rejecting any Host header outside
-    # 127.0.0.1/localhost/::1 — but this server is mounted inside Atlas's
-    # own app under whatever hostname Atlas is deployed at, never bound to
-    # its own localhost socket. The per-user path token is the actual auth
-    # boundary (see module docstring), so the allowlist has no
-    # deployment-specific value here.
+    # mount path. transport_security: see MCP_TRANSPORT_SECURITY.
     mcp = MCPServer(
         name="Atlas",
         instructions=_instructions(access),
