@@ -125,7 +125,8 @@ entry point `app/cli.py` is the only other one).
 - **Exposure** (`exposure.py`, ADR-0012): `LocalOnlyMiddleware` serves the
   UI and every `/api/*` route to loopback, unproxied requests only; the
   MCP mount's shape, `/mcp/<segment>/…`, is the one public path, and
-  `McpGate` answers 404 to an unknown token there. A new route needs nothing — it is
+  `McpGate` answers 404 to an unknown token there. The mount takes any Host
+  but only loopback `Origin`s (`MCP_TRANSPORT_SECURITY`). A new route needs nothing — it is
   local-only by default. A test client or in-process caller uses
   `base_url="http://localhost"`.
 

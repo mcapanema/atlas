@@ -441,7 +441,8 @@ not attributed to a user (ADR-0028, ADR-0032).
 the same reason — a chat client brings its own LLM, so advice works
 without an OpenRouter key. The MCP mount is the only path served to
 non-local requests — `LocalOnlyMiddleware` (`app/api/exposure.py`, ADR-0012)
-answers 403 to everything else.
+answers 403 to everything else. The mount itself answers 403 to a web page
+from a non-loopback `Origin` (DNS rebinding).
 
 Meeting preparation has two deliberate paths: **external** — the MCP prompts
 (`daily_standup`, `retrospective`, `planning`) instruct a connected chat AI

@@ -360,7 +360,9 @@ except `/mcp/<token>/` when a request:
 - comes through a proxy (it has `X-Forwarded-For` or a similar header), or
 - uses a hostname other than `localhost`, `127.0.0.1` or `[::1]`.
 
-The token is the only credential for the endpoint.
+The token is the only credential for the endpoint. The endpoint also returns
+`403` to web pages from other sites (a request with an `Origin` that is not
+`http://localhost`, `http://127.0.0.1` or `http://[::1]`).
 
 ### 3. Connect a client
 
